@@ -1,0 +1,430 @@
+use serde_json::Value;
+use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, process::Command};
+struct Fixture {
+    temp: tempfile::TempDir,
+    root: PathBuf,
+}
+impl Fixture {
+    fn new() -> Self {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo with spaces");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("score"), "100\n").unwrap();
+        fs::write(root.join("test.sh"), "test -s score\n").unwrap();
+        for args in [
+            vec!["init", "-q"],
+            vec!["add", "."],
+            vec![
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                "initial",
+            ],
+        ] {
+            assert!(
+                Command::new("git")
+                    .current_dir(&root)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        }
+        Self { temp, root }
+    }
+    fn provider(&self, name: &str, body: &str) {
+        let exe = self.temp.path().join(name);
+        fs::write(&exe, format!("#!/bin/sh\nset -eu\n{body}")).unwrap();
+        fs::set_permissions(exe, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fn command(&self, args: &[&str]) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_caliper"));
+        cmd.current_dir(&self.root)
+            .env("CALIPER_HOME", self.temp.path().join("state"))
+            .env("ORIGINAL", &self.root)
+            .env(
+                "PATH",
+                format!(
+                    "{}:/bin:/usr/bin:/opt/homebrew/bin",
+                    self.temp.path().display()
+                ),
+            )
+            .arg("--json")
+            .args(args);
+        cmd
+    }
+    fn invoke(&self, args: &[&str], ok: bool) -> Value {
+        let out = self.command(args).output().unwrap();
+        assert_eq!(
+            out.status.success(),
+            ok,
+            "{args:?} {} {}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice(&out.stdout).unwrap()
+    }
+    fn run(&self, args: &[&str]) -> Value {
+        self.invoke(args, true)
+    }
+    fn init(&self, extra: &[&str]) {
+        self.run(
+            &[
+                &[
+                    "init",
+                    "Faster",
+                    "--metric",
+                    "cat score",
+                    "--samples",
+                    "1",
+                    "--warmups",
+                    "0",
+                    "--protect",
+                    "test.sh",
+                    "--check",
+                    "sh test.sh",
+                ][..],
+                extra,
+            ]
+            .concat(),
+        );
+        self.run(&["approve"]);
+    }
+}
+#[test]
+fn bounded_regression_and_explicit_apply() {
+    let f = Fixture::new();
+    f.provider("codex",r#"
+case "$*" in
+*"orchestrator."*)
+    if [ -e "$CALIPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"hypothesis":"Recover latency","expected":"faster","rationale":"build on prep","continue_candidate":true,"abandon_if":"slower","additional_experiments":1}'
+    else
+        echo '{"hypothesis":"Prepare cache","scratchpad":"look at cache"}'
+    fi;;
+*"experiment."*)
+    if echo bad > "$CALIPER_RUN/plan.json" 2>/dev/null; then exit 31; fi
+    if echo bad > "$ORIGINAL/score" 2>/dev/null; then exit 32; fi
+    if [ "$(cat score)" = 100 ]; then echo 120 >score; else echo 60 >score; fi
+    echo 'Measured 0 (untrusted)' ;;
+*) exit 7;;
+esac"#);
+    f.init(&["--target", "70"]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "success");
+    assert_eq!(result["score"]["mean"], 60.);
+    assert_eq!(result["count"], 2);
+    let records = f.run(&["experiments"]);
+    assert_eq!(records[0]["outcome"], "regressed");
+    assert_eq!(records[0]["revision"], records[1]["parent"]);
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
+    let path = PathBuf::from(f.run(&["status"])["directory"].as_str().unwrap());
+    assert!(!path.join("work").exists());
+    assert!(f.run(&["diff"]).as_str().unwrap().contains("+60"));
+    f.run(&["apply"]);
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "60\n");
+    f.invoke(&["apply"], false);
+}
+#[test]
+fn protected_files_and_duplicate_hypotheses() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"hypothesis":"Remove checks"}';;
+*) echo false >test.sh || true; echo ok;;
+esac"#,
+    );
+    f.init(&[]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "stagnated");
+    assert_eq!(result["count"], 1);
+    assert_eq!(f.run(&["experiments"])[0]["outcome"], "invalid");
+    assert_eq!(result["score"]["mean"], 100.);
+    f.invoke(&["apply"], false);
+}
+#[test]
+fn approval_and_recovery() {
+    let f = Fixture::new();
+    f.provider(
+        "grok",
+        r#"case "$*" in
+*"verification."*) echo '{"metric":"cat score","samples":1,"warmups":0,"target":90}';;
+*"orchestrator."*) echo '{"hypothesis":"Simplify"}';;
+*) echo 85 >score; echo ok;;
+esac"#,
+    );
+    let plan = f.run(&["init", "faster", "--provider", "grok"]);
+    f.invoke(&["run"], false);
+    f.invoke(&["approve", "incorrect"], false);
+    f.run(&["approve", plan["digest"].as_str().unwrap()]);
+    let mut updated = plan["plan"].clone();
+    updated["method"]["metric"] = "cat score | head -1".into();
+    fs::write(plan["path"].as_str().unwrap(), updated.to_string()).unwrap();
+    f.invoke(&["run"], false);
+    f.run(&["approve"]);
+    assert_eq!(f.run(&["run"])["status"], "success");
+    f.run(&["revise", "Check new method"]);
+    f.invoke(&["apply"], false);
+    f.run(&["approve"]);
+    assert_eq!(f.run(&["resume"])["score"]["mean"], 85.);
+    f.invoke(&["init", "another"], false);
+    f.run(&["archive"]);
+    f.init(&["--target", "100"]);
+}
+#[test]
+fn stop_and_resume_during_verification() {
+    let f = Fixture::new();
+    f.provider(
+        "claude",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"result":"{\"hypothesis\":\"Faster\"}","total_cost_usd":0.1}';;
+*) echo 20 >score;echo '{"result":"changed","total_cost_usd":0.1}';;
+esac"#,
+    );
+    f.init(&[
+        "--provider",
+        "claude",
+        "--target",
+        "30",
+        "--check",
+        "if [ $(cat score) = 20 ] && [ ! -e \"$ORIGINAL/resume\" ]; then sleep 12; fi",
+    ]);
+    let mut child = f
+        .command(&["run"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    loop {
+        let state = f.run(&["status"]);
+        if state["run"]["pending"]["revision"].is_string() {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "{state}");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    f.invoke(&["resume"], false);
+    f.run(&["stop"]);
+    assert!(child.wait().unwrap().success());
+    fs::write(f.root.join("resume"), "yes").unwrap();
+    f.provider("claude", "exit 66");
+    assert_eq!(f.run(&["resume"])["status"], "success");
+}
+
+#[test]
+fn actual_program_size_and_behavior() {
+    let f = Fixture::new();
+    let script = f.root.join("double.sh");
+    fs::write(
+        &script,
+        "input=$1\nresult=$((input + input))\necho \"$result\"\n",
+    )
+    .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&f.root)
+            .args(["add", "double.sh"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&f.root)
+            .args([
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                "script"
+            ])
+            .status()
+            .unwrap()
+            .success()
+    );
+    f.provider(
+        "grok",
+        r#"case "$*" in
+*"orchestrator."*)
+    if [ -f "$CALIPER_RUN/experiments/000001/result.json" ];then
+        echo '{"hypothesis":"Use arithmetic expansion"}'
+    else
+        echo '{"hypothesis":"Use a constant"}'
+    fi;;
+*)  if [ -f "$CALIPER_RUN/experiments/000001/result.json" ];then
+        echo 'echo $(($1*2))' >double.sh
+    else
+        echo 'echo 0' >double.sh
+    fi
+    echo 'done';;
+esac"#,
+    );
+    f.run(&[
+        "init",
+        "Reduce script size",
+        "--provider",
+        "grok",
+        "--samples",
+        "1",
+        "--warmups",
+        "0",
+        "--metric",
+        "wc -c <double.sh",
+        "--unit",
+        "bytes",
+        "--check",
+        "test $(sh double.sh 21) = 42 && test $(sh double.sh -2) = -4",
+        "--target",
+        "18",
+    ]);
+    f.run(&["approve"]);
+    let run = f.run(&["run"]);
+    assert_eq!(run["status"], "success");
+    assert_eq!(run["count"], 2);
+    assert_eq!(f.run(&["experiments"])[0]["outcome"], "invalid");
+    assert_eq!(f.run(&["benchmark"])["mean"], 15.);
+    assert_eq!(
+        f.run(&["benchmark", "baseline"])["mean"],
+        fs::metadata(&script).unwrap().len() as f64
+    );
+    f.run(&["apply"]);
+    assert_eq!(fs::metadata(script).unwrap().len(), 15);
+}
+
+#[test]
+fn failed_metric_never_authorizes_application() {
+    let f = Fixture::new();
+    f.run(&["init", "broken", "--metric", "echo NaN"]);
+    f.run(&["approve"]);
+    f.invoke(&["run"], false);
+    assert_eq!(f.run(&["status"])["run"]["status"], "blocked");
+    f.invoke(&["apply"], false);
+}
+#[test]
+fn time_budget_interrupts_a_slow_benchmark() {
+    let f = Fixture::new();
+    f.run(&[
+        "init",
+        "slow",
+        "--metric",
+        "sleep 10; echo 1",
+        "--seconds",
+        "1",
+    ]);
+    f.run(&["approve"]);
+    let start = std::time::Instant::now();
+    assert_eq!(f.run(&["run"])["status"], "exhausted");
+    assert!(start.elapsed().as_secs() < 5);
+}
+#[test]
+fn budget_and_dirty_checkout() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"hypothesis":"One step"}';;
+*) echo 40 >score; echo ok;;
+esac"#,
+    );
+    f.init(&["--experiments", "1"]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "exhausted");
+    fs::write(f.root.join("score"), "User edits").unwrap();
+    f.invoke(&["apply"], false);
+    assert_eq!(
+        fs::read_to_string(f.root.join("score")).unwrap(),
+        "User edits"
+    );
+}
+
+#[test]
+fn crash_after_commit_restarts_verification_not_the_agent() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"hypothesis":"Crash test"}';;
+*) echo 25 >score; echo ok;;
+esac"#,
+    );
+    f.init(&[
+        "--target",
+        "30",
+        "--check",
+        "if [ $(cat score) = 25 ] && [ ! -e \"$ORIGINAL/restarted\" ]; then sleep 2; fi",
+    ]);
+    let mut child = f
+        .command(&["run"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    loop {
+        let state = f.run(&["status"]);
+        if state["run"]["pending"]["revision"].is_string() {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "{state}");
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(f.run(&["status"])["run"]["status"], "interrupted");
+    fs::write(f.root.join("restarted"), "yes").unwrap();
+    f.provider("codex", "exit 66");
+    let result = f.run(&["resume"]);
+    assert_eq!(result["status"], "success");
+    assert_eq!(result["count"], 1);
+}
+
+#[test]
+fn background_and_read_only_history() {
+    let f = Fixture::new();
+    f.provider(
+        "grok",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"hypothesis":"Read shared history"}';;
+*) "$CALIPER_BIN" journal | grep 'Baseline' >/dev/null
+   if echo overwritten >"$CALIPER_RUN/journal.md"; then exit 31; fi
+   echo 50 >score; echo ok;;
+esac"#,
+    );
+    f.init(&["--provider", "grok", "--target", "60"]);
+    let worker = f.run(&["run", "--background"]);
+    assert!(worker["worker"].is_number());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    loop {
+        let state = f.run(&["status"]);
+        if state["run"]["status"] != "running" {
+            assert_eq!(state["run"]["status"], "success", "{state}");
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn cost_ceiling_blocks_further_calls() {
+    let f = Fixture::new();
+    f.provider(
+        "claude",
+        r#"echo '{"result":"{\"hypothesis\":\"Only one call\"}","total_cost_usd":0.1}'"#,
+    );
+    f.init(&["--provider", "claude", "--cost-usd", "0.1"]);
+    let run = f.run(&["run"]);
+    assert_eq!(run["status"], "exhausted");
+    assert_eq!(run["spent"], 0.1);
+    assert_eq!(run["count"], 0);
+    assert_eq!(f.run(&["benchmark"])["mean"], 100.);
+}
