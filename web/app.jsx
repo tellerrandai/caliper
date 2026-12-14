@@ -273,7 +273,7 @@ function ProviderRow(props) {
         }
       >
         <option value="" selected={!model()}>
-          Default model
+          Default
         </option>
         <Show when={model() && !models().some((entry) => entry.id === model())}>
           <option selected value={model()}>
@@ -431,7 +431,7 @@ function modelSlug(id) {
   return id.replace(/^(codex|claudeAgent|cursor|antigravity)\//, "");
 }
 function displayName(id, name) {
-  if (!id) return "Default model";
+  if (!id) return "Default";
   if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
   if (/^(opus|sonnet|haiku|fable)$/.test(id))
     return "Claude " + id.charAt(0).toUpperCase() + id.slice(1);
@@ -678,9 +678,7 @@ function AgentSettings() {
         }}
       >
         <img src={source().image} alt="" width="17" height="17" />
-        <span>
-          {choice().model ? modelLabel(choice()) : source().name + " default"}
-        </span>
+        <span>{modelLabel(choice())}</span>
         <Icon name="down" />
       </button>
       <div

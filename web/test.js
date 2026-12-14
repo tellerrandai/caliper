@@ -339,6 +339,10 @@ try {
   await page.getByLabel("Default iterations").fill("12");
   await page.getByLabel("Default provider").selectOption("claude");
   await click("Providers");
+  assert.deepEqual(
+    await page.locator(".provider-setting option:checked").allTextContents(),
+    Array(5).fill("Default"),
+  );
   await page.getByLabel("Claude model").selectOption("opus");
   await page.getByLabel("Enable Codex").uncheck();
   assert(
