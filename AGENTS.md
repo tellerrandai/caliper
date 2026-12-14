@@ -4,7 +4,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. Check the wo
 
 ## Code map
 
-- `src/main.rs` dispatches commands. `src/ui.rs` and `src/web.rs` expose terminal and local web interfaces.
+- `src/lib.rs` dispatches commands. `src/ui.rs` and `src/web.rs` expose terminal and local web interfaces.
 - `src/engine.rs` controls iteration and acceptance. `src/model.rs` defines plans and persisted state.
 - `src/agents.rs` and `src/process.rs` handle provider calls and execution boundaries. `src/store.rs` manages history, locks and worktrees.
 - `web/` contains the Solid dashboard. Rebuild generated files with Bun before compiling Rust. Preserve third-party notices.

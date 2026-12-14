@@ -1,0 +1,473 @@
+mod agents;
+mod codex;
+mod engine;
+mod model;
+mod process;
+mod store;
+mod ui;
+mod web;
+pub use web::{Dashboard, discover_models};
+
+use anyhow::{Context, Result, bail, ensure};
+use clap::{Args, Parser, Subcommand};
+use model::*;
+use process::{INTERRUPTED, Job};
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    os::unix::process::CommandExt,
+    process::{Command, Stdio},
+    sync::atomic::Ordering,
+};
+use store::*;
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Optimize a Git revision against a protected benchmark"
+)]
+struct Cli {
+    #[arg(long, global = true)]
+    json: bool,
+    #[command(subcommand)]
+    command: Option<Action>,
+}
+#[derive(Subcommand)]
+enum Action {
+    /// Draft an evaluation with the verifier, or supply an explicit metric
+    Init(Box<Init>),
+    /// Show the exact pending evaluation and its approval digest
+    Plan,
+    /// Ask the verification agent for a new methodology
+    Revise {
+        reason: String,
+    },
+    /// Approve the reviewed plan, optionally pinning the displayed digest
+    Approve {
+        digest: Option<String>,
+    },
+    /// Begin an approved run
+    Run {
+        #[arg(long)]
+        background: bool,
+    },
+    /// Continue a paused, interrupted or extended run
+    Resume {
+        #[arg(long)]
+        background: bool,
+    },
+    Status,
+    Stop,
+    /// Apply the cumulative verified diff to a clean checkout
+    Apply {
+        /// Only apply if this is still the best revision
+        #[arg(long)]
+        expected: Option<String>,
+    },
+    Diff,
+    Journal {
+        query: Option<String>,
+        search: Option<String>,
+    },
+    Scratchpad {
+        #[arg(long)]
+        set: Option<String>,
+    },
+    Experiments,
+    Experiment {
+        #[command(subcommand)]
+        action: Inspection,
+    },
+    /// Independently measure an approved revision without promoting it
+    Benchmark {
+        #[arg(default_value = "best")]
+        revision: String,
+    },
+    /// Retire the objective, keeping its history
+    Archive,
+    Tui,
+    /// Serve the local dashboard for this repository
+    #[command(visible_alias = "gui")]
+    Web {
+        #[arg(long, default_value_t = 4173)]
+        port: u16,
+    },
+}
+#[derive(Subcommand)]
+enum Inspection {
+    Show { id: usize },
+    Diff { id: usize },
+}
+#[derive(Args)]
+struct Init {
+    objective: String,
+    /// Shell command printing exactly one numeric result
+    #[arg(long)]
+    metric: Option<String>,
+    #[arg(long)]
+    unit: Option<String>,
+    #[arg(long, value_enum)]
+    direction: Option<Direction>,
+    #[arg(long, allow_hyphen_values = true)]
+    target: Option<f64>,
+    #[arg(long)]
+    check: Vec<String>,
+    #[arg(long)]
+    protect: Vec<std::path::PathBuf>,
+    #[arg(long)]
+    setup: Option<String>,
+    #[arg(long)]
+    samples: Option<usize>,
+    #[arg(long)]
+    warmups: Option<usize>,
+    #[arg(long)]
+    min_gain: Option<f64>,
+    #[arg(long, default_value_t = 20)]
+    experiments: usize,
+    #[arg(long, default_value_t = 3600)]
+    seconds: u64,
+    #[arg(long, default_value_t = 3)]
+    explore: usize,
+    #[arg(long, default_value_t = 2048)]
+    disk_mb: u64,
+    /// Stop after the provider reports this spend. Requires cost reporting.
+    #[arg(long)]
+    cost_usd: Option<f64>,
+    #[arg(long, value_enum, default_value = "codex")]
+    provider: Provider,
+    #[arg(long)]
+    model: Option<String>,
+    /// JSON file with orchestrator, experiment and verification role settings
+    #[arg(long)]
+    agents: Option<std::path::PathBuf>,
+}
+fn proposal(store: &Store, run: &mut Run, plan: &Plan, reason: &str) -> Result<Method> {
+    let _ = fs::remove_file(store.file("stop"));
+    let result = Job { store, run, plan }.propose(reason);
+    store.clean()?;
+    run.phase.clear();
+    store.persist(run)?;
+    result
+}
+fn display_plan(store: &Store) -> Result<Value> {
+    let plan = store.plan()?;
+    Ok(json!({"plan":plan,"digest":engine::signature(&plan)?,"path":store.file("plan.json")}))
+}
+fn initialize(store: &Store, options: Init) -> Result<Value> {
+    ensure!(
+        !store.dir.exists(),
+        "An objective already exists. Use caliper archive before initializing another."
+    );
+    let staging = tempfile::tempdir_in(store.dir.parent().context("Missing project directory")?)?;
+    let draft = Store {
+        root: store.root.clone(),
+        dir: staging.path().join("current"),
+    };
+    draft_plan(&draft, options)?;
+    fs::rename(&draft.dir, &store.dir)?;
+    display_plan(store)
+}
+fn draft_plan(store: &Store, options: Init) -> Result<()> {
+    let agent = Agent {
+        provider: options.provider,
+        model: options.model,
+        effort: None,
+    };
+    let agents = if let Some(path) = options.agents {
+        read(&path)?
+    } else {
+        Roles {
+            orchestrator: agent.clone(),
+            verification: agent.clone(),
+            experiment: agent,
+        }
+    };
+    let mut plan = Plan {
+        objective: options.objective,
+        agents,
+        budget: Budget {
+            seconds: options.seconds,
+            experiments: options.experiments,
+            explore: options.explore,
+            disk_mb: options.disk_mb,
+            cost_usd: options.cost_usd,
+            ..Budget::default()
+        },
+        method: Method::default(),
+    };
+    plan.validate_request()?;
+    if options.metric.is_some() {
+        plan.method.metric = options.metric.clone().unwrap_or_default();
+        plan.method.samples = options.samples.unwrap_or(plan.method.samples);
+        plan.method.warmups = options.warmups.unwrap_or(plan.method.warmups);
+        plan.method.protect = options.protect.clone();
+        plan.method.target = options.target;
+        plan.method.min_gain = options.min_gain.unwrap_or_default();
+        plan.validate()?;
+    }
+    let mut run = store.init()?;
+    store.persist(&run)?;
+    save(&store.file("objective.md"), &plan.objective)?;
+    write(&store.file("plan.json"), &plan)?;
+    let method = if let Some(metric) = options.metric {
+        Method {
+            metric,
+            rationale: "User supplied".into(),
+            ..Method::default()
+        }
+    } else {
+        proposal(store, &mut run, &plan, "Initial proposal")?
+    };
+    plan.method = method;
+    let m = &mut plan.method;
+    if let Some(value) = options.direction {
+        m.direction = value
+    }
+    if options.target.is_some() {
+        m.target = options.target
+    }
+    if let Some(value) = options.unit {
+        m.unit = value
+    }
+    if let Some(value) = options.setup {
+        m.setup = value
+    }
+    if let Some(value) = options.samples {
+        m.samples = value
+    }
+    if let Some(value) = options.warmups {
+        m.warmups = value
+    }
+    if let Some(value) = options.min_gain {
+        m.min_gain = value
+    }
+    m.checks.extend(options.check);
+    m.protect.extend(options.protect);
+    plan.validate()?;
+    write(&store.file("plan.json"), &plan)
+}
+fn launch(store: &Store, action: &str) -> Result<Value> {
+    let log = fs::File::create(store.file("worker.log"))?;
+    let mut command = Command::new(env::current_exe()?);
+    command
+        .arg(action)
+        .current_dir(&store.root)
+        .stdin(Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log);
+    // Detached runs must survive terminal or dashboard shutdown.
+    unsafe {
+        command.pre_exec(|| {
+            if libc::setsid() == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut child = command.spawn()?;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if let Some(status) = child.try_wait()? {
+            ensure!(
+                status.success(),
+                "Worker failed. See {}",
+                store.file("worker.log").display()
+            );
+            break;
+        }
+        if store.state()?.worker == child.id() as i32 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let worker = child.id();
+    std::thread::spawn(move || child.wait());
+    Ok(json!({"worker":worker,"log":store.file("worker.log")}))
+}
+fn dispatch(store: &Store, action: Action) -> Result<Value> {
+    match action {
+        Action::Init(options) => {
+            let _lock = store.lock()?;
+            return initialize(store, *options);
+        }
+        Action::Archive => {
+            let _lock = store.lock()?;
+            store.clean()?;
+            store.archive()?;
+            return Ok(json!("Archived"));
+        }
+        Action::Plan => return display_plan(store),
+        Action::Journal { query, search } => {
+            let journal = fs::read_to_string(store.file("journal.md"))?;
+            let query = match query.as_deref() {
+                Some("search") => Some(search.context("Provide search text")?),
+                Some("list") | None => None,
+                _ => query,
+            };
+            return Ok(json!(if let Some(q) = query {
+                journal
+                    .lines()
+                    .filter(|l| l.to_lowercase().contains(&q.to_lowercase()))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                journal
+            }));
+        }
+        Action::Scratchpad { set } => {
+            let path = store.file("scratchpad.md");
+            if let Some(text) = set {
+                let _lock = store.lock()?;
+                store.state()?;
+                save(&path, text)?;
+            }
+            return Ok(json!(fs::read_to_string(path)?));
+        }
+        Action::Status => {
+            let mut run = store.state()?;
+            if run.status == "running" && store.lock().is_ok() {
+                run.recover();
+            }
+            return Ok(json!({"run":run,"elapsed_ms":run.elapsed(),"directory":store.dir}));
+        }
+        Action::Stop => {
+            ensure!(
+                store.state()?.status == "running" && store.lock().is_err(),
+                "No active worker"
+            );
+            save(&store.file("stop"), "stop")?;
+            return Ok(json!("Stop requested"));
+        }
+        Action::Experiments => return Ok(json!(store.records(&store.state()?)?)),
+        Action::Experiment { action } => {
+            let id = match action {
+                Inspection::Show { id } | Inspection::Diff { id } => id,
+            };
+            let path = store.experiment(id);
+            return Ok(match action {
+                Inspection::Show { .. } => {
+                    json!({"result":store.record(id)?,"idea":read::<Pending>(&path.join("idea.json"))?,"report":fs::read_to_string(path.join("report.md")).unwrap_or_default()})
+                }
+                Inspection::Diff { .. } => json!(fs::read_to_string(path.join("changes.patch"))?),
+            });
+        }
+        Action::Diff => {
+            let run = store.state()?;
+            return Ok(json!(String::from_utf8_lossy(
+                &store.diff(&run.baseline, &run.best)?
+            )));
+        }
+        Action::Run { background: true } | Action::Resume { background: true } => {
+            engine::authorized(&store.state()?, &store.plan()?)?;
+            drop(store.lock()?);
+            return launch(
+                store,
+                if matches!(action, Action::Run { .. }) {
+                    "run"
+                } else {
+                    "resume"
+                },
+            );
+        }
+        _ => (),
+    }
+    let _lock = store.lock()?;
+    let mut run = store.state()?;
+    if run.started_ms != 0 {
+        run.recover();
+    }
+    if let Action::Revise { reason } = action {
+        ensure!(
+            run.pending.is_none(),
+            "Resume the pending experiment before revising the benchmark"
+        );
+        let mut plan: Plan = read(&store.file("plan.json"))?;
+        plan.method = proposal(store, &mut run, &plan, &reason)?;
+        plan.validate()?;
+        store.journal(&format!("Verification proposal: {reason}"))?;
+        write(&store.file("plan.json"), &plan)?;
+        return display_plan(store);
+    }
+    let plan = store.plan()?;
+    match action {
+        Action::Approve { digest } => {
+            if let Some(hash) = digest {
+                ensure!(
+                    hash == engine::signature(&plan)?,
+                    "Plan changed since review"
+                )
+            }
+            engine::approve(store, &mut run, &plan)?;
+        }
+        Action::Run { .. } | Action::Resume { .. } => engine::run(store, &mut run, &plan)?,
+        Action::Apply { expected } => {
+            ensure!(
+                expected.is_none_or(|revision| revision == run.best),
+                "Best revision changed. Review the diff again."
+            );
+            engine::authorized(&run, &plan)?;
+            store.apply(&run)?;
+            return Ok(json!("Applied to working tree"));
+        }
+        Action::Benchmark { revision } => {
+            engine::authorized(&run, &plan)?;
+            let mut probe = plan.clone();
+            probe.budget.seconds = u64::MAX;
+            probe.budget.cost_usd = None;
+            let rev = match revision.as_str() {
+                "best" => run.best.clone(),
+                "baseline" => run.baseline.clone(),
+                _ => store
+                    .record(revision.parse()?)?
+                    .revision
+                    .context("No revision")?,
+            };
+            let _ = fs::remove_file(store.file("stop"));
+            let measured = Job {
+                store,
+                run: &mut run,
+                plan: &probe,
+            }
+            .measure(&rev, None);
+            store.clean()?;
+            run.phase.clear();
+            store.persist(&run)?;
+            return Ok(json!(measured?));
+        }
+        _ => bail!("Unsupported action"),
+    }
+    Ok(json!(run))
+}
+pub fn run_cli() -> Result<()> {
+    let cli = Cli::parse();
+    let result = (|| -> Result<()> {
+        let store = Store::open()?;
+        let action = cli.command.unwrap_or(if cli.json {
+            Action::Status
+        } else {
+            Action::Tui
+        });
+        match action {
+            Action::Tui => return ui::terminal(store),
+            Action::Web { port } => return web::serve(store, port),
+            _ => (),
+        }
+        ctrlc::set_handler(|| INTERRUPTED.store(true, Ordering::Relaxed))?;
+        let value = dispatch(&store, action)?;
+        if cli.json {
+            println!("{value}")
+        } else if let Some(text) = value.as_str() {
+            println!("{text}")
+        } else {
+            println!("{}", serde_json::to_string_pretty(&value)?)
+        }
+        Ok(())
+    })();
+    if cli.json
+        && let Err(error) = result
+    {
+        println!("{}", json!({"error":format!("{error:#}")}));
+        std::process::exit(1)
+    }
+    result
+}

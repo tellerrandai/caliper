@@ -13,13 +13,24 @@ use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
-struct Dashboard {
+pub struct Dashboard {
     store: Store,
     monitor: Arc<Mutex<Monitor>>,
 }
 
 impl Dashboard {
-    fn snapshot(&self) -> Result<Value> {
+    pub fn open(path: &std::path::Path) -> Result<Self> {
+        Ok(Self::new(Store::open_at(path)?))
+    }
+
+    fn new(store: Store) -> Self {
+        Self {
+            monitor: Arc::new(Mutex::new(Monitor::new(store.clone()))),
+            store,
+        }
+    }
+
+    pub fn snapshot(&self) -> Result<Value> {
         let mut monitor = self
             .monitor
             .lock()
@@ -62,16 +73,19 @@ async fn blocking(task: impl FnOnce() -> Result<Value> + Send + 'static) -> Resp
 }
 
 async fn execute(State(app): State<Dashboard>, Json(args): Json<Vec<String>>) -> Response {
-    blocking(move || {
+    blocking(move || app.execute(args)).await
+}
+
+impl Dashboard {
+    pub fn execute(&self, args: Vec<String>) -> Result<Value> {
         let action = command(args)?;
         if matches!(action, Action::Diff) {
-            let run = app.store.state()?;
-            let patch = app.store.diff(&run.baseline, &run.best)?;
+            let run = self.store.state()?;
+            let patch = self.store.diff(&run.baseline, &run.best)?;
             return Ok(json!({"revision":run.best, "patch": String::from_utf8_lossy(&patch)}));
         }
-        dispatch(&app.store, action)
-    })
-    .await
+        dispatch(&self.store, action)
+    }
 }
 
 pub fn serve(store: Store, port: u16) -> Result<()> {
@@ -130,29 +144,17 @@ async fn listen(store: Store, port: u16) -> Result<()> {
                     blocking(move || app.snapshot()).await
                 }),
             )
-            .route(
-                "/api/models/codex",
-                model_route(|| async {
-                    tokio::task::spawn_blocking(codex_models)
-                        .await
-                        .ok()
-                        .and_then(Result::ok)
-                        .unwrap_or_default()
-                }),
-            )
-            .route("/api/models/grok", model_route(grok_models))
-            .route("/api/models/antigravity", model_route(antigravity_models))
-            .route("/api/models/claude", model_route(claude_models))
+            .route("/api/models/codex", model_route("codex"))
+            .route("/api/models/grok", model_route("grok"))
+            .route("/api/models/antigravity", model_route("antigravity"))
+            .route("/api/models/claude", model_route("claude"))
             .route("/api/command", post(execute))
             .layer(DefaultBodyLimit::max(64 * 1024))
             .layer(middleware::from_fn_with_state(
                 [address.to_string(), format!("localhost:{}", address.port())],
                 local_only,
             ))
-            .with_state(Dashboard {
-                monitor: Arc::new(Mutex::new(Monitor::new(store.clone()))),
-                store,
-            });
+            .with_state(Dashboard::new(store));
     println!("Caliper  http://{address}");
     axum::serve(listener, app).await?;
     Ok(())
@@ -184,10 +186,21 @@ async fn local_only(State(hosts): State<[String; 2]>, request: Request, next: Ne
     response
 }
 
-fn model_route<F>(discover: fn() -> F) -> axum::routing::MethodRouter<Dashboard>
-where
-    F: Future<Output = Vec<Value>> + Send + 'static,
-{
+pub async fn discover_models(provider: &str) -> Vec<Value> {
+    match provider {
+        "codex" => tokio::task::spawn_blocking(codex_models)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default(),
+        "claude" => claude_models().await,
+        "grok" => grok_models().await,
+        "antigravity" => antigravity_models().await,
+        _ => Vec::new(),
+    }
+}
+
+fn model_route(provider: &'static str) -> axum::routing::MethodRouter<Dashboard> {
     use std::time::{Duration, Instant};
     let cache = Arc::new(tokio::sync::Mutex::new(None::<(Instant, Vec<Value>)>));
     let load = move || {
@@ -199,7 +212,7 @@ where
             {
                 return Json(entries.clone());
             }
-            let entries = discover().await;
+            let entries = discover_models(provider).await;
             let ttl = if entries.is_empty() {
                 Duration::from_secs(10)
             } else {

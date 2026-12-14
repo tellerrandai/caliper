@@ -60,7 +60,7 @@ jobs:
             if ! git diff --quiet "$range" -- src tests Cargo.toml Cargo.lock rust-toolchain.toml .github/workflows/ci.yml; then
               echo "rust=true" >> "$GITHUB_OUTPUT"
             fi
-            if ! git diff --quiet "$range" -- web src/web.rs src/main.rs src/model.rs .github/workflows/ci.yml; then
+            if ! git diff --quiet "$range" -- web src/web.rs src/lib.rs src/main.rs src/model.rs .github/workflows/ci.yml; then
               echo "browser=true" >> "$GITHUB_OUTPUT"
             fi
           fi

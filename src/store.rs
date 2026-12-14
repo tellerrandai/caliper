@@ -70,9 +70,11 @@ pub struct Store {
 }
 impl Store {
     pub fn open() -> Result<Self> {
-        let cwd = env::current_dir()?;
+        Self::open_at(&env::current_dir()?)
+    }
+    pub fn open_at(cwd: &Path) -> Result<Self> {
         let root = PathBuf::from(
-            line(&cwd, &["rev-parse", "--show-toplevel"])
+            line(cwd, &["rev-parse", "--show-toplevel"])
                 .context("Run Caliper inside a Git repository")?,
         )
         .canonicalize()?;
