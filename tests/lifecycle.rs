@@ -380,6 +380,10 @@ esac"#,
     child.kill().unwrap();
     child.wait().unwrap();
     assert_eq!(f.run(&["status"])["run"]["status"], "interrupted");
+    let digest = f.run(&["plan"])["digest"].clone();
+    let error = f.invoke(&["revise", "change metric"], false);
+    assert!(error.to_string().contains("pending experiment"));
+    assert_eq!(f.run(&["plan"])["digest"], digest);
     fs::write(f.root.join("restarted"), "yes").unwrap();
     f.provider("codex", "exit 66");
     let result = f.run(&["resume"]);

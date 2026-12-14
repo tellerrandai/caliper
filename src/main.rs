@@ -376,6 +376,10 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
         run.recover();
     }
     if let Action::Revise { reason } = action {
+        ensure!(
+            run.pending.is_none(),
+            "Resume the pending experiment before revising the benchmark"
+        );
         let mut plan: Plan = read(&store.file("plan.json"))?;
         plan.method = proposal(store, &mut run, &plan, &reason)?;
         plan.validate()?;
