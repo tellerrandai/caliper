@@ -1,0 +1,33 @@
+lefthook: sh scripts/lefthook.sh
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    - name: Format Rust
+      glob: "**/*.rs"
+      run: web/node_modules/.bin/git-format-staged -f 'rustfmt --edition 2024 --emit stdout' {staged_files}
+    - name: Format dashboard and configuration
+      glob:
+        [
+          "web/**/*.{js,jsx,json,css,html}",
+          ".github/workflows/*.{yml,yaml}",
+          "lefthook.yml",
+          "*.md",
+        ]
+      exclude: "web/dist/**"
+      run: web/node_modules/.bin/git-format-staged -f 'web/node_modules/.bin/prettier --stdin-filepath {}' {staged_files}
+    - name: Lint dashboard
+      glob: "web/**/*.{js,jsx}"
+      exclude: "web/dist/**"
+      run: web/node_modules/.bin/oxlint --deny-warnings {staged_files}
+    - name: Clippy
+      glob: ["**/*.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+      run: cargo clippy --locked --all-targets -- -D warnings
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: Rust checks
+      run: cargo fmt --all --check && cargo clippy --locked --all-targets -- -D warnings
+    - name: Dashboard checks
+      run: cd web && bun run check
