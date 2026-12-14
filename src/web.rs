@@ -144,6 +144,7 @@ async fn listen(store: Store, port: u16) -> Result<()> {
                     blocking(move || app.snapshot()).await
                 }),
             )
+            .route("/api/models/t3", model_route("t3"))
             .route("/api/models/codex", model_route("codex"))
             .route("/api/models/grok", model_route("grok"))
             .route("/api/models/antigravity", model_route("antigravity"))
@@ -188,11 +189,15 @@ async fn local_only(State(hosts): State<[String; 2]>, request: Request, next: Ne
 
 pub async fn discover_models(provider: &str) -> Vec<Value> {
     match provider {
-        "codex" => tokio::task::spawn_blocking(codex_models)
-            .await
-            .ok()
-            .and_then(Result::ok)
-            .unwrap_or_default(),
+        "codex" | "t3" => tokio::task::spawn_blocking(if provider == "t3" {
+            t3_models
+        } else {
+            codex_models
+        })
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default(),
         "claude" => claude_models().await,
         "grok" => grok_models().await,
         "antigravity" => antigravity_models().await,
@@ -224,6 +229,31 @@ fn model_route(provider: &'static str) -> axum::routing::MethodRouter<Dashboard>
     };
     tokio::spawn(load());
     get(load)
+}
+
+fn t3_models() -> Result<Vec<Value>> {
+    let home = std::env::var_os("T3CODE_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::home_dir().map(|home| home.join(".t3")))
+        .context("No T3 home")?;
+    let cache: Value =
+        serde_json::from_slice(&std::fs::read(home.join("userdata/model-manifest.json"))?)?;
+    let mut entries = Vec::new();
+    for driver in ["codex", "claudeAgent", "cursor", "antigravity"] {
+        let Some(models) = cache["manifest"]["providers"][driver]["models"].as_array() else {
+            continue;
+        };
+        for model in models {
+            if model["status"] == "current"
+                && let Some(slug) = model["slug"].as_str()
+                && !slug.is_empty()
+            {
+                entries
+                    .push(json!({"id":format!("{driver}/{slug}"),"name":model["name"].as_str()}));
+            }
+        }
+    }
+    Ok(entries)
 }
 
 fn codex_models() -> Result<Vec<Value>> {

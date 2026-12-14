@@ -14,6 +14,26 @@ import assert from "node:assert/strict";
 const root = mkdtempSync(join(tmpdir(), "looper-"));
 const cwd = join(root, "example");
 mkdirSync(cwd);
+mkdirSync(join(root, "userdata"));
+writeFileSync(
+  join(root, "userdata", "model-manifest.json"),
+  JSON.stringify({
+    manifest: {
+      providers: {
+        claudeAgent: {
+          models: [
+            {
+              slug: "claude-opus-5-5",
+              name: "Claude Opus 5.5",
+              status: "current",
+            },
+            { slug: "old-model", name: "Retired model", status: "legacy" },
+          ],
+        },
+      },
+    },
+  }),
+);
 writeFileSync(
   join(root, "models_cache.json"),
   JSON.stringify({
@@ -88,6 +108,7 @@ const server = spawn(
       ...process.env,
       LOOPER_HOME: join(root, "home"),
       CODEX_HOME: root,
+      T3CODE_HOME: root,
       PATH: root + ":/bin:/usr/bin:/opt/homebrew/bin",
     },
     stdio: ["ignore", "pipe", "inherit"],
@@ -110,8 +131,8 @@ try {
     });
     assert.equal(response.status, 403);
   }
-  const startup = ["codex", "grok", "claude", "antigravity"].map((provider) =>
-    page.waitForResponse(url + "/api/models/" + provider),
+  const startup = ["codex", "grok", "claude", "antigravity", "t3"].map(
+    (provider) => page.waitForResponse(url + "/api/models/" + provider),
   );
   await page.goto(url);
   for (const response of await Promise.all(startup)) {
@@ -226,6 +247,20 @@ try {
   assert.equal(
     await page.locator("[name=model]").inputValue(),
     "gemini-4-neon-high",
+  );
+  await models.click();
+  await page.getByRole("button", { name: "T3 Code" }).click();
+  assert.equal(
+    await page.getByRole("option", { name: "Retired model" }).count(),
+    0,
+  );
+  await page
+    .getByRole("option", { name: "Claude Opus 5.5", exact: true })
+    .click();
+  assert.equal(await page.locator("[name=provider]").inputValue(), "t3");
+  assert.equal(
+    await page.locator("[name=model]").inputValue(),
+    "claudeAgent/claude-opus-5-5",
   );
   await models.click();
   const grokBuild = page.getByRole("button", {

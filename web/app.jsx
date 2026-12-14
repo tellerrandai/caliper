@@ -1,3 +1,4 @@
+import t3Icon from "./icons/t3.png";
 import codexIcon from "./icons/openai.svg";
 import claudeIcon from "./icons/claude.svg";
 import cursorIcon from "./icons/cursor.svg";
@@ -161,6 +162,7 @@ const providers = [
   { id: "claude", name: "Claude", image: claudeIcon },
   { id: "grok", name: "Grok Build", image: cursorIcon },
   { id: "antigravity", name: "Antigravity", image: antigravityIcon },
+  { id: "t3", name: "T3 Code", image: t3Icon },
 ];
 const families = {
   gpt: codexIcon,
@@ -175,12 +177,15 @@ const families = {
 };
 const [catalog, setCatalog] = createSignal({});
 const loading = new Set();
+function modelSlug(id) {
+  return id.replace(/^(codex|claudeAgent|cursor|antigravity)\//, "");
+}
 function displayName(id, name) {
   if (!id) return "Default model";
   if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
   if (/^(opus|sonnet|haiku|fable)$/.test(id))
     return "Claude " + id.charAt(0).toUpperCase() + id.slice(1);
-  return id
+  return modelSlug(id)
     .replace(/-\d{8}$/, "")
     .replace(/^(claude-[a-z]+-\d+)-(\d+)/i, "$1.$2")
     .replace(/^glm-(\d+)p(\d+)/, "glm-$1.$2")
@@ -237,7 +242,7 @@ function AgentSettings() {
         const rows = [{ id: "" }, ...models].map(({ id, name }) => ({
           id,
           name: displayName(id, name),
-          image: families[id.split("-").at(0)] ?? provider.image,
+          image: families[modelSlug(id).split("-").at(0)] ?? provider.image,
         }));
         return rows.filter(
           (row) =>
@@ -248,6 +253,8 @@ function AgentSettings() {
     const custom = query().trim();
     if (
       custom &&
+      (scope() !== "t3" ||
+        /^(codex|claudeAgent|cursor|antigravity)\/[^-]/.test(custom)) &&
       /^[\w][\w.:/@+[\]-]*$/.test(custom) &&
       !entries.some(
         (entry) => entry.id === custom || normalize(entry.name) === term,
@@ -497,7 +504,9 @@ function AgentSettings() {
                 {!catalog()[scope()]
                   ? "Loading models…"
                   : !catalog()[scope()].length
-                    ? "No catalog available. Enter a model ID above."
+                    ? scope() === "t3"
+                      ? "Enter a provider/model ID above."
+                      : "No catalog available. Enter a model ID above."
                     : "No matching models"}
               </li>
             </Show>
