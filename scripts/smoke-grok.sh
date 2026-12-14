@@ -10,8 +10,17 @@ export CALIPER_HOME="$D/data"
 mkdir "$D/example"
 cd "$D/example"
 git init -q
-printf '%s\n' 'input=$1' 'result=$((input + input))' 'echo "$result"' > double.sh
-printf '%s\n' 'set -eu' 'for n in -51 0 1 77 395; do test "$(sh double.sh "$n")" = "$((n*2))"; done' > check.sh
+cat > double.sh <<'SCRIPT'
+input=$1
+result=$((input + input))
+echo "$result"
+SCRIPT
+cat > check.sh <<'SCRIPT'
+set -eu
+for n in -51 0 1 77 395; do
+  test "$(sh double.sh "$n")" = "$((n*2))"
+done
+SCRIPT
 git add double.sh check.sh
 git -c user.email=test@example.com -c user.name=test -c commit.gpgsign=false commit -qm base
 sh check.sh
