@@ -334,6 +334,54 @@ try {
   page.once("dialog", (dialog) => dialog.accept());
   await click("Archive");
   await page.getByLabel("Objective").waitFor();
+  await page.getByLabel("Objective").fill("Keep my draft");
+  await click("Settings");
+  await page.getByLabel("Default iterations").fill("12");
+  await page.getByLabel("Default provider").selectOption("claude");
+  await click("Providers");
+  await page.getByLabel("Claude model").selectOption("opus");
+  await page.getByLabel("Enable Codex").uncheck();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await click("Appearance");
+  await page.getByLabel("Animate landscape").uncheck();
+  await click("Back to Looper");
+  assert.equal(
+    await page.getByLabel("Objective").inputValue(),
+    "Keep my draft",
+  );
+  assert.equal(
+    await page.getByLabel("Iterations", { exact: true }).inputValue(),
+    "12",
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page.getByLabel("Objective").waitFor();
+  assert.equal(await terrain.locator("animate").count(), 0);
+  assert.equal(
+    await page.getByLabel("Iterations", { exact: true }).inputValue(),
+    "12",
+  );
+  await page
+    .getByRole("button", { name: /Model, Claude, Claude Opus/ })
+    .click();
+  assert.equal(
+    await page.getByRole("button", { name: "Codex", exact: true }).count(),
+    0,
+  );
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+,");
+  await click("Providers");
+  assert.equal(await page.getByLabel("Claude model").inputValue(), "opus");
+  for (const name of ["Grok Build", "Antigravity", "T3 Code"]) {
+    await page.getByLabel("Enable " + name).uncheck();
+  }
+  assert(await page.getByLabel("Enable Claude").isDisabled());
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Objective").waitFor();
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
     const project = { selected: false };
@@ -364,7 +412,9 @@ try {
   await page.setViewportSize({ width: 760, height: 560 });
   await page.reload();
   await page.getByText("Choose a repository").waitFor();
-  await page.waitForSelector('body[data-inset="0"]');
+  await page.waitForFunction(() => Number(document.body.dataset.inset) > 0);
+  await click("Settings");
+  await click("Back to Looper");
   await page.keyboard.press("Control+o");
   await page.getByText("native-test").waitFor();
   await page.waitForFunction(
@@ -372,7 +422,7 @@ try {
       Number(document.body.dataset.inset) ===
       Math.ceil(
         innerWidth -
-          document.querySelector(".project").getBoundingClientRect().left,
+          document.querySelector(".mast-actions").getBoundingClientRect().left,
       ),
   );
   await page.getByLabel("Objective").waitFor();

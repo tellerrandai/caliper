@@ -115,6 +115,11 @@ async function execute(title, ...args) {
   }
 }
 const paths = {
+  settings:
+    "M10 2h4l.6 2.6 2.1 1.2 2.6-.7 2 3.5-2 1.9v3l2 1.9-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.7-2-3.5 2-1.9v-3l-2-1.9 2-3.5 2.6.7 2.1-1.2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+  back: "M20 12H4m7-7-7 7 7 7",
+  plug: "M9 2v6m6-6v6M5 8h14M6 8v4a6 6 0 0 0 12 0V8m-6 10v4",
+  monitor: "M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-5 0h10",
   search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6",
   folder:
     "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
@@ -164,6 +169,251 @@ const providers = [
   { id: "antigravity", name: "Antigravity", image: antigravityIcon },
   { id: "t3", name: "T3 Code", image: t3Icon },
 ];
+const preferencesKey = "looper.preferences.v1";
+const defaults = {
+  provider: "codex",
+  iterations: 20,
+  disabled: [],
+  models: {},
+  animate: true,
+  wrap: true,
+};
+function readPreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferencesKey));
+    const disabled = providers
+      .filter(
+        ({ id }) =>
+          Array.isArray(saved?.disabled) && saved.disabled.includes(id),
+      )
+      .map(({ id }) => id);
+    const available = providers.filter(({ id }) => !disabled.includes(id));
+    if (!saved || !available.length) {
+      return defaults;
+    }
+    return {
+      provider:
+        available.find(({ id }) => id === saved.provider)?.id ??
+        available.at(0).id,
+      disabled,
+      iterations:
+        Number.isSafeInteger(saved.iterations) && saved.iterations > 0
+          ? saved.iterations
+          : defaults.iterations,
+      models: Object.fromEntries(
+        providers
+          .filter(({ id }) => typeof saved.models?.[id] === "string")
+          .map(({ id }) => [id, saved.models[id]]),
+      ),
+      animate: saved.animate !== false,
+      wrap: saved.wrap !== false,
+    };
+  } catch {
+    return defaults;
+  }
+}
+const [preferences, setPreferences] = createSignal(readPreferences());
+const [saveFailed, setSaveFailed] = createSignal(false);
+const [settingsPage, setSettingsPage] = createSignal("");
+const enabledProviders = createMemo(() =>
+  providers.filter(({ id }) => !preferences().disabled.includes(id)),
+);
+function savePreferences(changes) {
+  const next = { ...preferences(), ...changes };
+  setPreferences(next);
+  try {
+    localStorage.setItem(preferencesKey, JSON.stringify(next));
+    setSaveFailed(false);
+  } catch {
+    setSaveFailed(true);
+  }
+}
+function toggleProvider(provider, enabled) {
+  const disabled = enabled
+    ? preferences().disabled.filter((id) => id !== provider.id)
+    : [...preferences().disabled, provider.id];
+  const fallback = providers.find(({ id }) => !disabled.includes(id));
+  if (!fallback) {
+    return;
+  }
+  savePreferences({
+    disabled,
+    provider: disabled.includes(preferences().provider)
+      ? fallback.id
+      : preferences().provider,
+  });
+  if (enabled) {
+    void loadModels(provider);
+  }
+}
+const sections = [
+  ["General", "tune"],
+  ["Providers", "plug"],
+  ["Appearance", "monitor"],
+];
+function ProviderRow(props) {
+  const provider = props.provider;
+  const enabled = () => !preferences().disabled.includes(provider.id);
+  const model = () => preferences().models[provider.id] ?? "";
+  const models = () => catalog()[provider.id] ?? [];
+  return (
+    <div class="setting provider-setting">
+      <img width="21" height="21" src={provider.image} alt="" />
+      <div>{provider.name}</div>
+      <select
+        aria-label={provider.name + " model"}
+        disabled={!enabled()}
+        onChange={(event) =>
+          savePreferences({
+            models: {
+              ...preferences().models,
+              [provider.id]: event.currentTarget.value,
+            },
+          })
+        }
+      >
+        <option value="" selected={!model()}>
+          Default model
+        </option>
+        <Show when={model() && !models().some((entry) => entry.id === model())}>
+          <option selected value={model()}>
+            {displayName(model())}
+          </option>
+        </Show>
+        <For each={models()}>
+          {(entry) => (
+            <option selected={model() === entry.id} value={entry.id}>
+              {displayName(entry.id, entry.name)}
+            </option>
+          )}
+        </For>
+      </select>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={"Enable " + provider.name}
+        checked={enabled()}
+        disabled={enabled() && enabledProviders().length === 1}
+        onChange={(event) =>
+          toggleProvider(provider, event.currentTarget.checked)
+        }
+      />
+    </div>
+  );
+}
+function Settings() {
+  return (
+    <section class="settings" aria-label="Settings">
+      <aside>
+        <button class="back" onClick={() => setSettingsPage("")}>
+          <Icon name="back" />
+          Back to Looper
+        </button>
+        <div role="navigation" aria-label="Settings sections">
+          <For each={sections}>
+            {([name, icon]) => (
+              <button
+                aria-current={settingsPage() === name ? "page" : undefined}
+                onClick={() => setSettingsPage(name)}
+              >
+                <Icon name={icon} />
+                {name}
+              </button>
+            )}
+          </For>
+        </div>
+      </aside>
+      <div class="preferences">
+        <h1>{settingsPage()}</h1>
+        <Show when={settingsPage() === "General"}>
+          <p>Defaults for new objectives on this device.</p>
+          <label class="setting">
+            Default provider
+            <select
+              aria-label="Default provider"
+              onChange={(event) =>
+                savePreferences({ provider: event.currentTarget.value })
+              }
+            >
+              <For each={enabledProviders()}>
+                {(provider) => (
+                  <option
+                    value={provider.id}
+                    selected={preferences().provider === provider.id}
+                  >
+                    {provider.name}
+                  </option>
+                )}
+              </For>
+            </select>
+          </label>
+          <label class="setting">
+            Iterations
+            <input
+              aria-label="Default iterations"
+              type="number"
+              min="1"
+              required
+              value={preferences().iterations}
+              onInput={(event) => {
+                const input = event.currentTarget;
+                if (
+                  input.validity.valid &&
+                  Number.isSafeInteger(input.valueAsNumber)
+                ) {
+                  savePreferences({ iterations: input.valueAsNumber });
+                }
+              }}
+              onBlur={(event) => {
+                event.currentTarget.value = String(preferences().iterations);
+              }}
+            />
+          </label>
+        </Show>
+        <Show when={settingsPage() === "Providers"}>
+          <p>
+            Choose which providers appear in the model picker and set their
+            preferred models. Sign in through each provider’s CLI.
+          </p>
+          <For each={providers}>
+            {(provider) => <ProviderRow provider={provider} />}
+          </For>
+        </Show>
+        <Show when={settingsPage() === "Appearance"}>
+          <p>Customize the start screen and detail views.</p>
+          <label class="setting">
+            Animate landscape
+            <input
+              type="checkbox"
+              role="switch"
+              checked={preferences().animate}
+              onChange={(event) =>
+                savePreferences({ animate: event.currentTarget.checked })
+              }
+            />
+          </label>
+          <label class="setting">
+            Wrap long lines in previews
+            <input
+              type="checkbox"
+              role="switch"
+              checked={preferences().wrap}
+              onChange={(event) =>
+                savePreferences({ wrap: event.currentTarget.checked })
+              }
+            />
+          </label>
+        </Show>
+        <Show when={saveFailed()}>
+          <p role="alert">
+            Storage unavailable. Changes apply only to this session.
+          </p>
+        </Show>
+      </div>
+    </section>
+  );
+}
+
 const families = {
   gpt: codexIcon,
   claude: claudeIcon,
@@ -226,7 +476,14 @@ async function loadModels(provider) {
 }
 const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 function AgentSettings() {
-  const [choice, choose] = createSignal({ provider: "codex", model: "" });
+  const [selection, choose] = createSignal(null);
+  const choice = () => {
+    const provider = preferences().provider;
+    if (selection() && !preferences().disabled.includes(selection().provider)) {
+      return selection();
+    }
+    return { provider, model: preferences().models[provider] ?? "" };
+  };
   const [scope, setScope] = createSignal("codex");
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal(false);
@@ -322,11 +579,20 @@ function AgentSettings() {
       positionMenu();
       search().focus({ preventScroll: true });
       document.getElementById("model-list").scrollTop = 0;
-      if (provider.id === choice().provider) {
+      if (
+        provider.id === choice().provider ||
+        preferences().models[provider.id]
+      ) {
         setCursor(
           Math.max(
             0,
-            options().findIndex((entry) => entry.id === choice().model),
+            options().findIndex(
+              (entry) =>
+                entry.id ===
+                (provider.id === choice().provider
+                  ? choice().model
+                  : preferences().models[provider.id]),
+            ),
           ),
         );
         onSettled(reveal);
@@ -427,7 +693,7 @@ function AgentSettings() {
         }}
       >
         <div class="sources" role="group" aria-label="Providers">
-          <For each={providers}>
+          <For each={enabledProviders()}>
             {(provider) => (
               <button
                 type="button"
@@ -562,7 +828,14 @@ function Terrain() {
             stroke-width=".85"
             opacity={0.88 - index() * 0.028}
           >
-            <Show when={animated() && depth < 1}>
+            <Show
+              when={
+                animated() &&
+                preferences().animate &&
+                !settingsPage() &&
+                depth < 1
+              }
+            >
               <animate
                 attributeName="points"
                 dur="14s"
@@ -580,9 +853,10 @@ function Terrain() {
 }
 
 function Setup() {
-  const [limit, setLimit] = createSignal("20");
+  const [override, setLimit] = createSignal(null);
+  const limit = () => override() ?? String(preferences().iterations);
   const step = (amount) =>
-    setLimit((value) => String(Math.max(1, Number(value) + amount)));
+    setLimit(String(Math.max(1, Number(limit()) + amount)));
   return (
     <form
       class="setup"
@@ -988,7 +1262,7 @@ const navigationKeys = new Set([
 function observeTitleBar() {
   const header = document.querySelector(".mast");
   const observer = new ResizeObserver(() => {
-    const picker = header.querySelector(".project");
+    const picker = header.querySelector(".mast-actions");
     const inset = picker
       ? Math.ceil(innerWidth - picker.getBoundingClientRect().left)
       : 0;
@@ -1012,6 +1286,7 @@ function App() {
         (event) => {
           if (
             (event.metaKey || event.ctrlKey) &&
+            !settingsPage() &&
             event.key.toLowerCase() === "o"
           ) {
             event.preventDefault();
@@ -1030,6 +1305,18 @@ function App() {
       "keydown",
       (event) => {
         if (
+          event.key === "," &&
+          (event.metaKey || event.ctrlKey) &&
+          !panel() &&
+          !choosing()
+        ) {
+          event.preventDefault();
+          document.querySelector(".settings-button")?.focus();
+          setSettingsPage("General");
+        } else if (event.key === "Escape" && settingsPage()) {
+          setSettingsPage("");
+        }
+        if (
           navigationKeys.has(event.key) ||
           event.target.matches('[role="combobox"]')
         )
@@ -1039,7 +1326,7 @@ function App() {
     );
     const titleBar =
       invoke && root.classList.contains("mac") ? observeTitleBar() : null;
-    for (const provider of providers) {
+    for (const provider of enabledProviders()) {
       void loadModels(provider);
     }
     refresh();
@@ -1071,71 +1358,98 @@ function App() {
           </svg>
           Looper
         </b>
+        <div class="mast-actions" data-tauri-drag-region="false">
+          <Show when={!settingsPage()}>
+            <Show
+              when={invoke}
+              fallback={
+                <div class="context">
+                  <Icon name="folder" />
+                  <span>{snapshot()?.project}</span>
+                  <div class={offline() ? "connection offline" : "connection"}>
+                    {offline()
+                      ? "Offline"
+                      : snapshot()
+                        ? "Local"
+                        : "Connecting"}
+                  </div>
+                </div>
+              }
+            >
+              <Show when={snapshot() || offline()}>
+                <button
+                  type="button"
+                  class="context project"
+                  data-tauri-drag-region="false"
+                  disabled={choosing() || !!busy()}
+                  onClick={chooseRepository}
+                  title="Open repository"
+                  aria-keyshortcuts="Meta+O Control+O"
+                >
+                  <Icon name="folder" />
+                  <span>{snapshot()?.project || "Open repository"}</span>
+                  <Icon name="down" />
+                </button>
+              </Show>
+            </Show>
+          </Show>
+          <button
+            class="settings-button"
+            aria-label="Settings"
+            title="Settings"
+            aria-keyshortcuts="Meta+, Control+,"
+            aria-pressed={!!settingsPage()}
+            disabled={choosing()}
+            onClick={() => setSettingsPage(settingsPage() ? "" : "General")}
+          >
+            <Icon name="settings" />
+          </button>
+        </div>
+      </header>
+      <Show when={settingsPage()}>
+        <Settings />
+      </Show>
+      <div
+        hidden={!!settingsPage()}
+        class={preferences().wrap ? "workspace" : "workspace nowrap"}
+      >
+        <Show when={offline() || failure()}>
+          <p role="alert">{offline() || failure()}</p>
+        </Show>
         <Show
-          when={invoke}
+          when={snapshot()}
           fallback={
-            <div class="context">
-              <Icon name="folder" />
-              <span>{snapshot()?.project}</span>
-              <div class={offline() ? "connection offline" : "connection"}>
-                {offline() ? "Offline" : snapshot() ? "Local" : "Connecting"}
-              </div>
-            </div>
+            <Show
+              when={invoke && snapshot() === null}
+              fallback={<p>Connecting…</p>}
+            >
+              <section class="setup welcome">
+                <Terrain />
+                <h1>Choose a repository</h1>
+                <button
+                  type="button"
+                  class="primary"
+                  disabled={choosing()}
+                  onClick={chooseRepository}
+                >
+                  <Icon name="folder" />
+                  Open repository
+                  <kbd>
+                    {navigator.platform.startsWith("Mac") ? "⌘ O" : "Ctrl O"}
+                  </kbd>
+                </button>
+              </section>
+            </Show>
           }
         >
-          <Show when={snapshot() || offline()}>
-            <button
-              type="button"
-              class="context project"
-              data-tauri-drag-region="false"
-              disabled={choosing() || !!busy()}
-              onClick={chooseRepository}
-              title="Open repository"
-              aria-keyshortcuts="Meta+O Control+O"
-            >
-              <Icon name="folder" />
-              <span>{snapshot()?.project || "Open repository"}</span>
-              <Icon name="down" />
-            </button>
+          <Show when={plan()} fallback={<Setup />}>
+            <Overview />
+          </Show>
+          <Show when={panel()}>
+            <Inspector />
           </Show>
         </Show>
-      </header>
-      <Show when={offline() || failure()}>
-        <p role="alert">{offline() || failure()}</p>
-      </Show>
-      <Show
-        when={snapshot()}
-        fallback={
-          <Show
-            when={invoke && snapshot() === null}
-            fallback={<p>Connecting…</p>}
-          >
-            <section class="setup welcome">
-              <Terrain />
-              <h1>Choose a repository</h1>
-              <button
-                type="button"
-                class="primary"
-                disabled={choosing()}
-                onClick={chooseRepository}
-              >
-                <Icon name="folder" />
-                Open repository
-                <kbd>
-                  {navigator.platform.startsWith("Mac") ? "⌘ O" : "Ctrl O"}
-                </kbd>
-              </button>
-            </section>
-          </Show>
-        }
-      >
-        <Show when={plan()} fallback={<Setup />}>
-          <Overview />
-        </Show>
-        <Show when={panel()}>
-          <Inspector />
-        </Show>
-      </Show>
+      </div>
     </>
   );
 }

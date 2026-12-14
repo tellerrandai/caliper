@@ -743,7 +743,6 @@ dialog footer:not(:empty) {
   font-size: 15px;
 }
 .native .project {
-  max-width: 62%;
   padding: 5px 9px;
 }
 .welcome {
@@ -763,4 +762,146 @@ dialog footer:not(:empty) {
   color: #555;
   padding-left: 10px;
   border-left: 1px solid #bbb;
+}
+.workspace:not([hidden]) {
+  display: contents;
+}
+.nowrap pre {
+  white-space: pre;
+}
+.mast-actions,
+.settings-button,
+.settings aside button,
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mast-actions {
+  min-width: 0;
+  max-width: 65%;
+}
+.mast-actions .context {
+  max-width: none;
+}
+.settings-button {
+  padding: 7px;
+  flex: none;
+}
+.settings-button svg {
+  width: 17px;
+  height: 17px;
+}
+.settings-button[aria-pressed="true"],
+.settings button[aria-current] {
+  background: #202020;
+  color: #fafafa;
+}
+.settings {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 80px);
+  margin: clamp(32px, 8vh, 80px) auto;
+}
+.settings aside button {
+  width: 100%;
+  margin-bottom: 3px;
+}
+.settings aside .back {
+  margin-bottom: 23px;
+}
+.settings h1 {
+  font-size: 23px;
+  margin: 0;
+}
+.preferences > p {
+  margin: 6px 0 28px;
+  font-size: 13px;
+  max-width: 54ch;
+}
+.setting {
+  color: #e6e6e6;
+  font-size: 14px;
+  min-height: 68px;
+  border-top: 1px solid #222;
+  justify-content: space-between;
+}
+.setting select,
+.setting input[type="number"] {
+  background: #151515;
+  border-color: #303030;
+  color: #eee;
+  font-size: 13px;
+  width: min(47%, 210px);
+  text-overflow: ellipsis;
+}
+.setting input[type="number"] {
+  width: 85px;
+}
+.provider-setting div {
+  flex: 1;
+}
+.setting input[role="switch"] {
+  appearance: none;
+  flex: none;
+  cursor: pointer;
+  width: 32px;
+  height: 19px;
+  border-radius: 20px;
+  margin: 0 0 0 7px;
+  background: #383838;
+  border: 0;
+  padding: 3px;
+}
+.setting input[role="switch"]:before {
+  display: block;
+  content: "";
+  height: 13px;
+  width: 13px;
+  background: #ddd;
+  border-radius: 50%;
+}
+.setting input[role="switch"]:checked {
+  background: #eee;
+}
+.setting input[role="switch"]:checked:before {
+  transform: translateX(13px);
+  background: #171717;
+}
+.setting :disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+@media (max-width: 680px) {
+  .settings {
+    display: block;
+    margin: 22px auto;
+  }
+  .settings aside .back {
+    margin-bottom: 10px;
+  }
+  .settings [role="navigation"] {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 24px;
+  }
+  .settings aside button {
+    justify-content: center;
+    font-size: 12px;
+    padding: 7px 4px;
+    gap: 5px;
+  }
+  .settings aside .back {
+    justify-content: start;
+  }
+  .provider-setting {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .provider-setting select {
+    width: 42%;
+  }
+  .setting input[role="switch"] {
+    margin-left: 0;
+  }
 }
