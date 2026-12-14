@@ -300,10 +300,15 @@ try {
   await click("Archive");
   await page.getByLabel("Objective").waitFor();
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { value: "MacIntel" });
     const project = { selected: false };
     window.__TAURI__ = {
       core: {
-        invoke: async (name) => {
+        invoke: async (name, args) => {
+          if (name === "set_header_inset") {
+            document.body.dataset.inset = String(args.inset);
+            return;
+          }
           if (name === "models") {
             return [];
           }
@@ -324,8 +329,17 @@ try {
   await page.setViewportSize({ width: 760, height: 560 });
   await page.reload();
   await page.getByText("Choose a repository").waitFor();
+  await page.waitForSelector('body[data-inset="0"]');
   await page.keyboard.press("Control+o");
   await page.getByText("native-test").waitFor();
+  await page.waitForFunction(
+    () =>
+      Number(document.body.dataset.inset) ===
+      Math.ceil(
+        innerWidth -
+          document.querySelector(".project").getBoundingClientRect().left,
+      ),
+  );
   await page.getByLabel("Objective").waitFor();
   assert.deepEqual(errors, []);
   console.log("Dashboard passed");

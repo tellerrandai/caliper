@@ -2176,7 +2176,10 @@ dependencies = [
 name = "looper-desktop"
 version = "0.1.0"
 dependencies = [
+ "block2",
  "looper",
+ "objc2",
+ "objc2-app-kit",
  "serde_json",
  "tauri",
  "tauri-build",

@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod titlebar;
 use looper::Dashboard;
 use serde_json::Value;
 use std::{env, fs, path::PathBuf, sync::Mutex};
@@ -99,6 +101,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            titlebar::install(
+                &app.get_webview_window("main")
+                    .ok_or("Missing main window")?,
+            )?;
             let path = initial.or_else(|| {
                 serde_json::from_slice(&fs::read(recent(app.handle()).ok()?).ok()?).ok()
             });
@@ -109,7 +116,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .invoke_handler(tauri::generate_handler![
             dashboard,
             models,
-            choose_repository
+            choose_repository,
+            #[cfg(target_os = "macos")]
+            titlebar::set_header_inset
         ])
         .run(tauri::generate_context!())?;
     Ok(())

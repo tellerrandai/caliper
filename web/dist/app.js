@@ -52,63 +52,63 @@ function ee(e) {
 		S ||= [e], j();
 	}
 }
-function te(e) {
+function C(e) {
 	let t = S;
 	if (S = void 0, t && !e) throw t[0];
 }
-function C(e, t = !1, n) {
+function w(e, t = !1, n) {
 	let r = e.R;
 	if (r & 64) return;
-	t && (n || e.T === null || e.T.me === null && e.T.Le === null || C(e, !1, !0), e.R = r | 64, e.X && (qt(e), (e.m & 1 && e.T?.Re != null || r & 2048 || M.length) && j()));
+	t && (n || e.T === null || e.T.me === null && e.T.Le === null || w(e, !1, !0), e.R = r | 64, e.X && (qt(e), (e.m & 1 && e.T?.Re != null || r & 2048 || M.length) && j()));
 	let i = n ? e.T.me : e.pe;
-	for (n ? e.T.me = null : e.pe = null; i;) i.l &= -33, kt(i, k), Rt(i), i.Me = i, C(i, !0), i = i.Ge;
+	for (n ? e.T.me = null : e.pe = null; i;) i.l &= -33, kt(i, k), Rt(i), i.Me = i, w(i, !0), i = i.Ge;
 	if (n || (e.be = 0), t && !n && !(r & 32) && e._parent !== null && !(e._parent.R & 64)) {
 		let t = e.Me, n = e.Ge;
 		t === null ? e._parent.pe = n : t.Ge = n, n !== null && (n.Me = t), e.Me = null;
 	}
-	if (w(e, n), t && e.ze) {
+	if (T(e, n), t && e.ze) {
 		let t = e.ze;
 		e.ze = void 0, ee(t);
 	}
 }
-function ne(e, t) {
+function te(e, t) {
 	let n = e.pe;
 	t.Me = null, t.Ge = n, n !== null && (n.Me = t), e.pe = t;
 }
-function w(e, t) {
+function T(e, t) {
 	let n = t ? e.T.Le : e.ke;
 	if (n) {
 		if (t ? e.T.Le = null : e.ke = null, Array.isArray(n)) for (let e = n.length - 1; e >= 0; e--) ee(n[e]);
 		else ee(n);
 	}
 }
-function re(e, t) {
+function ne(e, t) {
 	for (; e.l & 4 && e._parent;) e = e._parent;
-	if (e.id != null) return oe(e.id, t ? e.be++ : e.be);
+	if (e.id != null) return ae(e.id, t ? e.be++ : e.be);
 	throw Error();
 }
-function ie(e) {
-	return re(e, !0);
+function re(e) {
+	return ne(e, !0);
 }
-function ae(e, t, n) {
-	return e?.id ?? (t ? n?.id : n?.id == null ? void 0 : ie(n));
+function ie(e, t, n) {
+	return e?.id ?? (t ? n?.id : n?.id == null ? void 0 : re(n));
 }
-function oe(e, t) {
+function ae(e, t) {
 	let n = t.toString(36), r = n.length - 1;
 	return e + (r ? String.fromCharCode(64 + r) : "") + n;
 }
-function se() {
+function oe() {
 	return F;
 }
-function ce(e, t = F) {
+function se(e, t = F) {
 	return t && (t.ke ? Array.isArray(t.ke) ? t.ke.push(e) : t.ke = [t.ke, e] : t.ke = e), e;
 }
-function le(e = !0) {
-	C(this, e), S && !N.Y && te();
+function ce(e = !0) {
+	w(this, e), S && !N.Y && C();
 }
-function ue(e) {
+function le(e) {
 	let t = F, n = e?.transparent ?? !1, r = {
-		id: ae(e, n, t),
+		id: ie(e, n, t),
 		l: n ? 4 : 0,
 		R: 0,
 		Qe: !0,
@@ -121,17 +121,17 @@ function ue(e) {
 		be: 0,
 		T: null,
 		_parent: t,
-		dispose: le
+		dispose: ce
 	};
-	return t && ne(t, r), r;
+	return t && te(t, r), r;
 }
-function de(e, t) {
-	let n = ue(t);
-	return $n(n, e, le.bind(n, !0));
+function ue(e, t) {
+	let n = le(t);
+	return $n(n, e, ce.bind(n, !0));
 }
 // node_modules/@solidjs/signals/dist/prod/core/scheduler.js
-var fe = null, pe = null, me = null, he = null, ge = null, _e = null, ve = null, ye = null, be = null, xe = null, Se = null, Ce = null, we = null, Te = null, Ee = null, De = null, Oe = null, ke = null, Ae = null, je = null, Me = void 0, Ne = [];
-function Pe(e, t = null) {
+var de = null, fe = null, pe = null, me = null, he = null, ge = null, _e = null, ve = null, ye = null, be = null, xe = null, Se = null, Ce = null, we = null, Te = null, Ee = null, De = null, Oe = null, ke = null, Ae = null, je = void 0, Me = [];
+function Ne(e, t = null) {
 	let n = {
 		ln: [],
 		rn: [[], []],
@@ -147,9 +147,9 @@ function Pe(e, t = null) {
 		un: !1,
 		I: null
 	};
-	return e || Ne.push(n), n;
+	return e || Me.push(n), n;
 }
-var T = null, E = null, Fe = null;
+var Pe = null, E = null, Fe = null;
 function Ie(e, t) {
 	if (N.Y && !t || E !== null) return Re(e);
 	Fe === null ? Fe = O(e) : ze(O(e), Fe), j();
@@ -158,7 +158,7 @@ function D(e) {
 	return e.T.Re = O(e.T.Re);
 }
 function Le(e) {
-	return e = O(e), Ne.indexOf(e) === -1 ? null : e;
+	return e = O(e), Me.indexOf(e) === -1 ? null : e;
 }
 function O(e) {
 	for (; e.eo !== null;) e = e.eo;
@@ -166,13 +166,13 @@ function O(e) {
 }
 function Re(e) {
 	let t = e && Le(e), n = E;
-	n === null ? (e === null || t) && (E = t || Pe(!1)) : t && ze(t, n), N.Y || j();
+	n === null ? (e === null || t) && (E = t || Ne(!1)) : t && ze(t, n), N.Y || j();
 }
 function ze(e, t) {
-	e = O(e), t = O(t), e === t || e.P || t.P || (e.eo = t, t.tt += e.tt, t.nt ||= e.nt, ft(t.ln, e.ln), ft(t.rn[0], e.rn[0]), ft(t.rn[1], e.rn[1]), ft(t.fn, e.fn), e.I !== null && ft(t.I ??= [], e.I), Ne.splice(Ne.indexOf(e), 1));
+	e = O(e), t = O(t), e === t || e.P || t.P || (e.eo = t, t.tt += e.tt, t.nt ||= e.nt, ft(t.ln, e.ln), ft(t.rn[0], e.rn[0]), ft(t.rn[1], e.rn[1]), ft(t.fn, e.fn), e.I !== null && ft(t.I ??= [], e.I), Me.splice(Me.indexOf(e), 1));
 }
 function Be(e) {
-	return e.tt !== 0 || He(e.ln, e) || !!ge?.(e);
+	return e.tt !== 0 || He(e.ln, e) || !!he?.(e);
 }
 var Ve = null;
 function He(e, t, n) {
@@ -190,7 +190,7 @@ function He(e, t, n) {
 	return !1;
 }
 function Ue(e, t) {
-	return !xe?.(e) && !(e.R & 32 && We(e, t));
+	return !be?.(e) && !(e.R & 32 && We(e, t));
 }
 function We(e, t) {
 	for (; e?.R & 32;) e = e._parent;
@@ -226,7 +226,7 @@ function j() {
 var it = Symbol.for("solid-js/root-error-hook"), at = "[REACTIVITY_HALTED]";
 function ot(e) {
 	if ($e) return;
-	$e = !0, te(!0);
+	$e = !0, C(!0);
 	let t = at, n = e !== void 0 && globalThis.reportError;
 	n || e === void 0 ? console.error(t) : console.error(t, e), n && n(e);
 }
@@ -238,7 +238,7 @@ var ct = class e {
 	Y = !1;
 	flush() {
 		if (!this.Y) {
-			this.Y = !0, Vn(), T = null, Fe = null;
+			this.Y = !0, Vn(), Pe = null, Fe = null;
 			try {
 				Ut(), Mt(k, e._e), this.settle(), A++, Qe = k.Et >= k.Fe || M.length !== 0, this.run(1), this.run(2);
 			} finally {
@@ -247,9 +247,9 @@ var ct = class e {
 		}
 	}
 	settle() {
-		me?.() && Mt(k, e._e);
+		pe?.() && Mt(k, e._e);
 		let t = E;
-		E = null, pe?.(t);
+		E = null, fe?.(t);
 		let n = t !== null && !t.P ? O(t) : null;
 		if (n !== null) {
 			let e = M.length;
@@ -265,7 +265,7 @@ var ct = class e {
 				}
 				e.l & 128 && Ze(e, n);
 			}
-			M.length = 0, we?.(n), qe.splice(0);
+			M.length = 0, Ce?.(n), qe.splice(0);
 		} else {
 			St();
 			for (let e = 0; e < Ge.length; e++) {
@@ -276,30 +276,30 @@ var ct = class e {
 		Ge.length &&= 0;
 		let r = this.rn;
 		this.rn = [[], []];
-		for (let e = Ne.length - 1; e >= 0; e--) {
-			let t = Ne[e];
-			Be(t) || (E && O(E) === t && (E = null), Ne.splice(e, 1), he?.(t), ut(t), e = Ne.length);
+		for (let e = Me.length - 1; e >= 0; e--) {
+			let t = Me[e];
+			Be(t) || (E && O(E) === t && (E = null), Me.splice(e, 1), me?.(t), ut(t), e = Me.length);
 		}
-		Te?.();
+		we?.();
 		let i = n && Le(n);
-		Ee?.(i);
+		Te?.(i);
 		let a = i !== null;
 		for (let e = 0; e < 2; e++) a && ft(i.rn[e], r[e]), this.rn[e] = a || this.rn[e].length ? [].concat(a ? [] : r[e], this.rn[e]) : r[e];
 		if (qe.length !== 0) {
 			let e = qe.splice(0).sort((e, t) => e.he - t.he);
 			for (let t = 0; t < e.length; t++) e[t].R & 64 || I(e[t]);
 		}
-		Se?.();
+		xe?.();
 	}
 	run(e) {
 		let t = this.rn[e - 1];
 		t.length && (this.rn[e - 1] = [], wt(t, e));
 	}
-	enqueue(e, t, n = T) {
+	enqueue(e, t, n = Pe) {
 		e && (n?.P ? n : this).rn[e - 1].push(t), j();
 	}
 	notify(e, t, n, r) {
-		return ye?.(e, n & t, r) ? !0 : t & 1 ? (n & 1 && T === null && Re(null), !0) : !1;
+		return ve?.(e, n & t, r) ? !0 : t & 1 ? (n & 1 && Pe === null && Re(null), !0) : !1;
 	}
 };
 function lt(e) {
@@ -309,7 +309,7 @@ function lt(e) {
 		if (!(r.R & 64 || r.m & 2 && (r.i || !(r.l & 8388608)) && a !== r && (a?.m ?? 2) & 2) && r.R & 2048) {
 			t = 1, e.P || (r.R &= ~i), r.Ae = !1;
 			for (let e = r.pe; e !== null; e = e.Ge) e.i && (e.Ae = !1);
-			_e?.(r), Tt(r);
+			ge?.(r), Tt(r);
 		}
 	}
 	return e.fn.length = 0, t;
@@ -392,7 +392,7 @@ function Ct(e) {
 	}
 	if (!N.Y && !$e) {
 		for (; Qe;) N.flush();
-		te();
+		C();
 	}
 }
 function wt(e, t) {
@@ -492,7 +492,7 @@ function Rt(e) {
 }
 var zt = null, Bt = (e) => zt = e;
 function Vt(e) {
-	kt(e, k), Rt(e), C(e, !0);
+	kt(e, k), Rt(e), w(e, !0);
 }
 var Ht = new b();
 function Ut() {
@@ -570,7 +570,7 @@ function tn(e) {
 	}), t) for (let e of t) en(e);
 }
 function nn(e, n, r) {
-	return !(e.l & 256 || r && e.R & 16384 && N.Y && !e.rr) || T ? !1 : (Jt(e), e.T && (e.T.fe = !1), (e.m &= 6) & 2 || Zt(e), e.ue = n instanceof t ? n : new t(e, n), e.l |= 128 | h, an(e), j(), !0);
+	return !(e.l & 256 || r && e.R & 16384 && N.Y && !e.rr) || Pe ? !1 : (Jt(e), e.T && (e.T.fe = !1), (e.m &= 6) & 2 || Zt(e), e.ue = n instanceof t ? n : new t(e, n), e.l |= 128 | h, an(e), j(), !0);
 }
 function rn(e, t) {
 	let n = !1;
@@ -585,7 +585,7 @@ function an(e, t = e) {
 		if (a || t !== e && Yt(i, t) || !Kt(i, t)) return !1;
 		i.ie = A;
 		let o = i.T?.se?.values().next().value, s = i.m & 2;
-		o ? s || Zt(i, o) : (i.m &= -2, s || Zt(i), i.l & 256 && !(t.m & 1) && Re(D(i)), i.T?.fe && (Tt(i), n = !0), i.T !== null && (i.T.fe = !1), !i.o && i.l & 32 && (r ??= []).push(i), ke?.(i, e));
+		o ? s || Zt(i, o) : (i.m &= -2, s || Zt(i), i.l & 256 && !(t.m & 1) && Re(D(i)), i.T?.fe && (Tt(i), n = !0), i.T !== null && (i.T.fe = !1), !i.o && i.l & 32 && (r ??= []).push(i), Oe?.(i, e));
 	}), r) for (let e of r) en(e);
 	n && j();
 }
@@ -605,10 +605,10 @@ function cn(t, n, r, i) {
 	let s, c = (r) => {
 		if (t.T?.Ee !== n) return;
 		let a = r instanceof e;
-		a && t.Ie ? (qt(t), Xt(t, r), t.ie = A) : ((a || !nn(t, r)) && (dn(t, a ? 1 : 2, r), a || C(t, !1, !0)), a && an(t), t.ie = A, a || tn(t), i?.(r, a));
+		a && t.Ie ? (qt(t), Xt(t, r), t.ie = A) : ((a || !nn(t, r)) && (dn(t, a ? 1 : 2, r), a || w(t, !1, !0)), a && an(t), t.ie = A, a || tn(t), i?.(r, a));
 	}, l = (e, i) => {
 		if (t.T?.Ee !== n || t.R & 2) return;
-		let a = Oe && M.some((e) => e.ue !== _), o = t.m & 4;
+		let a = De && M.some((e) => e.ue !== _), o = t.m & 4;
 		if (un(t), r) {
 			if (!r(e, o, c)) return;
 		} else Zn(t, () => e);
@@ -623,7 +623,7 @@ function cn(t, n, r, i) {
 				} catch {}
 			}
 		};
-		ce(f, r), L(t).Se = f;
+		se(f, r), L(t).Se = f;
 		let p = () => {
 			try {
 				u() || m();
@@ -700,38 +700,38 @@ function dn(n, r, i) {
 function fn(t, n, r) {
 	let i = n === 1 && r instanceof e && r.source;
 	Qt(t, (e, a) => {
-		e.ie = A, e.l & 16384 || n === 1 && a.Ne !== e.de ? (n !== 1 && Kt(e, t) && an(e, t), Tt(e), j()) : i && e.T?.se?.has(i) ? T === null && (e.l & 2304) == 256 && N.Y && !be?.(e, i.ie === A) && Re(D(e)) : (i || n !== 1 && (e.T?.U !== r || e.T?.se)) && (mt(e), n !== 1 || (e.l & 2304) != 256 || e.i || Re(D(e)), dn(e, n, r), e.rr?.st(n, r));
+		e.ie = A, e.l & 16384 || n === 1 && a.Ne !== e.de ? (n !== 1 && Kt(e, t) && an(e, t), Tt(e), j()) : i && e.T?.se?.has(i) ? Pe === null && (e.l & 2304) == 256 && N.Y && !ye?.(e, i.ie === A) && Re(D(e)) : (i || n !== 1 && (e.T?.U !== r || e.T?.se)) && (mt(e), n !== 1 || (e.l & 2304) != 256 || e.i || Re(D(e)), dn(e, n, r), e.rr?.st(n, r));
 	});
 }
 ct._e = (e) => {
 	e.i === 3 ? (kt(e, k), e.Ae = !0, N.enqueue(2, e.Z)) : e.R & 32 && !(e.R & 65536) ? Je(e) : I(e);
-}, ct.Ce = C;
+}, ct.Ce = w;
 var P = !1, F = null, pn;
 function I(t, n = !1) {
 	gt();
-	let r = t.i, f, p = T, m = fe && (pn = n && (p || pn)), g = t.l & h;
+	let r = t.i, f, p = Pe, m = de && (pn = n && (p || pn)), g = t.l & h;
 	if (!n) {
 		if (kt(t, k), t.T !== null && (t.T.Ee = null, sn(t)), t.l & 256) {
 			let e = D(t);
-			e.P || t.l & 524288 || (t.l & 8421376 ? e !== E && !(t.m & 4 || t.l & 1048576) && (t.ue !== _ && _t(t), t.ue = _, t.l &= -257) : Ie(e, be?.(t, t.m & 4)));
+			e.P || t.l & 524288 || (t.l & 8421376 ? e !== E && !(t.m & 4 || t.l & 1048576) && (t.ue !== _ && _t(t), t.ue = _, t.l &= -257) : Ie(e, ye?.(t, t.m & 4)));
 		}
 		if (r === 3 || t.l & 128) {
 			let e = zt;
-			Bt(f = []), C(t), Bt(e);
+			Bt(f = []), w(t), Bt(e);
 		} else (t.pe !== null || t.ke !== null) && bn(t);
 		t.l & 2097152 && (t.ue = _, t.l ^= h);
 	}
-	let v = t.m & 4, y = t.m & 2 && t.T?.U, b = !!(t.m & 1) && t.T?.se, x = t.T?.se?.has(t), S = !1, ee = !!(t.R & 8192) && !(t.T !== null && !t.T.Ve && (t.m & 1 || t.ue !== _ && !t.T.Ht && !(t.R & 1024))), te = F;
+	let v = t.m & 4, y = t.m & 2 && t.T?.U, b = !!(t.m & 1) && t.T?.se, x = t.T?.se?.has(t), S = !1, ee = !!(t.R & 8192) && !(t.T !== null && !t.T.Ve && (t.m & 1 || t.ue !== _ && !t.T.Ht && !(t.R & 1024))), C = F;
 	F = t, t._ = null, t.de++;
-	let ne = t.R & d;
+	let te = t.R & d;
 	t.R = 4 | t.R & (32 | o), t.ie = A;
-	let w = t.ue === _ ? t.le : t.ue, re = t.he, ie = !1, ae = !1, oe = P;
+	let T = t.ue === _ ? t.le : t.ue, ne = t.he, re = !1, ie = !1, ae = P;
 	P = !0;
 	try {
-		if (t.l & 64) w = t.X(w), t.T !== null && (t.T.Ee = null), t.Ie = !1;
+		if (t.l & 64) T = t.X(T), t.T !== null && (t.T.Ee = null), t.Ie = !1;
 		else {
-			let e = t.T?.Ee, n = t.X(w), r = typeof n == "object" && !!n, i = t.T?.Ee !== e;
-			w = i || !r ? n : cn(t, n), !i && !r && (t.T !== null && (t.T.Ee = null), t.Ie = !1);
+			let e = t.T?.Ee, n = t.X(T), r = typeof n == "object" && !!n, i = t.T?.Ee !== e;
+			T = i || !r ? n : cn(t, n), !i && !r && (t.T !== null && (t.T.Ee = null), t.Ie = !1);
 		}
 		t.m === 0 && t.T === null || ln(t, n);
 	} catch (n) {
@@ -739,28 +739,28 @@ function I(t, n = !1) {
 		if (r && t.Ie) Xt(t, n);
 		else if ((r || !(S = nn(t, n, !0))) && (r && (L(t).fe = !0), dn(t, r ? 1 : 2, n), r && x && !t.T?.Ee && an(t)), (r || S) && b) for (let e of b) e !== t && (e.R & 64 || !(t.T?.se?.has(e) && (e.m & 1 || Yt(t, e)))) && an(t, e);
 	} finally {
-		if (P = oe, ie = (t.R & a) !== 0, ae = !!(t.R & (m ? p || r || !(t.m & 1) ? 128 | s : 0 : 128)), t.R = t.R & (96 | i | s | c | l | u) | (n ? t.R & 256 : 0), F = te, f) for (let e of f) en(e);
+		if (P = ae, re = (t.R & a) !== 0, ie = !!(t.R & (m ? p || r || !(t.m & 1) ? 128 | s : 0 : 128)), t.R = t.R & (96 | i | s | c | l | u) | (n ? t.R & 256 : 0), F = C, f) for (let e of f) en(e);
 		t.T !== null && (t.T.Ve = ee && !!(t.m & 1));
 	}
 	if (t.R & 64) {
 		Rt(t), qt(t);
 		return;
 	}
-	let se = !!t.T?.U || S;
-	if (!se) {
-		let e = t.ue === _, i = e ? t.le : t.ue, a = E ?? Fe, o = e && v && !r || !!t.T?.Te || !!(y && a) || !!g || !Xn(t, i, w);
-		if (r && o && !(t.R & 262144 && !t.Ae && Object.is(t.ge, w)) && e && (t.Ae = !t.T?.U, n || N.enqueue(r, t.W ??= ct.q.bind(null, t), null)), !se) {
-			if (o) (n ? !(a !== null && (ae || yn(te)?.R & 128)) : r && t.ue === _) ? t.le = w : (t.ue = w, y && (t.T.Te = y), n && (Ye(t, a), t.m |= 4, be?.(t, !m && E))), t.o !== null && _t(t);
-			else if (t.he != re) for (let e = t.o; e !== null; e = e.t) Ot(e.u, k);
+	let oe = !!t.T?.U || S;
+	if (!oe) {
+		let e = t.ue === _, i = e ? t.le : t.ue, a = E ?? Fe, o = e && v && !r || !!t.T?.Te || !!(y && a) || !!g || !Xn(t, i, T);
+		if (r && o && !(t.R & 262144 && !t.Ae && Object.is(t.ge, T)) && e && (t.Ae = !t.T?.U, n || N.enqueue(r, t.W ??= ct.q.bind(null, t), null)), !oe) {
+			if (o) (n ? !(a !== null && (ie || yn(C)?.R & 128)) : r && t.ue === _) ? t.le = T : (t.ue = T, y && (t.T.Te = y), n && (Ye(t, a), t.m |= 4, ye?.(t, !m && E))), t.o !== null && _t(t);
+			else if (t.he != ne) for (let e = t.o; e !== null; e = e.t) Ot(e.u, k);
 		}
 		if (!o && !t.T?.U && (y && rn(t, y), b)) for (let e of b) e !== t && an(t, e);
 		x && !(t.m & 5) && an(t);
 	}
-	if (n && ae && t.m & 1) {
+	if (n && ie && t.m & 1) {
 		let e = E ?? Fe;
-		e && !e.P && (r && be?.(t) === 2 || Ye(t, e));
+		e && !e.P && (r && ye?.(t) === 2 || Ye(t, e));
 	}
-	t.T?.U || t.ue !== _ || r && t.Ae || (n || r === 3 ? Lt(t) : Ke(t)), (t.ue !== _ || t.T !== null && (t.T.me !== null || t.T.Le !== null) || t.m & 5 && (!n || t.m & 1)) && (t.l |= 128, mt(t)), ie && (Tt(t), j()), ne && en(t);
+	t.T?.U || t.ue !== _ || r && t.Ae || (n || r === 3 ? Lt(t) : Ke(t)), (t.ue !== _ || t.T !== null && (t.T.me !== null || t.T.Le !== null) || t.m & 5 && (!n || t.m & 1)) && (t.l |= 128, mt(t)), re && (Tt(t), j()), te && en(t);
 }
 function mn(e) {
 	if (!(e.R & 68)) {
@@ -773,7 +773,7 @@ function mn(e) {
 }
 function hn(e, t) {
 	let n = t?.transparent ?? !1, r = typeof t == "object" && !!t && "loadingValue" in t, i = {
-		id: ae(t, n, F),
+		id: ie(t, n, F),
 		l: (n ? 4 : 0) | !!t?.ownedWrite | (!F || t?.lazy ? 32 : 0) | (t?.sync ? 64 : 0) | (t?.ae ? 2 : 0) | (t?.xe ?? 0),
 		ye: t?.equals ?? On,
 		ke: null,
@@ -825,14 +825,14 @@ function L(e) {
 	};
 }
 function gn(e, t) {
-	e.R |= 128, (t.m & 4 || e.i !== 1) && Ie(D(t), !e.i && e.m & 4 || be?.(e));
+	e.R |= 128, (t.m & 4 || e.i !== 1) && Ie(D(t), !e.i && e.m & 4 || ye?.(e));
 }
 function _n(e, t) {
-	let n = De && e.l & 32768, r = fe && T !== null;
-	if (!(n && je(e, t)) && !((!r || e.m & 4 && t.m & 1) && !n && (!(e.l & 1 << 23) || t.l & 1024))) {
+	let n = Ee && e.l & 32768, r = de && Pe !== null;
+	if (!(n && Ae(e, t)) && !((!r || e.m & 4 && t.m & 1) && !n && (!(e.l & 1 << 23) || t.l & 1024))) {
 		let i = D(t);
-		if (r && T.over && O(T.over) === i && !n) return !1;
-		if (!(!r && i === E && !n || vn(e, i))) return pt(e, i), (r || n) && ve(e, t), !0;
+		if (r && Pe.over && O(Pe.over) === i && !n) return !1;
+		if (!(!r && i === E && !n || vn(e, i))) return pt(e, i), (r || n) && _e(e, t), !0;
 	}
 	return gn(e, t), !1;
 }
@@ -849,7 +849,7 @@ function bn(e) {
 }
 function xn(e, t, n, r, i) {
 	let a = i?.transparent ?? !1, o = {
-		id: ae(i, a, F),
+		id: ie(i, a, F),
 		l: r << 23 | (a ? 4 : 0) | !!i?.ownedWrite | (i?.sync ? 64 : 0) | (i?.xe ?? 0),
 		ye: !1,
 		ke: null,
@@ -896,7 +896,7 @@ var Tn = { lazy: !0 };
 function En(e, t) {
 	e.We = e;
 	let n = F?.Qe ? F.Ke : F;
-	F && ne(F, e), n && (e.he = n.he + 1), Me?.(e), !t?.lazy && I(e, !0);
+	F && te(F, e), n && (e.he = n.he + 1), je?.(e), !t?.lazy && I(e, !0);
 }
 function Dn(e, t) {
 	let n = {
@@ -944,7 +944,7 @@ function Nn(e, t) {
 				e.l &= -33;
 				return;
 			}
-			e.R & 32 || ne(t, e);
+			e.R & 32 || te(t, e);
 		}
 		I(e, !0);
 	}
@@ -1081,7 +1081,7 @@ function ir(e, t, n) {
 	if (!N.notify(e, 2, 2)) throw ot(t), t;
 }
 function ar(e, r) {
-	if (!e.Ae || e.R & 64 || r && Ce?.(e) || r && Ae?.(e)) return;
+	if (!e.Ae || e.R & 64 || r && Se?.(e) || r && ke?.(e)) return;
 	if (e.m & 2 && e.i === 2) {
 		let t = n(e.T?.U);
 		e.ge = e.le, e.Ae = !1;
@@ -1110,7 +1110,7 @@ function ar(e, r) {
 ct.q = ar;
 function or(e, t) {
 	let n = !1, r, i = () => {
-		if (!a.Ae || a.R & 64 || Ce?.(a)) return;
+		if (!a.Ae || a.R & 64 || Se?.(a)) return;
 		let e = ht;
 		n = !1;
 		try {
@@ -1162,7 +1162,7 @@ function fr(e, t, n) {
 	nr(e, t, void 0, n);
 }
 function pr(e) {
-	let t = se();
+	let t = oe();
 	t && !(t.l & 16) ? or(() => An(e), void 0) : N.enqueue(2, function t() {
 		if (k.Et >= k.Fe) return N.enqueue(2, t);
 		e();
@@ -1171,7 +1171,7 @@ function pr(e) {
 // node_modules/@solidjs/signals/dist/prod/map.js
 function mr(e, t, n) {
 	let r = typeof n?.keyed == "function" ? n.keyed : void 0, i = t.length > 1, a = t, o = {
-		H: ue(),
+		H: le(),
 		it: 0,
 		st: e,
 		ot: [],
@@ -1279,7 +1279,7 @@ function yr(e, t, n, r, i, a, o, s, c) {
 }
 var br = (e, t) => e.le === t && e.ue === _ || Zn(e, t);
 function xr() {
-	this.H.Ke = se();
+	this.H.Ke = oe();
 	let e = this.st() || [];
 	e[sr];
 	let t = e.length;
@@ -1293,12 +1293,12 @@ function Sr(e, t) {
 		let e = n[i];
 		return this.ft(e);
 	};
-	if (t === 0) this.it !== 0 && (this.H.dispose(!1), this.ln = [], this.ot = [], this.ht = [], this.it = 0, this.ct &&= [], this.lt &&= []), this.L && !this.ht.length && (this.ln[0]?.dispose(), this.ht[0] = $n(this.ln[0] = ue(), this.L));
+	if (t === 0) this.it !== 0 && (this.H.dispose(!1), this.ln = [], this.ot = [], this.ht = [], this.it = 0, this.ct &&= [], this.lt &&= []), this.L && !this.ht.length && (this.ln[0]?.dispose(), this.ht[0] = $n(this.ln[0] = le(), this.L));
 	else if (this.it === 0) {
 		let e = Array(t), l = Array(t);
 		o = this.ct && Array(t), s = this.lt && Array(t);
 		try {
-			for (i = 0; i < t; i++) a = i, e[i] = $n(l[i] = ue(), c);
+			for (i = 0; i < t; i++) a = i, e[i] = $n(l[i] = le(), c);
 		} catch (e) {
 			for (r = 0; r <= i; r++) l[r]?.dispose();
 			throw e;
@@ -1325,7 +1325,7 @@ function Sr(e, t) {
 			for (p = /* @__PURE__ */ new Map(), m = Array(v), i = u; i >= e; i--) d = n[i], f = this.Xe ? this.Xe(d) : d, r = p.get(f), m[i - e] = r === void 0 ? -1 : r, p.set(f, i);
 			for (r = e; r <= l; r++) d = this.ot[r], f = this.Xe ? this.Xe(d) : d, i = p.get(f), i !== void 0 && i !== -1 ? (y[i] = this.ht[r], b[i - e] = this.ln[r], o && (o[i - e] = this.ct[r]), s && (s[i - e] = this.lt[r]), i = m[i - e], p.set(f, i)) : (h ??= []).push(this.ln[r]);
 			try {
-				for (i = e; i <= u; i++) b[i - e] === void 0 && ((g ??= []).push(b[i - e] = ue()), a = i - e, y[i] = $n(b[i - e], c));
+				for (i = e; i <= u; i++) b[i - e] === void 0 && ((g ??= []).push(b[i - e] = le()), a = i - e, y[i] = $n(b[i - e], c));
 			} catch (e) {
 				if (g) for (r = 0; r < g.length; r++) g[r].dispose();
 				throw e;
@@ -1387,7 +1387,7 @@ var Er = !1, Dr = {
 	hydrating: !1,
 	registry: void 0,
 	done: !1
-}, Or = (...e) => dr(...e), R = ur, kr = de, Ar = fr;
+}, Or = (...e) => dr(...e), R = ur, kr = ue, Ar = fr;
 function z(e, t, n, r) {
 	return An(() => e(t || {}));
 }
@@ -1428,7 +1428,7 @@ function V(e, t, n) {
 	} : Lr);
 }
 function H(e) {
-	return se() ? Or(() => e(), Rr) : e;
+	return oe() ? Or(() => e(), Rr) : e;
 }
 function zr(e, t, n, r) {
 	let i = n.length, a = t.length, o = i, s = 0, c = 0, l, u, d, f;
@@ -1476,7 +1476,7 @@ function Kr(e, t, n, r = {}) {
 	Yr(t);
 	try {
 		kr((a) => {
-			i = a, r.onError && (se()[it] = r.onError);
+			i = a, r.onError && (oe()[it] = r.onError);
 			let o = e();
 			t === document ? V(() => wr(o), () => {}) : K(t, () => o, t.firstChild ? null : void 0, n, {
 				...r.insertOptions,
@@ -1960,8 +1960,8 @@ function Ha() {
 	}), f = () => Math.min(c(), d().length - 1), p = () => document.getElementById("model-trigger"), m = () => document.getElementById("model-menu"), h = () => document.getElementById("model-search"), g = () => {
 		let e = m();
 		if (!e || e.hidden) return;
-		let t = p().getBoundingClientRect(), n = window.visualViewport, r = n?.offsetTop ?? 0, i = r + (n?.height ?? document.documentElement.clientHeight), a = t.top - r - 18, o = i - t.bottom - 18, s = a > o && o < 340;
-		e.style.left = Math.max(10, Math.min(t.left, document.documentElement.clientWidth - e.offsetWidth - 10)) + "px", e.style.top = (s ? t.top - 7 : t.bottom + 7) + "px", e.style.transform = s ? "translateY(-100%)" : "none", e.style.height = Math.max(0, Math.min(340, s ? a : o)) + "px";
+		let t = p().getBoundingClientRect(), n = window.visualViewport, r = n?.offsetTop ?? 0, i = r + (n?.height ?? document.documentElement.clientHeight), a = document.querySelector(".native.mac .mast")?.getBoundingClientRect().bottom ?? 0, o = t.top - Math.max(r, a) - 18, s = i - t.bottom - 18, c = o > s && s < 340;
+		e.style.left = Math.max(10, Math.min(t.left, document.documentElement.clientWidth - e.offsetWidth - 10)) + "px", e.style.top = (c ? t.top - 7 : t.bottom + 7) + "px", e.style.transform = c ? "translateY(-100%)" : "none", e.style.height = Math.max(0, Math.min(340, c ? o : s)) + "px";
 	}, _ = (e) => {
 		s(!1), e && p().focus({ preventScroll: !0 });
 	}, v = () => {
@@ -2006,15 +2006,15 @@ function Ha() {
 		}, { signal: e.signal });
 		return () => e.abort();
 	});
-	var S = Ai(), ee = S.firstChild, te = ee.nextSibling, C = te.nextSibling, ne = C.firstChild, w = ne.nextSibling, re = C.nextSibling, ie = re.firstChild, ae = ie.nextSibling.firstChild, oe = ae.firstChild, se = ae.nextSibling, ce = se.firstChild, le = ce.nextSibling;
-	return C._$$click = () => {
+	var S = Ai(), ee = S.firstChild, C = ee.nextSibling, w = C.nextSibling, te = w.firstChild, T = te.nextSibling, ne = w.nextSibling, re = ne.firstChild, ie = re.nextSibling.firstChild, ae = ie.firstChild, oe = ie.nextSibling, se = oe.firstChild, ce = se.nextSibling;
+	return w._$$click = () => {
 		o() ? _(!0) : (s(!0), y(u()));
-	}, K(w, (() => {
+	}, K(T, (() => {
 		var t = H(() => !!e().model);
 		return () => t() ? za(e()) : u().name + " default";
-	})()), K(C, z($, { name: "down" }), null), re._$$keydown = (e) => {
+	})()), K(w, z($, { name: "down" }), null), ne._$$keydown = (e) => {
 		e.key === "Escape" && _(!0);
-	}, K(ie, z(Mr, {
+	}, K(re, z(Mr, {
 		each: Na,
 		children: (e) => (() => {
 			var t = ji(), r = t.firstChild;
@@ -2027,9 +2027,9 @@ function Ha() {
 				e !== o?.e && W(t, "title", e), n !== o?.t && W(t, "aria-label", n), i !== o?.a && W(t, "aria-pressed", i), a !== o?.o && W(r, "src", a);
 			}), t;
 		})()
-	})), K(ae, z($, { name: "search" }), oe), oe._$$keydown = x, oe._$$input = (e) => {
+	})), K(ie, z($, { name: "search" }), ae), ae._$$keydown = x, ae._$$input = (e) => {
 		a(e.currentTarget.value), l(0), document.getElementById("model-list").scrollTop = 0;
-	}, K(se, z(Mr, {
+	}, K(oe, z(Mr, {
 		get each() {
 			return d();
 		},
@@ -2048,7 +2048,7 @@ function Ha() {
 				e !== s?.e && W(i, "id", e), t !== s?.t && W(i, "aria-selected", t), si(i, n, s?.a), r !== s?.o && W(i, "title", r), o !== s?.i && W(a, "src", o);
 			}), i;
 		})()
-	}), ce), K(se, (() => {
+	}), se), K(oe, (() => {
 		var e = H(() => !(Fa()[n()] && Fa()[n()].length && d().length));
 		return () => e() ? (() => {
 			var e = Ni();
@@ -2057,7 +2057,7 @@ function Ha() {
 				return () => e() ? "Loading models…" : Fa()[n()].length ? "No matching models" : "No catalog available. Enter a model ID above.";
 			})()), e;
 		})() : void 0;
-	})(), le), V(() => ({
+	})(), ce), V(() => ({
 		e: e().provider,
 		t: e().model,
 		a: o(),
@@ -2070,7 +2070,7 @@ function Ha() {
 		d: i(),
 		l: Pr()
 	}), ({ e, t, a: n, o: r, i, n: a, s: o, h: s, r: c, d: l, l: u }, d) => {
-		e === d?.e && u || (ee.value = e ?? ""), t === d?.t && u || (te.value = t ?? ""), n !== d?.a && W(C, "aria-expanded", n), r !== d?.o && W(C, "aria-label", r), i !== d?.i && W(C, "title", i), a !== d?.n && W(ne, "src", a), o !== d?.s && W(re, "hidden", o), s !== d?.h && W(oe, "aria-expanded", s), c !== d?.r && W(oe, "aria-activedescendant", c), l === d?.d && u || (oe.value = l ?? "");
+		e === d?.e && u || (ee.value = e ?? ""), t === d?.t && u || (C.value = t ?? ""), n !== d?.a && W(w, "aria-expanded", n), r !== d?.o && W(w, "aria-label", r), i !== d?.i && W(w, "title", i), a !== d?.n && W(te, "src", a), o !== d?.s && W(ne, "hidden", o), s !== d?.h && W(ae, "aria-expanded", s), c !== d?.r && W(ae, "aria-activedescendant", c), l === d?.d && u || (ae.value = l ?? "");
 	}), S;
 }
 function Ua(e, t) {
@@ -2247,7 +2247,7 @@ function qa() {
 var Ja = (e, t) => fa(e) + " " + t + (e === 1 ? "" : "s");
 function Ya(e) {
 	let t = () => e.plan.method;
-	var n = Xi(), r = n.firstChild, i = r.nextSibling, a = i.firstChild.nextSibling, o = a.firstChild, s = o.nextSibling, c = a.nextSibling.nextSibling, l = c.firstChild, u = l.nextSibling, d = u.nextSibling, f = c.nextSibling.nextSibling, p = f.firstChild, m = p.nextSibling, h = f.nextSibling.nextSibling, g = h.firstChild, _ = g.nextSibling, v = h.nextSibling, y = v.nextSibling, b = y.firstChild, x = y.nextSibling.nextSibling, S = x.nextSibling.nextSibling, ee = i.nextSibling, te = ee.firstChild, C = te.nextSibling;
+	var n = Xi(), r = n.firstChild, i = r.nextSibling, a = i.firstChild.nextSibling, o = a.firstChild, s = o.nextSibling, c = a.nextSibling.nextSibling, l = c.firstChild, u = l.nextSibling, d = u.nextSibling, f = c.nextSibling.nextSibling, p = f.firstChild, m = p.nextSibling, h = f.nextSibling.nextSibling, g = h.firstChild, _ = g.nextSibling, v = h.nextSibling, y = v.nextSibling, b = y.firstChild, x = y.nextSibling.nextSibling, S = x.nextSibling.nextSibling, ee = i.nextSibling, C = ee.firstChild, w = C.nextSibling;
 	return K(r, () => e.plan.objective), K(a, () => Na.find((t) => t.id === e.plan.agents.experiment.provider)?.name, o), K(a, () => za(e.plan.agents.experiment), s), K(c, () => t().direction === "maximize" ? "Maximize" : "Minimize", l), K(c, () => t().unit, u), K(c, (() => {
 		var e = H(() => t().target != null);
 		return () => e() ? " · target " + fa(t().target) : "";
@@ -2281,7 +2281,7 @@ function Ya(e) {
 			var e = Ki();
 			return K(e, () => t().rationale), e;
 		})() : void 0;
-	})(), ee), K(te, z($, { name: "down" }), null), K(C, () => JSON.stringify(e.plan, null, 2)), n;
+	})(), ee), K(C, z($, { name: "down" }), null), K(w, () => JSON.stringify(e.plan, null, 2)), n;
 }
 function Xa() {
 	var e = ea(), t = e.firstChild, n = t.firstChild, r = n.nextSibling, i = t.nextSibling, a = i.nextSibling, o = a.firstChild, s = o.nextSibling;
@@ -2347,6 +2347,13 @@ var Za = /* @__PURE__ */ new Set([
 	"Escape"
 ]);
 function Qa() {
+	let e = document.querySelector(".mast"), t = new ResizeObserver(() => {
+		let t = e.querySelector(".project");
+		Q("set_header_inset", { inset: t ? Math.ceil(innerWidth - t.getBoundingClientRect().left) : 0 });
+	});
+	return t.observe(e.querySelector("b")), t;
+}
+function $a() {
 	return pr(() => {
 		let e = new AbortController(), t = {
 			capture: !0,
@@ -2357,13 +2364,14 @@ function Qa() {
 		}, t)), document.addEventListener("pointerdown", () => n.classList.add("pointer-focus"), t), document.addEventListener("keydown", (e) => {
 			(Za.has(e.key) || e.target.matches("[role=\"combobox\"]")) && n.classList.remove("pointer-focus");
 		}, t);
+		let r = Q && n.classList.contains("mac") ? Qa() : null;
 		for (let e of Na) Ba(e);
 		Ta();
-		let r = setInterval(() => {
+		let i = setInterval(() => {
 			document.hidden || J() || xa() || q() === null || Ta();
 		}, 2e3);
 		return () => {
-			clearInterval(r), e.abort(), n.classList.remove("pointer-focus");
+			clearInterval(i), r?.disconnect(), e.abort(), n.classList.remove("pointer-focus");
 		};
 	}), [
 		(() => {
@@ -2420,7 +2428,7 @@ function Qa() {
 		}))
 	];
 }
-Kr(Qa, document.querySelector("main")), Jr([
+Kr($a, document.querySelector("main")), Jr([
 	"click",
 	"keydown",
 	"input",

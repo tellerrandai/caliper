@@ -720,10 +720,15 @@ dialog footer:not(:empty) {
   -webkit-user-select: none;
 }
 .native.mac .mast {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: #080808;
   height: 41px;
   padding-inline: 94px 12px;
 }
 .native.mac .mast b {
+  flex: 1;
   gap: 7px;
   font-size: 14px;
 }

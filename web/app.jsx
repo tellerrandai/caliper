@@ -272,7 +272,10 @@ function AgentSettings() {
     const top = viewport?.offsetTop ?? 0;
     const bottom =
       top + (viewport?.height ?? document.documentElement.clientHeight);
-    const above = bounds.top - top - 18;
+    const headerBottom =
+      document.querySelector(".native.mac .mast")?.getBoundingClientRect()
+        .bottom ?? 0;
+    const above = bounds.top - Math.max(top, headerBottom) - 18;
     const below = bottom - bounds.bottom - 18;
     const upwards = above > below && below < 340;
     panel.style.left =
@@ -973,6 +976,20 @@ const navigationKeys = new Set([
   "PageDown",
   "Escape",
 ]);
+function observeTitleBar() {
+  const header = document.querySelector(".mast");
+  const observer = new ResizeObserver(() => {
+    const picker = header.querySelector(".project");
+    const inset = picker
+      ? Math.ceil(innerWidth - picker.getBoundingClientRect().left)
+      : 0;
+    void invoke("set_header_inset", { inset });
+  });
+  observer.observe(header.querySelector("b"));
+
+  return observer;
+}
+
 function App() {
   onSettled(() => {
     const inputEvents = new AbortController();
@@ -1011,6 +1028,8 @@ function App() {
       },
       options,
     );
+    const titleBar =
+      invoke && root.classList.contains("mac") ? observeTitleBar() : null;
     for (const provider of providers) {
       void loadModels(provider);
     }
@@ -1021,6 +1040,7 @@ function App() {
     }, 2000);
     return () => {
       clearInterval(timer);
+      titleBar?.disconnect();
       inputEvents.abort();
       root.classList.remove("pointer-focus");
     };

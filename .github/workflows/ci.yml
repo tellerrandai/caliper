@@ -114,4 +114,5 @@ jobs:
         run: |
           sh prepare.sh --copy-only
           cargo clippy --release --locked --all-targets -- -D warnings
+          cargo test --release --locked
           ../web/node_modules/.bin/tauri build --bundles app --ci
