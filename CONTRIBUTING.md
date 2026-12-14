@@ -1,6 +1,6 @@
-# Contributing to Caliper
+# Contributing to Looper
 
-Start with a small, reproducible case. Include the operating system, Caliper version, provider CLI version and expected result. Remove prompts, credentials, private paths and repository contents from reports. Report security issues privately to the maintainers.
+Start with a small, reproducible case. Include the operating system, Looper version, provider CLI version and expected result. Remove prompts, credentials, private paths and repository contents from reports. Report security issues privately to the maintainers.
 
 ## Set up
 
@@ -48,7 +48,7 @@ The Tauri 2 app shares the Rust engine and Solid dashboard. Install the [platfor
 
 ```sh
 (cd desktop && ../web/node_modules/.bin/tauri build --bundles app)
-open desktop/target/release/bundle/macos/Caliper.app
+open desktop/target/release/bundle/macos/Looper.app
 ```
 
 On Linux, use `--bundles deb` instead. For development, run `cd desktop && ../web/node_modules/.bin/tauri dev`. Restart after frontend edits to refresh embedded assets. Run `cargo fmt --manifest-path desktop/Cargo.toml --check` and `cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings`. The desktop crate has a separate lockfile so CLI builds can skip native GUI dependencies.

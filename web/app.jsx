@@ -1039,15 +1039,17 @@ function App() {
       <header class="mast" data-tauri-drag-region="">
         <b>
           <svg
-            width="23"
-            height="23"
-            viewBox="0 0 24 24"
-            fill="currentColor"
+            width="29"
+            height="22"
+            viewBox="-1 0 34 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.3"
             aria-hidden="true"
           >
-            <path d="M22 2H10a10 10 0 0 0 0 20h12l-4-4h-8a6 6 0 0 1 0-12h8zM9 9h2v6H9zm4 0h2v4h-2zm4 0h2v6h-2z" />
+            <path d="M16 12C13 8 11 5.5 7.5 5.5a6.5 6.5 0 1 0 0 13C14 18.5 18 5.5 24.5 5.5a6.5 6.5 0 1 1 0 13C21 18.5 19 16 16 12Z" />
           </svg>
-          Caliper
+          Looper
         </b>
         <Show
           when={invoke}

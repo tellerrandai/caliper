@@ -1,4 +1,4 @@
-# Working on Caliper
+# Working on Looper
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. Check the working tree before editing. Keep one logical change per commit, with a short subject and no body.
 
@@ -11,7 +11,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. Check the wo
 
 ## Invariants
 
-Keep one active objective per repository and run experiments sequentially. Protect the reviewed measurement method. A revised plan needs fresh approval. Only Caliper's independent measurements can promote a candidate. Preserve the journal and scratchpad when cleaning worktrees. Never apply an experiment to the user's checkout without an explicit request.
+Keep one active objective per repository and run experiments sequentially. Protect the reviewed measurement method. A revised plan needs fresh approval. Only Looper's independent measurements can promote a candidate. Preserve the journal and scratchpad when cleaning worktrees. Never apply an experiment to the user's checkout without an explicit request.
 
 Exercise lifecycle changes in `tests/lifecycle.rs` with fake providers, including failure and resume paths. Run the checks in the contributing guide. Avoid live provider calls during routine tests. Keep credentials, private repositories and run histories out of fixtures and logs.
 

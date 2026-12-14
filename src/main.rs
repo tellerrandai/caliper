@@ -1,3 +1,3 @@
 fn main() -> anyhow::Result<()> {
-    caliper::run_cli()
+    looper::run_cli()
 }

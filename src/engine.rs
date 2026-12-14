@@ -329,7 +329,7 @@ pub fn approve(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
 pub fn authorized(run: &Run, plan: &Plan) -> Result<()> {
     ensure!(
         run.approved == signature(plan)?,
-        "Review plan.json with caliper plan, then run caliper approve"
+        "Review plan.json with looper plan, then run looper approve"
     );
     Ok(())
 }

@@ -141,7 +141,7 @@ impl Monitor {
     pub fn label(&self) -> String {
         match self.plan.as_ref() {
             Some(plan) => plan.objective.clone(),
-            None => "What should Caliper improve?".into(),
+            None => "What should Looper improve?".into(),
         }
     }
     pub fn metric(&self, reading: Option<&Reading>) -> String {
@@ -364,7 +364,7 @@ fn frame(m: &Monitor, area: Rect) -> Buffer {
     let height = area.height;
     let mut rows: Vec<Line> = vec![
         Line::from(vec![
-            "caliper   ".bold(),
+            "looper   ".bold(),
             m.run.status.clone().green(),
             format!("   {}   {}", m.run.phase, m.elapsed()).dim(),
         ]),
@@ -478,7 +478,7 @@ fn frame(m: &Monitor, area: Rect) -> Buffer {
 pub fn terminal(store: Store) -> Result<()> {
     ensure!(
         io::stdout().is_terminal() && io::stdin().is_terminal(),
-        "Use caliper status --json without a terminal"
+        "Use looper status --json without a terminal"
     );
     let _terminal = enter()?;
     let mut out = io::stdout();

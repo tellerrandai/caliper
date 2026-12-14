@@ -46,9 +46,9 @@ fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
             "-c",
             "commit.gpgsign=false",
             "-c",
-            "user.name=Caliper",
+            "user.name=Looper",
             "-c",
-            "user.email=caliper@localhost",
+            "user.email=looper@localhost",
         ])
         .args(args)
         .output()?;
@@ -75,18 +75,27 @@ impl Store {
     pub fn open_at(cwd: &Path) -> Result<Self> {
         let root = PathBuf::from(
             line(cwd, &["rev-parse", "--show-toplevel"])
-                .context("Run Caliper inside a Git repository")?,
+                .context("Run Looper inside a Git repository")?,
         )
         .canonicalize()?;
-        if let Some(path) = env::var_os("CALIPER_RUN") {
+        if let Some(path) = env::var_os("LOOPER_RUN") {
             let dir = PathBuf::from(path);
             if dir.join("work") == root && dir.join("run.json").is_file() {
                 return Ok(Self { root, dir });
             }
         }
-        let base = env::var_os("CALIPER_HOME")
-            .map(PathBuf::from)
-            .unwrap_or(PathBuf::from(env::var_os("HOME").context("HOME unset")?).join(".caliper"));
+        let base = match env::var_os("LOOPER_HOME").or_else(|| env::var_os("CALIPER_HOME")) {
+            Some(path) => PathBuf::from(path),
+            None => {
+                let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
+                let legacy = home.join(".caliper");
+                if legacy.join("projects").is_dir() {
+                    legacy
+                } else {
+                    home.join(".looper")
+                }
+            }
+        };
         let common = PathBuf::from(line(
             &root,
             &["rev-parse", "--path-format=absolute", "--git-common-dir"],
@@ -97,13 +106,13 @@ impl Store {
         let target = std::path::absolute(target)?;
         ensure!(
             !target.starts_with(&root),
-            "Select CALIPER_HOME outside the repository"
+            "Select LOOPER_HOME outside the repository"
         );
         fs::create_dir_all(&target)?;
         let base = target.canonicalize()?;
         ensure!(
             !base.starts_with(&root),
-            "Select CALIPER_HOME outside the repository"
+            "Select LOOPER_HOME outside the repository"
         );
         Ok(Self {
             root,
@@ -117,7 +126,7 @@ impl Store {
             .write(true)
             .open(self.dir.with_file_name("lock"))?;
         lock.try_lock()
-            .context("Another Caliper operation is active")?;
+            .context("Another Looper operation is active")?;
         Ok(lock)
     }
     pub fn file(&self, name: &str) -> PathBuf {
@@ -125,7 +134,7 @@ impl Store {
     }
     pub fn state(&self) -> Result<Run> {
         let mut run: Run =
-            read(&self.file("run.json")).context("Initialize with caliper init first")?;
+            read(&self.file("run.json")).context("Initialize with looper init first")?;
         if run.method_version == 0 && run.version > 0 {
             run.method_version = run.version
         }
@@ -169,7 +178,7 @@ impl Store {
     pub fn init(&self) -> Result<Run> {
         ensure!(
             !self.dir.exists(),
-            "An objective already exists. Use caliper archive before initializing another."
+            "An objective already exists. Use looper archive before initializing another."
         );
         let baseline = line(&self.root, &["rev-parse", "--verify", "HEAD"])?;
         let repo = self.file("history.git");
@@ -300,7 +309,7 @@ impl Store {
             &work,
             &[
                 "update-ref",
-                &format!("refs/caliper/{}", pending.id),
+                &format!("refs/looper/{}", pending.id),
                 &revision,
             ],
         )?;

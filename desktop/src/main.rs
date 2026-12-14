@@ -1,4 +1,4 @@
-use caliper::Dashboard;
+use looper::Dashboard;
 use serde_json::Value;
 use std::{env, fs, path::PathBuf, sync::Mutex};
 use tauri::{AppHandle, Manager};
@@ -66,7 +66,7 @@ async fn dashboard(
 
 #[tauri::command]
 async fn models(provider: String) -> Vec<Value> {
-    caliper::discover_models(&provider).await
+    looper::discover_models(&provider).await
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Some(PathBuf::from(args.next().ok_or("Missing project path")?))
         }
         Some(flag) if !flag.to_string_lossy().starts_with("-psn_") => {
-            return Ok(caliper::run_cli()?);
+            return Ok(looper::run_cli()?);
         }
         _ => None,
     };

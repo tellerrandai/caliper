@@ -373,38 +373,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "caliper"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "crossterm",
- "ctrlc",
- "landlock",
- "libc",
- "ratatui",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "shell-words",
- "tempfile",
- "tokio",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "caliper-desktop"
-version = "0.1.0"
-dependencies = [
- "caliper",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
-]
-
-[[package]]
 name = "camino"
 version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2182,6 +2150,38 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "looper"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "crossterm",
+ "ctrlc",
+ "landlock",
+ "libc",
+ "ratatui",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "shell-words",
+ "tempfile",
+ "tokio",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "looper-desktop"
+version = "0.1.0"
+dependencies = [
+ "looper",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+]
 
 [[package]]
 name = "lru"

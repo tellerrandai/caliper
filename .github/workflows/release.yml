@@ -36,12 +36,12 @@ jobs:
           for target in $TARGETS; do
             rustup target add "$target"
             cargo build --locked --release --target "$target"
-            tar -czf "caliper-$target.tar.gz" LICENSE src/codex/LICENSE src/codex/NOTICE web/dist/Geist-LICENSE -C "target/$target/release" caliper
+            tar -czf "looper-$target.tar.gz" LICENSE src/codex/LICENSE src/codex/NOTICE web/dist/Geist-LICENSE -C "target/$target/release" looper
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: caliper-${{ matrix.runner }}
-          path: caliper-*.tar.gz
+          name: looper-${{ matrix.runner }}
+          path: looper-*.tar.gz
           retention-days: 2
 
   publish:
@@ -57,10 +57,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          archives=(caliper-*.tar.gz)
+          archives=(looper-*.tar.gz)
           test "${#archives[@]}" = 4
           sha256sum "${archives[@]}" > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" "${archives[@]}" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
-            --title "Caliper $GITHUB_REF_NAME" --generate-notes \
+            --title "Looper $GITHUB_REF_NAME" --generate-notes \
             --notes "Install on macOS or Linux: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sh\`"

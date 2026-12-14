@@ -49,7 +49,7 @@ impl Dashboard {
 }
 
 fn command(args: Vec<String>) -> Result<Action> {
-    let cli = Cli::try_parse_from(std::iter::once("caliper".to_owned()).chain(args))?;
+    let cli = Cli::try_parse_from(std::iter::once("looper".to_owned()).chain(args))?;
     Ok(match cli.command.context("Missing command")? {
         Action::Web { .. } | Action::Tui => bail!("Use a terminal for interactive commands"),
         Action::Approve { digest: None } => bail!("Review the plan first"),
@@ -99,7 +99,7 @@ pub fn serve(store: Store, port: u16) -> Result<()> {
 async fn listen(store: Store, port: u16) -> Result<()> {
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
         .await
-        .with_context(|| format!("Cannot bind port {port}. Try caliper web --port 0"))?;
+        .with_context(|| format!("Cannot bind port {port}. Try looper web --port 0"))?;
     let address = listener.local_addr()?;
     let app =
         Router::new()
@@ -155,7 +155,7 @@ async fn listen(store: Store, port: u16) -> Result<()> {
                 local_only,
             ))
             .with_state(Dashboard::new(store));
-    println!("Caliper  http://{address}");
+    println!("Looper  http://{address}");
     axum::serve(listener, app).await?;
     Ok(())
 }
@@ -301,7 +301,7 @@ async fn claude_models() -> Vec<Value> {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
-        let request = json!({"type":"control_request","request_id":"caliper","request":{"subtype":"initialize"}});
+        let request = json!({"type":"control_request","request_id":"looper","request":{"subtype":"initialize"}});
         child
             .stdin
             .take()
@@ -315,7 +315,7 @@ async fn claude_models() -> Vec<Value> {
                 continue;
             };
             let response = &event["response"];
-            if response["request_id"] != "caliper" {
+            if response["request_id"] != "looper" {
                 continue;
             }
             if let Some(entries) = response["response"]["models"].as_array() {

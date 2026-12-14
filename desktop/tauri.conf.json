@@ -1,6 +1,6 @@
 {
-  "productName": "Caliper",
-  "identifier": "ai.tellerrand.caliper",
+  "productName": "Looper",
+  "identifier": "ai.tellerrand.looper",
   "build": {
     "beforeBuildCommand": "sh desktop/prepare.sh",
     "beforeDevCommand": "sh desktop/prepare.sh",
@@ -8,22 +8,42 @@
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{
-      "title": "Caliper",
-      "width": 1060, "height": 740,
-      "minWidth": 640, "minHeight": 480,
-      "center": true, "backgroundColor": "#080808",
-      "theme": "Dark", "dragDropEnabled": false
-    }],
+    "windows": [
+      {
+        "title": "Looper",
+        "width": 1060,
+        "height": 740,
+        "minWidth": 640,
+        "minHeight": 480,
+        "center": true,
+        "backgroundColor": "#080808",
+        "theme": "Dark",
+        "dragDropEnabled": false
+      }
+    ],
     "security": {
-      "capabilities": [{"identifier": "desktop", "windows":["main"], "permissions": ["core:window:allow-start-dragging","core:window:allow-toggle-maximize"]}],
+      "capabilities": [
+        {
+          "identifier": "desktop",
+          "windows": ["main"],
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "core:window:allow-toggle-maximize"
+          ]
+        }
+      ],
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     }
   },
   "bundle": {
     "active": true,
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns"
+    ],
     "category": "DeveloperTool",
-    "macOS": {"minimumSystemVersion":"14.0"}
+    "macOS": { "minimumSystemVersion": "14.0" }
   }
 }

@@ -2,7 +2,7 @@
 set -eu
 
 fail() {
-    printf 'caliper: %s\n' "$*" >&2
+    printf 'looper: %s\n' "$*" >&2
     exit 1
 }
 
@@ -12,8 +12,8 @@ download() {
 
 main() {
     version=0.1.0
-    base="https://github.com/tellerrandai/caliper/releases/download/v$version"
-    destination="${CALIPER_INSTALL_DIR:-$HOME/.local/bin}"
+    base="https://github.com/tellerrandai/looper/releases/download/v$version"
+    destination="${LOOPER_INSTALL_DIR:-$HOME/.local/bin}"
     case "$(uname -s)" in
         Darwin) platform=apple-darwin ;;
         Linux) platform=unknown-linux-gnu ;;
@@ -24,10 +24,14 @@ main() {
         x86_64|amd64) arch=x86_64 ;;
         *) fail "Unsupported CPU architecture" ;;
     esac
-    archive="caliper-$arch-$platform.tar.gz"
+    binary=looper
+    if [ "$version" = 0.1.0 ]; then
+        binary=caliper
+    fi
+    archive="$binary-$arch-$platform.tar.gz"
     mkdir -p "$destination"
-    [ ! -d "$destination/caliper" ] || fail "Target is a directory"
-    temp=$(mktemp -d "$destination/.caliper.XXXXXXXX")
+    [ ! -d "$destination/looper" ] || fail "Target is a directory"
+    temp=$(mktemp -d "$destination/.looper.XXXXXXXX")
     trap 'rm -rf "$temp"' EXIT
     trap 'exit 1' HUP INT TERM
     download "$archive"
@@ -39,14 +43,14 @@ main() {
         actual=$(shasum -a 256 < "$temp/$archive")
     fi
     [ "${actual%% *}" = "$expected" ] || fail "SHA-256 verification failed"
-    tar -xzf "$temp/$archive" -C "$temp" caliper
-    chmod 755 "$temp/caliper"
-    [ "$("$temp/caliper" --version)" = "caliper $version" ] || fail "Binary check failed"
-    mv -f "$temp/caliper" "$destination/caliper"
-    printf 'Installed Caliper %s in %s\n' "$version" "$destination"
+    tar -xzf "$temp/$archive" -C "$temp" "$binary"
+    chmod 755 "$temp/$binary"
+    [ "$("$temp/$binary" --version)" = "$binary $version" ] || fail "Binary check failed"
+    mv -f "$temp/$binary" "$destination/looper"
+    printf 'Installed Looper %s in %s\n' "$version" "$destination"
     case ":$PATH:" in
         *":$destination:"*) ;;
-        *) printf 'Add %s to your PATH to run caliper.\n' "$destination" ;;
+        *) printf 'Add %s to your PATH to run looper.\n' "$destination" ;;
     esac
 }
 

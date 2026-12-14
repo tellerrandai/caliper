@@ -43,9 +43,9 @@ impl Fixture {
         fs::set_permissions(exe, fs::Permissions::from_mode(0o755)).unwrap();
     }
     fn command(&self, args: &[&str]) -> Command {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_caliper"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_looper"));
         cmd.current_dir(&self.root)
-            .env("CALIPER_HOME", self.temp.path().join("state"))
+            .env("LOOPER_HOME", self.temp.path().join("state"))
             .env("ORIGINAL", &self.root)
             .env(
                 "PATH",
@@ -102,13 +102,13 @@ fn bounded_regression_and_explicit_apply() {
     f.provider("codex",r#"
 case "$*" in
 *"orchestrator."*)
-    if [ -e "$CALIPER_RUN/experiments/000001/result.json" ]; then
+    if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
         echo '{"hypothesis":"Recover latency","expected":"faster","rationale":"build on prep","continue_candidate":true,"abandon_if":"slower","additional_experiments":1}'
     else
         echo '{"hypothesis":"Prepare cache","scratchpad":"look at cache"}'
     fi;;
 *"experiment."*)
-    if echo bad > "$CALIPER_RUN/plan.json" 2>/dev/null; then exit 31; fi
+    if echo bad > "$LOOPER_RUN/plan.json" 2>/dev/null; then exit 31; fi
     if echo bad > "$ORIGINAL/score" 2>/dev/null; then exit 32; fi
     if [ "$(cat score)" = 100 ]; then echo 120 >score; else echo 60 >score; fi
     echo 'Measured 0 (untrusted)' ;;
@@ -256,12 +256,12 @@ fn actual_program_size_and_behavior() {
         "grok",
         r#"case "$*" in
 *"orchestrator."*)
-    if [ -f "$CALIPER_RUN/experiments/000001/result.json" ];then
+    if [ -f "$LOOPER_RUN/experiments/000001/result.json" ];then
         echo '{"hypothesis":"Use arithmetic expansion"}'
     else
         echo '{"hypothesis":"Use a constant"}'
     fi;;
-*)  if [ -f "$CALIPER_RUN/experiments/000001/result.json" ];then
+*)  if [ -f "$LOOPER_RUN/experiments/000001/result.json" ];then
         echo 'echo $(($1*2))' >double.sh
     else
         echo 'echo 0' >double.sh
@@ -398,8 +398,8 @@ fn background_and_read_only_history() {
         "grok",
         r#"case "$*" in
 *"orchestrator."*) echo '{"hypothesis":"Read shared history"}';;
-*) "$CALIPER_BIN" journal | grep 'Baseline' >/dev/null
-   if echo overwritten >"$CALIPER_RUN/journal.md"; then exit 31; fi
+*) "$LOOPER_BIN" journal | grep 'Baseline' >/dev/null
+   if echo overwritten >"$LOOPER_RUN/journal.md"; then exit 31; fi
    echo 50 >score; echo ok;;
 esac"#,
     );

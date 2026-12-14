@@ -3,10 +3,10 @@ set -eu
 cd "$(dirname "$0")/.."
 command -v grok >/dev/null || { echo "Install Grok Build and sign in first." >&2; exit 1; }
 cargo build --release --locked
-BIN="$PWD/target/release/caliper"
+BIN="$PWD/target/release/looper"
 D=$(mktemp -d)
 printf 'Keeping the test repository at %s/example\n' "$D"
-export CALIPER_HOME="$D/data"
+export LOOPER_HOME="$D/data"
 mkdir "$D/example"
 cd "$D/example"
 git init -q

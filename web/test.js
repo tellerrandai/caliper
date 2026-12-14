@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-const root = mkdtempSync(join(tmpdir(), "caliper-"));
+const root = mkdtempSync(join(tmpdir(), "looper-"));
 const cwd = join(root, "example");
 mkdirSync(cwd);
 writeFileSync(
@@ -31,7 +31,7 @@ writeFileSync(
   join(root, "claude"),
   `#!/bin/sh
 read -r request
-echo '{"type":"control_response","response":{"request_id":"caliper","response":{"models":[{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.5"},{"value":"claude-fable-5-1","displayName":"Fable 5.1"}]}}}'
+echo '{"type":"control_response","response":{"request_id":"looper","response":{"models":[{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.5"},{"value":"claude-fable-5-1","displayName":"Fable 5.1"}]}}}'
 `,
   { mode: 0o755 },
 );
@@ -80,13 +80,13 @@ for (const args of [
   execFileSync("git", args, { cwd });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const server = spawn(
-  resolve(process.env.CALIPER_TEST_BIN ?? "../target/release/caliper"),
+  resolve(process.env.LOOPER_TEST_BIN ?? "../target/release/looper"),
   ["web", "--port", "0"],
   {
     cwd,
     env: {
       ...process.env,
-      CALIPER_HOME: join(root, "home"),
+      LOOPER_HOME: join(root, "home"),
       CODEX_HOME: root,
       PATH: root + ":/bin:/usr/bin:/opt/homebrew/bin",
     },

@@ -156,7 +156,7 @@ fn display_plan(store: &Store) -> Result<Value> {
 fn initialize(store: &Store, options: Init) -> Result<Value> {
     ensure!(
         !store.dir.exists(),
-        "An objective already exists. Use caliper archive before initializing another."
+        "An objective already exists. Use looper archive before initializing another."
     );
     let staging = tempfile::tempdir_in(store.dir.parent().context("Missing project directory")?)?;
     let draft = Store {

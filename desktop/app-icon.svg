@@ -4,5 +4,5 @@
     <linearGradient id="steel" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#bdbdc0"/></linearGradient>
   </defs>
   <rect x="101" y="101" width="822" height="822" rx="190" fill="url(#stone)" stroke="#444" stroke-width="4"/>
-  <path transform="translate(200 200) scale(26)" fill="url(#steel)" d="M22 2H10a10 10 0 0 0 0 20h12l-4-4h-8a6 6 0 0 1 0-12h8zM9 9h2v6H9zm4 0h2v4h-2zm4 0h2v6h-2z"/>
+  <g transform="translate(192 272) scale(20)" fill="none" stroke="url(#steel)" stroke-width="3.3"><path d="M16 12C13 8 11 5.5 7.5 5.5a6.5 6.5 0 1 0 0 13C14 18.5 18 5.5 24.5 5.5a6.5 6.5 0 1 1 0 13C21 18.5 19 16 16 12Z" /></g>
 </svg>

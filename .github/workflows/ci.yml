@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: caliper-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: looper-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -86,7 +86,7 @@ jobs:
         if: steps.changes.outputs.browser == 'true'
         working-directory: web
         env:
-          CALIPER_TEST_BIN: ../target/debug/caliper
+          LOOPER_TEST_BIN: ../target/debug/looper
         run: |
           bun run build
           git diff --exit-code -- dist
