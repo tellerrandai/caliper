@@ -475,3 +475,61 @@ fn failed_drafts_do_not_block_retry() {
     f.invoke(&["init", "test", "--provider", "grok"], false);
     f.init(&[]);
 }
+
+#[test]
+fn t3_runs_in_a_private_host_and_uses_the_selected_backend() {
+    let f = Fixture::new();
+    f.provider("t3", r#"
+case "$T3CODE_HOME" in "$TMPDIR"/t3.*) ;; *) exit 30;; esac
+test -z "${T3CODE_THREAD_ID:-}" || exit 31
+case "$1 $2" in
+"--no-browser --host")
+    test "$3" = 127.0.0.1
+    touch "$T3CODE_HOME/ready"
+    exec sleep 60;;
+"thread list") test -f "$T3CODE_HOME/ready";;
+"thread start")
+    test "$3" = --base-dir && test "$4" = "$T3CODE_HOME"
+    case "$*" in *"--wait --json"*"--provider codex --model example ."*) ;; *) exit 42;; esac
+    case "$*" in
+    *"Looper verification"*) echo '{"status":"completed","reply":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}';;
+    *"Looper orchestrator"*) echo '{"status":"completed","reply":"{\"hypothesis\":\"Improve score\"}"}';;
+    *) if echo bad > "$LOOPER_RUN/plan.json" 2>/dev/null; then exit 33; fi
+       echo 80 > score; echo '{"status":"completed","reply":"Improved score"}';;
+    esac;;
+*) exit 32;;
+esac"#);
+    f.run(&[
+        "init",
+        "Faster",
+        "--provider",
+        "t3",
+        "--model",
+        "codex/example",
+    ]);
+    f.run(&["approve"]);
+    let run = f.run(&["run"]);
+    assert_eq!(run["status"], "success");
+    assert_eq!(run["count"], 1);
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
+}
+
+#[test]
+fn t3_rejects_unqualified_models_and_unfinished_turns() {
+    let f = Fixture::new();
+    let error = f.invoke(
+        &["init", "Faster", "--provider", "t3", "--model", "example"],
+        false,
+    );
+    assert!(error.to_string().contains("provider/model"));
+    f.provider(
+        "t3",
+        r#"case "$1 $2" in
+"--no-browser --host") exec sleep 60;;
+"thread list") exit 0;;
+"thread start") echo '{"status":"waiting","reply":"{\"metric\":\"cat score\"}"}';;
+esac"#,
+    );
+    let error = f.invoke(&["init", "Faster", "--provider", "t3"], false);
+    assert!(error.to_string().contains("did not complete"));
+}

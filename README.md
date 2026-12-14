@@ -33,6 +33,17 @@ Choose one provider. Check that its executable is on your PATH before starting.
 | Claude Code        | `claude`   | `--provider claude`          |
 | Grok Build         | `grok`     | `--provider grok`            |
 | Google Antigravity | `agy`      | `--provider agy`             |
+| T3 Code            | `t3`       | `--provider t3`              |
+
+### T3 Code
+
+Install the [T3 CLI](https://github.com/pingdotgg/t3code/blob/main/docs/user/cli.md) and sign in to the underlying coding agent. Looper finds `t3` on PATH or in `~/.t3/bin`. Check that `t3 thread start --help` supports `--wait` and `--json`.
+
+```sh
+looper init "Reduce build time" --provider t3 --model codex/gpt-6.3-astra
+```
+
+Use `provider/model` with a T3 provider ID (`codex`, `claudeAgent`, `cursor` or `antigravity`). Omitting the model uses the fresh T3 project's default. Each call starts a temporary loopback T3 host inside the same sandbox as its agent. This keeps experiments out of your desktop projects. The host does not inherit custom T3 settings or threads. A turn that needs user input fails instead of blocking. T3 replies lack cost information, so use time and iteration limits.
 
 ## Desktop app
 

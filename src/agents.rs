@@ -45,7 +45,27 @@ impl Job<'_> {
             prompt.len() < 120_000,
             "Agent brief too large; shorten the plan or scratchpad"
         );
+        let (text, cost) = self.invoke(agent, role, prompt, writable)?;
+        if let Some(cost) = cost.filter(|cost| cost.is_finite() && *cost >= 0.) {
+            self.run.spent += cost
+        } else {
+            self.run.unknown_cost = true
+        }
+        self.store.persist(self.run)?;
+        self.check()?;
+        Ok(text)
+    }
+    fn invoke(
+        &mut self,
+        agent: &Agent,
+        role: &str,
+        prompt: String,
+        writable: bool,
+    ) -> Result<(String, Option<f64>)> {
         let (program, mut args) = match agent.provider {
+            Provider::T3 => {
+                return Ok((crate::t3::run(self, agent, role, prompt, writable)?, None));
+            }
             Provider::Codex => ("codex", vec!["exec", "--ephemeral"]),
             Provider::Claude => (
                 "claude",
@@ -74,16 +94,8 @@ impl Job<'_> {
             options.push("-p".into())
         }
         options.push(prompt);
-        let response = self.execute(program, &options, writable, Some(&agent.provider))?;
-        let (text, cost) = decode(&response)?;
-        if let Some(cost) = cost.filter(|cost| cost.is_finite() && *cost >= 0.) {
-            self.run.spent += cost
-        } else {
-            self.run.unknown_cost = true
-        }
-        self.store.persist(self.run)?;
-        self.check()?;
-        Ok(text)
+        let response = self.execute(program, &options, writable, Some(agent))?;
+        decode(&response)
     }
     pub fn propose(&mut self, reason: &str) -> Result<Method> {
         self.store.checkout(&self.run.baseline)?;

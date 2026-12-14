@@ -4,6 +4,7 @@ mod engine;
 mod model;
 mod process;
 mod store;
+mod t3;
 mod ui;
 mod web;
 pub use web::{Dashboard, discover_models};

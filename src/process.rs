@@ -96,7 +96,7 @@ impl Job<'_> {
         program: &str,
         args: &[String],
         writable: bool,
-        provider: Option<&Provider>,
+        agent: Option<&Agent>,
     ) -> Result<String> {
         self.check()?;
         let temp = self.store.file("temp");
@@ -106,9 +106,10 @@ impl Job<'_> {
         if writable {
             paths.push(work.clone())
         }
-        if let Some(provider) = provider {
+        if let Some(agent) = agent {
             let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
-            let config = match provider {
+            let config = match agent.provider {
+                Provider::T3 => crate::t3::config_dir(agent.model.as_deref())?,
                 Provider::Codex => ".codex",
                 Provider::Claude => ".claude",
                 Provider::Grok => ".grok",
@@ -131,6 +132,13 @@ impl Job<'_> {
             protected.extend(self.plan.method.protect.iter().map(|path| work.join(path)));
         }
         let mut command = sandbox(program, &paths, &protected)?;
+        if matches!(agent.map(|agent| &agent.provider), Some(Provider::T3)) {
+            for (key, _) in env::vars_os() {
+                if key.as_encoded_bytes().starts_with(b"T3CODE_") {
+                    command.env_remove(key);
+                }
+            }
+        }
         let mut output = tempfile::tempfile()?;
         let mut errors = tempfile::tempfile()?;
         command

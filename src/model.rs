@@ -14,6 +14,7 @@ pub enum Provider {
     #[serde(alias = "agy")]
     #[value(alias = "agy")]
     Antigravity,
+    T3,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
