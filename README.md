@@ -4,7 +4,17 @@ Caliper runs one optimization experiment at a time in a Git repository. Give it 
 
 **Status** · Alpha for macOS and Linux. The Rust binary includes the terminal UI and a local Solid.js dashboard.
 
-## Install from source
+## Install
+
+For macOS or glibc Linux on x86-64 or ARM64, install the [0.1.0 prerelease](https://github.com/tellerrandai/caliper/releases/tag/v0.1.0).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tellerrandai/caliper/v0.1.0/install.sh | sh
+```
+
+The [installer](install.sh) checks SHA-256 and runs the binary's version command before replacing `~/.local/bin/caliper`. Add that directory to your PATH or set `CALIPER_INSTALL_DIR` on the receiving shell. You also need Git and a signed-in provider CLI.
+
+### Build from source
 
 You need Git, a Rust toolchain installed through rustup, and a signed-in coding agent CLI. The checkout pins the Rust toolchain. The dashboard assets are included, so using Caliper requires no JavaScript runtime.
 
