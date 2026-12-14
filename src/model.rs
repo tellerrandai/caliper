@@ -155,6 +155,10 @@ pub struct Plan {
 }
 impl Plan {
     pub fn validate(&self) -> Result<()> {
+        self.validate_request()?;
+        self.method.validate()
+    }
+    pub fn validate_request(&self) -> Result<()> {
         ensure!(!self.objective.trim().is_empty(), "Empty objective");
         let b = &self.budget;
         ensure!(
@@ -166,7 +170,7 @@ impl Plan {
                 && b.cost_usd.is_none_or(|cost| cost.is_finite() && cost > 0.),
             "Invalid budget"
         );
-        self.method.validate()
+        Ok(())
     }
 }
 

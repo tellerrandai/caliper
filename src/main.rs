@@ -153,6 +153,20 @@ fn display_plan(store: &Store) -> Result<Value> {
     Ok(json!({"plan":plan,"digest":engine::signature(&plan)?,"path":store.file("plan.json")}))
 }
 fn initialize(store: &Store, options: Init) -> Result<Value> {
+    ensure!(
+        !store.dir.exists(),
+        "An objective already exists. Use caliper archive before initializing another."
+    );
+    let staging = tempfile::tempdir_in(store.dir.parent().context("Missing project directory")?)?;
+    let draft = Store {
+        root: store.root.clone(),
+        dir: staging.path().join("current"),
+    };
+    draft_plan(&draft, options)?;
+    fs::rename(&draft.dir, &store.dir)?;
+    display_plan(store)
+}
+fn draft_plan(store: &Store, options: Init) -> Result<()> {
     let agent = Agent {
         provider: options.provider,
         model: options.model,
@@ -180,7 +194,7 @@ fn initialize(store: &Store, options: Init) -> Result<Value> {
         },
         method: Method::default(),
     };
-    ensure!(!plan.objective.trim().is_empty(), "Empty objective");
+    plan.validate_request()?;
     if options.metric.is_some() {
         plan.method.metric = options.metric.clone().unwrap_or_default();
         plan.method.samples = options.samples.unwrap_or(plan.method.samples);
@@ -228,8 +242,8 @@ fn initialize(store: &Store, options: Init) -> Result<Value> {
     }
     m.checks.extend(options.check);
     m.protect.extend(options.protect);
-    write(&store.file("plan.json"), &plan)?;
-    display_plan(store)
+    plan.validate()?;
+    write(&store.file("plan.json"), &plan)
 }
 fn launch(store: &Store, action: &str) -> Result<Value> {
     let log = fs::File::create(store.file("worker.log"))?;

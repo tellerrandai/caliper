@@ -458,3 +458,16 @@ esac"#);
     assert_eq!(run["status"], "success");
     assert_eq!(run["score"]["mean"], 85.);
 }
+
+#[test]
+fn failed_drafts_do_not_block_retry() {
+    let f = Fixture::new();
+    f.provider("grok", "exit 1");
+    let error = f.invoke(
+        &["init", "test", "--provider", "grok", "--seconds", "0"],
+        false,
+    );
+    assert!(error.to_string().contains("Invalid budget"));
+    f.invoke(&["init", "test", "--provider", "grok"], false);
+    f.init(&[]);
+}
