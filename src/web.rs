@@ -292,7 +292,26 @@ fn t3_models() -> Result<Vec<Value>> {
             .copied()
             .unwrap_or(usize::MAX)
     });
+    let selection = &settings["defaultModelSelection"];
+    if let (Some(driver), Some(model)) = (
+        selection["instanceId"].as_str(),
+        selection["model"].as_str(),
+    ) && matches!(driver, "codex" | "claudeAgent" | "cursor" | "antigravity")
+        && !model.is_empty()
+        && !model.starts_with('-')
+        && !model.contains(char::is_whitespace)
+    {
+        mark_default(&mut entries, &format!("{driver}/{model}"));
+    }
     Ok(entries)
+}
+
+fn mark_default(entries: &mut Vec<Value>, id: &str) {
+    if let Some(entry) = entries.iter_mut().find(|entry| entry["id"] == id) {
+        entry["isDefault"] = json!(true);
+    } else {
+        entries.push(json!({"id":id,"isDefault":true}));
+    }
 }
 
 fn recent_t3_models(database: &std::path::Path) -> Option<Vec<Value>> {
@@ -324,15 +343,37 @@ fn codex_models() -> Result<Vec<Value>> {
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::home_dir().map(|home| home.join(".codex")))
         .context("No Codex home")?;
-    let cache: Value = serde_json::from_slice(&std::fs::read(home.join("models_cache.json"))?)?;
-    Ok(cache["models"]
+    let cache: Value = std::fs::read(home.join("models_cache.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let visible = cache["models"]
         .as_array()
-        .context("No cached models")?
-        .iter()
-        .filter(|model| model["visibility"] == "list")
+        .into_iter()
+        .flatten()
+        .filter(|model| model["visibility"] == "list");
+    let configured = std::fs::read_to_string(home.join("config.toml"))
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Table>(&text).ok());
+    let default = configured
+        .as_ref()
+        .and_then(|config| config.get("model")?.as_str())
+        .filter(|id| !id.is_empty())
+        .or_else(|| {
+            visible
+                .clone()
+                .filter_map(|model| Some((model["priority"].as_i64()?, model["slug"].as_str()?)))
+                .min_by_key(|(priority, _)| *priority)
+                .map(|(_, slug)| slug)
+        });
+    let mut entries = visible
         .filter_map(|model| model["slug"].as_str())
-        .map(|slug| json!(slug))
-        .collect())
+        .map(|id| json!({"id":id}))
+        .collect();
+    if let Some(id) = default {
+        mark_default(&mut entries, id);
+    }
+    Ok(entries)
 }
 
 async fn model_list(program: &str) -> String {
@@ -360,13 +401,24 @@ async fn antigravity_models() -> Vec<Value> {
 }
 
 async fn grok_models() -> Vec<Value> {
-    model_list("grok")
-        .await
+    let output = model_list("grok").await;
+    let default = output.lines().find_map(|line| {
+        line.trim()
+            .strip_prefix("Default model: ")?
+            .split_whitespace()
+            .next()
+    });
+    output
         .lines()
-        .filter_map(|line| line.trim_start().strip_prefix(['-', '*']))
-        .filter_map(|line| line.split_whitespace().next())
-        .filter(|id| *id != "default")
-        .map(|id| json!(id))
+        .filter_map(|line| {
+            let line = line.trim_start();
+            let id = line.strip_prefix(['-', '*'])?.split_whitespace().next()?;
+            let is_default = default.map_or_else(
+                || line.ends_with("(default)") || line.starts_with('*'),
+                |model| model == id,
+            );
+            (id != "default").then(|| json!({"id":id,"isDefault":is_default}))
+        })
         .collect()
 }
 
@@ -412,14 +464,25 @@ async fn claude_models() -> Vec<Value> {
                 continue;
             }
             if let Some(entries) = response["response"]["models"].as_array() {
+                let resolved = entries
+                    .iter()
+                    .find(|entry| entry["value"] == "default")
+                    .and_then(|entry| entry["resolvedModel"].as_str());
                 for entry in entries {
                     if let (Some(id), Some(name)) =
                         (entry["value"].as_str(), entry["displayName"].as_str())
                         && id != "default"
                         && !id.is_empty()
                     {
-                        models.push(json!({"id":id,"name":name}));
+                        let is_default = resolved
+                            .is_some_and(|model| entry["resolvedModel"] == model || id == model);
+                        models.push(json!({"id":id,"name":name,"isDefault":is_default}));
                     }
+                }
+                if let Some(id) = resolved
+                    && !models.iter().any(|entry| entry["isDefault"] == true)
+                {
+                    mark_default(&mut models, id);
                 }
             }
         }

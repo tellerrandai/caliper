@@ -411,7 +411,7 @@ function Dropdown(props) {
         }}
         onKeyDown={navigate}
       >
-        <span>{props.items.at(selected())?.name}</span>
+        <span>{props.displayValue ?? props.items.at(selected())?.name}</span>
         <Icon name="down" />
       </button>
       <Show when={expanded()}>
@@ -453,6 +453,7 @@ function ProviderRow(props) {
         disabled={!enabled()}
         value={model()}
         items={choices()}
+        displayValue={modelLabel({ provider: provider.id, model: model() })}
         onPick={(id) =>
           savePreferences({
             models: { ...preferences().models, [provider.id]: id },
@@ -607,11 +608,14 @@ function displayName(id, name) {
     .replace(/^Glm /, "GLM-")
     .replace(/^Deepseek /, "DeepSeek ");
 }
+function defaultModel(provider) {
+  return catalog()[provider]?.find((entry) => entry.isDefault);
+}
 function modelLabel(agent) {
-  return displayName(
-    agent.model,
-    catalog()[agent.provider]?.find((entry) => entry.id === agent.model)?.name,
-  );
+  const entry = agent.model
+    ? catalog()[agent.provider]?.find((entry) => entry.id === agent.model)
+    : defaultModel(agent.provider);
+  return displayName(agent.model || entry?.id, entry?.name);
 }
 async function loadModels(provider) {
   const id = provider.id;
@@ -819,7 +823,15 @@ function AgentSettings() {
   return (
     <div class="provider">
       <input type="hidden" name="provider" value={choice().provider} />
-      <input type="hidden" name="model" value={choice().model} />
+      <input
+        type="hidden"
+        name="model"
+        value={
+          choice().model ||
+          (choice().provider === "t3" ? defaultModel("t3")?.id : "") ||
+          ""
+        }
+      />
       <button
         id="model-trigger"
         type="button"

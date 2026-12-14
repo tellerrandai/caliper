@@ -14,10 +14,18 @@ import assert from "node:assert/strict";
 const root = mkdtempSync(join(tmpdir(), "looper-"));
 const cwd = join(root, "example");
 mkdirSync(cwd);
+writeFileSync(
+  join(root, "config.toml"),
+  'model = "model-2" # primary\n[profiles.secondary]\nmodel = "other"\n',
+);
 mkdirSync(join(root, "userdata"));
 writeFileSync(
   join(root, "userdata", "settings.json"),
   JSON.stringify({
+    defaultModelSelection: {
+      instanceId: "claudeAgent",
+      model: "claude-opus-5-5",
+    },
     favorites: [
       { provider: "antigravity", model: "gemini-4-neon" },
       { provider: "claudeAgent", model: "claude-opus-5-5" },
@@ -80,7 +88,7 @@ writeFileSync(
   join(root, "claude"),
   `#!/bin/sh
 read -r request
-echo '{"type":"control_response","response":{"request_id":"looper","response":{"models":[{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.5"},{"value":"claude-fable-5-1","displayName":"Fable 5.1"}]}}}'
+echo '{"type":"control_response","response":{"request_id":"looper","response":{"models":[{"value":"default","displayName":"Default","resolvedModel":"claude-opus-5-5"},{"value":"opus","displayName":"Opus 5.5","resolvedModel":"claude-opus-5-5"},{"value":"claude-fable-5-1","displayName":"Fable 5.1"}]}}}'
 `,
   { mode: 0o755 },
 );
@@ -183,6 +191,8 @@ try {
   await terrain.locator("animate").first().waitFor({ state: "detached" });
   assert.equal(await sample(0), await sample(3.5));
   const models = page.locator("#model-trigger");
+  assert.equal(await models.innerText(), "Model 2");
+  assert.equal(await page.locator("[name=model]").inputValue(), "");
   const search = page.getByRole("combobox", { name: "Search models" });
   const geometry = () =>
     page.evaluate(() => [
@@ -294,6 +304,13 @@ try {
     await page.getByRole("option", { name: "Retired model" }).count(),
     0,
   );
+  await page.getByRole("option", { name: "Default", exact: true }).click();
+  assert.equal(await models.innerText(), "Claude Opus 5.5");
+  assert.equal(
+    await page.locator("[name=model]").inputValue(),
+    "claudeAgent/claude-opus-5-5",
+  );
+  await models.click();
   await page
     .getByRole("option", { name: "Claude Opus 5.5", exact: true })
     .click();
@@ -389,7 +406,7 @@ try {
     await page
       .locator(".provider-setting .setting-dropdown span")
       .allTextContents(),
-    Array(5).fill("Default"),
+    ["Model 2", "Claude Opus 5.5", "Grok Test", "Default", "Claude Opus 5.5"],
   );
   const claudeModel = page.getByRole("combobox", { name: "Claude model" });
   await claudeModel.click();
