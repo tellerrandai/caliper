@@ -79,7 +79,7 @@ for (const args of [
   execFileSync("git", args, { cwd });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const server = spawn(
-  resolve("../target/release/caliper"),
+  resolve(process.env.CALIPER_TEST_BIN ?? "../target/release/caliper"),
   ["web", "--port", "0"],
   {
     cwd,
