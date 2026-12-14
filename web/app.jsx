@@ -1027,7 +1027,7 @@ function App() {
   });
   return (
     <>
-      <header class="mast" data-tauri-drag-region="">
+      <header class="mast" data-tauri-drag-region="deep">
         <b>
           <svg
             width="29"
@@ -1058,6 +1058,7 @@ function App() {
             <button
               type="button"
               class="context project"
+              data-tauri-drag-region="false"
               disabled={choosing() || !!busy()}
               onClick={chooseRepository}
               title="Open repository"
