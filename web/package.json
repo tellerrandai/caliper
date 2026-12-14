@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
-    "@lobehub/icons-static-svg": "1.107.0",
     "@solidjs/web": "2.0.5",
     "solid-js": "2.0.5"
   },

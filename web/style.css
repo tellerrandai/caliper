@@ -284,10 +284,6 @@ summary {
   transform: rotate(180deg);
 }
 
-.mono {
-  filter: brightness(0) invert(1);
-  opacity: 0.94;
-}
 #model-menu:not([hidden]) {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);

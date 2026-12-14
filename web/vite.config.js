@@ -8,7 +8,10 @@ export default defineConfig({
     minify: "oxc",
     rolldownOptions: {
       output: {
-        banner: "/*! " + readFileSync("LobeHub-LICENSE", "utf8") + " */",
+        banner:
+          "/*! " +
+          readFileSync("node_modules/solid-js/LICENSE", "utf8") +
+          " */",
       },
     },
   },

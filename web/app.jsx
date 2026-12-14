@@ -1,13 +1,3 @@
-import antigravityIcon from "@lobehub/icons-static-svg/icons/antigravity-color.svg";
-import metaIcon from "@lobehub/icons-static-svg/icons/meta-color.svg";
-import deepseekIcon from "@lobehub/icons-static-svg/icons/deepseek-color.svg";
-import glmIcon from "@lobehub/icons-static-svg/icons/zai.svg";
-import kimiIcon from "@lobehub/icons-static-svg/icons/kimi.svg";
-import composerIcon from "@lobehub/icons-static-svg/icons/cursor.svg";
-import geminiIcon from "@lobehub/icons-static-svg/icons/gemini-color.svg";
-import grokIcon from "@lobehub/icons-static-svg/icons/grok.svg";
-import codexIcon from "@lobehub/icons-static-svg/icons/openai.svg";
-import claudeIcon from "@lobehub/icons-static-svg/icons/claude-color.svg";
 import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { render } from "@solidjs/web";
 
@@ -120,6 +110,35 @@ function Icon(props) {
     </svg>
   );
 }
+
+function mark(path, color = "#efefef") {
+  return (
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`,
+    )
+  );
+}
+
+const codexIcon = mark("M7 6l-5 6 5 6M17 6l5 6-5 6M14 4l-4 16");
+const claudeIcon = mark(
+  "M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M3.34 17L20.66 7M7 20.66L17 3.34",
+  "#e7855b",
+);
+const grokIcon = mark("M19 11a7.5 7.5 0 1 1-6-6M3 21L21 3M12 12h7");
+const antigravityIcon = mark(
+  "M2 19C7 18 8 4 12 4S17 18 22 19M8 16q4-5 8 0",
+  "#78aaff",
+);
+const geminiIcon = mark(
+  "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z",
+  "#8daaff",
+);
+const composerIcon = mark("M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10");
+const kimiIcon = mark("M5 4v16M19 4L5 15M10 11l9 9");
+const glmIcon = mark("M5 5h14L5 19h14M4 12h16");
+const deepseekIcon = mark("M3 6q9 0 9 9q0-9 9-9M3 12l9 8 9-8", "#5596ff");
+const metaIcon = mark("M12 12C3-5-3 26 9 16L15 8C27-2 21 29 12 12Z", "#448aff");
 
 const providers = [
   { id: "codex", name: "Codex", image: codexIcon },
@@ -364,19 +383,7 @@ function AgentSettings() {
           browse(source());
         }}
       >
-        <img
-          class={
-            [codexIcon, grokIcon, composerIcon, kimiIcon, glmIcon].includes(
-              source().image,
-            )
-              ? "mono"
-              : ""
-          }
-          src={source().image}
-          alt=""
-          width="17"
-          height="17"
-        />
+        <img src={source().image} alt="" width="17" height="17" />
         <span>
           {choice().model ? modelLabel(choice()) : source().name + " default"}
         </span>
@@ -401,23 +408,7 @@ function AgentSettings() {
                 aria-pressed={scope() === provider.id}
                 onClick={() => browse(provider)}
               >
-                <img
-                  class={
-                    [
-                      codexIcon,
-                      grokIcon,
-                      composerIcon,
-                      kimiIcon,
-                      glmIcon,
-                    ].includes(provider.image)
-                      ? "mono"
-                      : ""
-                  }
-                  src={provider.image}
-                  width="21"
-                  height="21"
-                  alt=""
-                />
+                <img src={provider.image} width="21" height="21" alt="" />
               </button>
             )}
           </For>
@@ -461,23 +452,7 @@ function AgentSettings() {
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => submit(entry)}
                 >
-                  <img
-                    class={
-                      [
-                        codexIcon,
-                        grokIcon,
-                        composerIcon,
-                        kimiIcon,
-                        glmIcon,
-                      ].includes(entry.image)
-                        ? "mono"
-                        : ""
-                    }
-                    src={entry.image}
-                    width="17"
-                    height="17"
-                    alt=""
-                  />
+                  <img src={entry.image} width="17" height="17" alt="" />
                   <span>{entry.name}</span>
                   <Show
                     when={
