@@ -836,7 +836,7 @@ function AgentSettings() {
         class="trigger"
         aria-haspopup="dialog"
         aria-controls="model-menu"
-        aria-expanded={open()}
+        aria-expanded={String(open())}
         aria-label={"Model, " + source().name + ", " + modelLabel(choice())}
         title={source().name + " · " + modelLabel(choice())}
         onClick={() => {
@@ -887,7 +887,7 @@ function AgentSettings() {
               autocomplete="off"
               spellcheck={false}
               aria-controls="model-list"
-              aria-expanded={open()}
+              aria-expanded={String(open())}
               aria-activedescendant={
                 current() >= 0 ? "model-row-" + current() : undefined
               }

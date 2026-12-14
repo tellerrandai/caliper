@@ -249,27 +249,27 @@ summary {
 .tools {
   gap: 8px;
   margin-top: 8px;
-  flex-wrap: wrap;
 }
 .provider {
-  position: relative;
-  background: #1a1a1a;
-  border: 1px solid #2b2b2b;
-  color: #ccc;
-  border-radius: 9px;
-  height: 34px;
+  min-width: 0;
+  max-width: 320px;
 }
-
 .provider .trigger {
-  height: 100%;
-
-  gap: 8px;
-  color: #e3e3e3;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: #bcbcbc;
   letter-spacing: -0.01em;
-  border-radius: 8px;
+  transition: color 0.15s;
+}
+.provider .trigger:hover,
+.provider .trigger[aria-expanded="true"] {
+  color: #fff;
 }
 .trigger svg {
-  margin-left: auto;
   width: 13px;
   color: #aaa;
   transition: transform 0.15s;
@@ -391,9 +391,6 @@ summary {
   color: #aaa;
   cursor: default;
   font-size: 12px;
-}
-.provider:hover {
-  border-color: #444;
 }
 .tools .primary {
   margin-left: auto;
@@ -618,23 +615,11 @@ dialog footer:not(:empty) {
   text-overflow: ellipsis;
 }
 
-.provider .trigger {
-  width: 222px;
-  max-width: 100%;
-}
 .trigger img,
 .trigger svg {
   flex: none;
 }
 @media (max-width: 620px) {
-  .tools .provider {
-    flex: 1 1 0;
-    max-width: 224px;
-    min-width: 0;
-  }
-  .tools .trigger {
-    width: 100%;
-  }
   .search input {
     font-size: 16px;
   }

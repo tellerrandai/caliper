@@ -192,6 +192,26 @@ try {
   assert.equal(await sample(0), await sample(3.5));
   const models = page.locator("#model-trigger");
   assert.equal(await models.innerText(), "Model 2");
+  await models.hover();
+  assert(
+    await models.evaluate((trigger) =>
+      [trigger, trigger.parentElement].every((element) => {
+        const style = getComputedStyle(element);
+        return (
+          style.backgroundColor === "rgba(0, 0, 0, 0)" &&
+          style.borderWidth === "0px"
+        );
+      }),
+    ),
+  );
+  assert(
+    await models.evaluate(
+      (trigger) =>
+        trigger.querySelector("svg").getBoundingClientRect().left -
+          trigger.querySelector("span").getBoundingClientRect().right <=
+        8,
+    ),
+  );
   assert.equal(await page.locator("[name=model]").inputValue(), "");
   const search = page.getByRole("combobox", { name: "Search models" });
   const geometry = () =>

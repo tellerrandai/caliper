@@ -2352,12 +2352,12 @@ function To() {
 	})(), ue), z(() => ({
 		e: n().provider,
 		t: n().model || (n().provider === "t3" ? xo("t3")?.id : "") || "",
-		a: s(),
+		a: String(s()),
 		o: "Model, " + d().name + ", " + So(n()),
 		i: d().name + " · " + So(n()),
 		n: d().image,
 		s: !s(),
-		h: s(),
+		h: String(s()),
 		r: p() >= 0 ? "model-row-" + p() : void 0,
 		d: a(),
 		l: Ir()
