@@ -1,3 +1,8 @@
+import codexIcon from "./icons/openai.svg";
+import claudeIcon from "./icons/claude.svg";
+import grokIcon from "./icons/grok.svg";
+import antigravityIcon from "./icons/antigravity.svg";
+import geminiIcon from "./icons/gemini.svg";
 import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { render } from "@solidjs/web";
 
@@ -145,20 +150,6 @@ function mark(path, color = "#efefef") {
   );
 }
 
-const codexIcon = mark("M7 6l-5 6 5 6M17 6l5 6-5 6M14 4l-4 16");
-const claudeIcon = mark(
-  "M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M3.34 17L20.66 7M7 20.66L17 3.34",
-  "#e7855b",
-);
-const grokIcon = mark("M19 11a7.5 7.5 0 1 1-6-6M3 21L21 3M12 12h7");
-const antigravityIcon = mark(
-  "M2 19C7 18 8 4 12 4S17 18 22 19M8 16q4-5 8 0",
-  "#78aaff",
-);
-const geminiIcon = mark(
-  "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z",
-  "#8daaff",
-);
 const composerIcon = mark("M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10");
 const kimiIcon = mark("M5 4v16M19 4L5 15M10 11l9 9");
 const glmIcon = mark("M5 5h14L5 19h14M4 12h16");
