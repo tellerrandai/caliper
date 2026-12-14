@@ -1,5 +1,6 @@
 import codexIcon from "./icons/openai.svg";
 import claudeIcon from "./icons/claude.svg";
+import cursorIcon from "./icons/cursor.svg";
 import grokIcon from "./icons/grok.svg";
 import antigravityIcon from "./icons/antigravity.svg";
 import geminiIcon from "./icons/gemini.svg";
@@ -150,7 +151,6 @@ function mark(path, color = "#efefef") {
   );
 }
 
-const composerIcon = mark("M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10");
 const kimiIcon = mark("M5 4v16M19 4L5 15M10 11l9 9");
 const glmIcon = mark("M5 5h14L5 19h14M4 12h16");
 const deepseekIcon = mark("M3 6q9 0 9 9q0-9 9-9M3 12l9 8 9-8", "#5596ff");
@@ -159,7 +159,7 @@ const metaIcon = mark("M12 12C3-5-3 26 9 16L15 8C27-2 21 29 12 12Z", "#448aff");
 const providers = [
   { id: "codex", name: "Codex", image: codexIcon },
   { id: "claude", name: "Claude", image: claudeIcon },
-  { id: "grok", name: "Grok", image: grokIcon },
+  { id: "grok", name: "Grok Build", image: cursorIcon },
   { id: "antigravity", name: "Antigravity", image: antigravityIcon },
 ];
 const families = {
@@ -167,7 +167,7 @@ const families = {
   claude: claudeIcon,
   gemini: geminiIcon,
   grok: grokIcon,
-  composer: composerIcon,
+  composer: cursorIcon,
   kimi: kimiIcon,
   glm: glmIcon,
   deepseek: deepseekIcon,

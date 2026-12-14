@@ -228,10 +228,23 @@ try {
     "gemini-4-neon-high",
   );
   await models.click();
-  await page.getByRole("button", { name: "Grok", exact: true }).click();
+  const grokBuild = page.getByRole("button", {
+    name: "Grok Build",
+    exact: true,
+  });
+  await grokBuild.click();
+  const providerIcon = await grokBuild.locator("img").getAttribute("src");
+  assert.notEqual(
+    providerIcon,
+    await page
+      .getByRole("option", { name: "Grok Test" })
+      .locator("img")
+      .getAttribute("src"),
+  );
   await page.getByRole("option", { name: "Claude Sonnet 5.5" }).waitFor();
   await page.getByRole("option", { name: "Grok Test" }).click();
   assert.equal(await models.innerText(), "Grok Test");
+  assert.equal(await models.locator("img").getAttribute("src"), providerIcon);
   await page
     .locator(".provider img")
     .evaluateAll((images) =>
