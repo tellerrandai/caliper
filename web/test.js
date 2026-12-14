@@ -1,0 +1,289 @@
+import { chromium } from "playwright";
+import { execFileSync, spawn } from "node:child_process";
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+const root = mkdtempSync(join(tmpdir(), "caliper-"));
+const cwd = join(root, "example");
+mkdirSync(cwd);
+writeFileSync(
+  join(root, "models_cache.json"),
+  JSON.stringify({
+    models: [
+      { slug: "test-codex", visibility: "list" },
+      ...Array.from({ length: 30 }, (_, index) => ({
+        slug: "model-" + index,
+        visibility: "list",
+      })),
+      { slug: "hidden-codex", visibility: "hide" },
+    ],
+  }),
+);
+writeFileSync(
+  join(root, "claude"),
+  `#!/bin/sh
+read -r request
+echo '{"type":"control_response","response":{"request_id":"caliper","response":{"models":[{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.5"},{"value":"claude-fable-5-1","displayName":"Fable 5.1"}]}}}'
+`,
+  { mode: 0o755 },
+);
+writeFileSync(
+  join(root, "agy"),
+  `#!/bin/sh
+test "$1" = models || exit 1
+echo 'Fetching available models...'
+printf 'gemini-4-neon-high\\tGemini 4 Neon (High)\\nclaude-opus-5-5-low\\tClaude Opus 5.5 (Low)\\n'
+`,
+  { mode: 0o755 },
+);
+writeFileSync(join(cwd, "score"), "100\n");
+writeFileSync(
+  join(root, "grok"),
+  `#!/bin/sh
+if [ "$1" = models ]; then echo "  * grok-test (default)"; echo "  - claude-sonnet-5-5"; exit 0; fi
+case "$*" in
+*"--model grok-test"*) ;;
+*) exit 42;;
+esac
+case "$*" in
+*verification.*) echo '{"metric":"cat score","unit":"ms","target":50,"samples":1,"warmups":0}';;
+*orchestrator.*) echo '{"hypothesis":"Simplify the implementation"}';;
+*) echo 40 > score; echo done;;
+esac
+`,
+  { mode: 0o755 },
+);
+for (const args of [
+  ["init", "-q"],
+  ["add", "score"],
+  [
+    "-c",
+    "user.name=test",
+    "-c",
+    "user.email=test@example.com",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-qm",
+    "start",
+  ],
+])
+  execFileSync("git", args, { cwd });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const server = spawn(
+  resolve("../target/release/caliper"),
+  ["web", "--port", "0"],
+  {
+    cwd,
+    env: {
+      ...process.env,
+      CALIPER_HOME: join(root, "home"),
+      CODEX_HOME: root,
+      PATH: root + ":/bin:/usr/bin:/opt/homebrew/bin",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  },
+);
+const page = await browser.newPage();
+page.setDefaultTimeout(6000);
+const errors = [];
+page.on("pageerror", (error) => errors.push(error));
+page.on("console", (message) => console.log(message.text().slice(0, 200)));
+try {
+  const [line] = await once(server.stdout, "data");
+  const url = line.toString().trim().split(/\s+/).at(-1);
+  const endpoint = url + "/api/command";
+  for (const origin of ["https://example.org", "null"]) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json" },
+      body: '["archive"]',
+    });
+    assert.equal(response.status, 403);
+  }
+  await page.goto(url);
+  await page.getByLabel("Objective").fill("Reduce workload");
+  const terrain = page.locator(".terrain");
+  const sample = (seconds) =>
+    terrain.evaluate((svg, time) => {
+      svg.setCurrentTime(time);
+      return svg.querySelector("polyline").animatedPoints.getItem(80).y;
+    }, seconds);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await terrain.locator("animate").first().waitFor({ state: "attached" });
+  assert(Math.abs((await sample(0)) - (await sample(3.5))) > 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await terrain.locator("animate").first().waitFor({ state: "detached" });
+  assert.equal(await sample(0), await sample(3.5));
+  const models = page.locator("#model-trigger");
+  const search = page.getByRole("combobox", { name: "Search models" });
+  const geometry = () =>
+    page.evaluate(() => [
+      window.scrollY,
+      document.documentElement.scrollHeight,
+      document.documentElement.clientWidth,
+      ...Array.from(
+        document.querySelectorAll(".composer,.trigger,.primary"),
+        (element) => element.getBoundingClientRect().toJSON(),
+      ),
+    ]);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [1280, 720],
+    [760, 530],
+    [375, 667],
+    [320, 460],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const trigger = models;
+    await trigger.scrollIntoViewIfNeeded();
+    const before = await geometry();
+    await trigger.click();
+    await search.press("End");
+    const menu = page.getByRole("listbox");
+    await page.waitForFunction(() => {
+      const list = document.querySelector("[role=listbox]:not([hidden])");
+      return (
+        list && list.scrollTop + list.clientHeight >= list.scrollHeight - 6
+      );
+    });
+    const bounds = await page.locator("#model-menu").boundingBox();
+    assert(
+      await menu.evaluate((element) => {
+        const styles = getComputedStyle(element);
+        return (
+          ((styles.scrollbarWidth === "thin" ||
+            (styles.scrollbarWidth === "none" &&
+              getComputedStyle(document.documentElement).scrollbarWidth ===
+                "none")) &&
+            styles.scrollbarColor.endsWith("rgba(0, 0, 0, 0)")) ||
+          (getComputedStyle(element, "::-webkit-scrollbar").width === "6px" &&
+            getComputedStyle(element, "::-webkit-scrollbar-track")
+              .backgroundColor === "rgba(0, 0, 0, 0)")
+        );
+      }),
+    );
+    assert(
+      bounds.y >= 0 &&
+        bounds.y + bounds.height <= height &&
+        bounds.x >= 0 &&
+        bounds.x + bounds.width <= width,
+    );
+    assert.deepEqual(await geometry(), before);
+    await search.press("Escape");
+    assert.deepEqual(await geometry(), before);
+    assert(
+      await models.evaluate((element) => element === document.activeElement),
+    );
+    assert.equal(
+      await models.evaluate(
+        (element) => getComputedStyle(element).outlineStyle,
+      ),
+      "solid",
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await models.click();
+  await search.fill("test-codex");
+  await page.getByRole("option", { name: "Test Codex", exact: true }).click();
+  assert.equal(await models.innerText(), "Test Codex");
+  await models.click();
+  await page.getByRole("button", { name: "Claude", exact: true }).click();
+  await page.getByRole("option", { name: "Claude Fable 5.1" }).waitFor();
+  await search.fill("opus");
+  await search.press("Enter");
+  assert.equal(await models.innerText(), "Claude Opus 5.5");
+  assert.equal(await page.locator("[name=model]").inputValue(), "opus");
+  await models.click();
+  await search.fill("my-custom-id");
+  await search.press("Enter");
+  assert.equal(await page.locator("[name=model]").inputValue(), "my-custom-id");
+  await models.click();
+  await page.getByRole("button", { name: "Antigravity", exact: true }).click();
+  await page.getByRole("option", { name: "Claude Opus 5.5 (Low)" }).waitFor();
+  await page.getByRole("option", { name: "Gemini 4 Neon (High)" }).click();
+  assert.equal(
+    await page.locator("[name=provider]").inputValue(),
+    "antigravity",
+  );
+  assert.equal(
+    await page.locator("[name=model]").inputValue(),
+    "gemini-4-neon-high",
+  );
+  await models.click();
+  await page.getByRole("button", { name: "Grok", exact: true }).click();
+  await page.getByRole("option", { name: "Claude Sonnet 5.5" }).waitFor();
+  await page.getByRole("option", { name: "Grok Test" }).click();
+  assert.equal(await models.innerText(), "Grok Test");
+  await page
+    .locator(".provider img")
+    .evaluateAll((images) =>
+      Promise.all(images.map((image) => image.decode())),
+    );
+  const click = async (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("More iterations");
+  assert.equal(
+    await page.getByLabel("Iterations", { exact: true }).inputValue(),
+    "21",
+  );
+  await click("Fewer iterations");
+  await click("Draft plan");
+  await page
+    .getByRole("dialog")
+    .getByText("cat score", { exact: true })
+    .waitFor();
+  await page.getByText("Full plan").click();
+  assert.match(
+    await page.locator("dialog pre").innerText(),
+    /"experiments": 20/,
+  );
+  await page.getByText("Full plan").click();
+  await click("Approve plan");
+  await click("Start run");
+  await page
+    .getByText("Simplify the implementation", { exact: true })
+    .waitFor();
+  await page.locator(".row").waitFor();
+  assert.equal(await page.locator(".plot circle").count(), 2);
+  assert.equal(await page.locator(".stats strong").first().innerText(), "40");
+  await page.locator(".row").click();
+  await page
+    .getByRole("dialog")
+    .getByText(/Simplify the implementation/)
+    .waitFor();
+  await click("Close");
+  await click("Review changes");
+  await click("Apply changes");
+  await page.getByText("Applied to working tree").waitFor();
+  assert.equal(readFileSync(join(cwd, "score"), "utf8"), "40\n");
+  await click("Close");
+  await click("Journal");
+  await click("Close");
+  await page.setViewportSize({ width: 375, height: 740 });
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Archive");
+  await page.getByLabel("Objective").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Dashboard passed");
+} catch (error) {
+  console.error(errors, await page.locator("body").innerText());
+  throw error;
+} finally {
+  server.kill();
+  await browser.close();
+  rmSync(root, { recursive: true, force: true });
+}

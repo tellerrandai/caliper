@@ -112,6 +112,7 @@ impl Job<'_> {
                 Provider::Codex => ".codex",
                 Provider::Claude => ".claude",
                 Provider::Grok => ".grok",
+                Provider::Antigravity => ".gemini/antigravity-cli",
             };
             let config = home.join(config);
             if config.is_dir() {

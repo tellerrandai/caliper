@@ -4,23 +4,13 @@ version = "1.0.0-alpha.1"
 edition = "2024"
 license = "MIT AND Apache-2.0"
 
-[features]
-visual-tests = ["desktop", "gpui_platform/test-support"]
-default = ["desktop"]
-desktop = ["dep:gpui", "dep:gpui_platform"]
-
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 crossterm = "0.29"
 ctrlc = "3"
-gpui = { version = "=0.3.0", optional = true }
-gpui_platform = { version = "=0.3.0", optional = true, features = [
-  "font-kit",
-  "wayland",
-  "x11",
-  "runtime_shaders",
-] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "process", "time", "io-util"] }
 libc = "0.2"
 ratatui = "0.30"
 serde = { version = "1", features = ["derive"] }

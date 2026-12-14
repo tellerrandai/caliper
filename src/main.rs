@@ -1,12 +1,11 @@
 mod agents;
 mod codex;
-#[cfg(feature = "desktop")]
-mod desktop;
 mod engine;
 mod model;
 mod process;
 mod store;
 mod ui;
+mod web;
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser, Subcommand};
@@ -59,7 +58,11 @@ enum Action {
     Status,
     Stop,
     /// Apply the cumulative verified diff to a clean checkout
-    Apply,
+    Apply {
+        /// Only apply if this is still the best revision
+        #[arg(long)]
+        expected: Option<String>,
+    },
     Diff,
     Journal {
         query: Option<String>,
@@ -82,7 +85,12 @@ enum Action {
     /// Retire the objective, keeping its history
     Archive,
     Tui,
-    Gui,
+    /// Serve the local dashboard for this repository
+    #[command(visible_alias = "gui")]
+    Web {
+        #[arg(long, default_value_t = 4173)]
+        port: u16,
+    },
 }
 #[derive(Subcommand)]
 enum Inspection {
@@ -232,7 +240,7 @@ fn launch(store: &Store, action: &str) -> Result<Value> {
         .stdin(Stdio::null())
         .stdout(log.try_clone()?)
         .stderr(log);
-    // Detached runs must survive terminal and desktop window closure.
+    // Detached runs must survive terminal or dashboard shutdown.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() == -1 {
@@ -257,7 +265,9 @@ fn launch(store: &Store, action: &str) -> Result<Value> {
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    Ok(json!({"worker":child.id(),"log":store.file("worker.log")}))
+    let worker = child.id();
+    std::thread::spawn(move || child.wait());
+    Ok(json!({"worker":worker,"log":store.file("worker.log")}))
 }
 fn dispatch(store: &Store, action: Action) -> Result<Value> {
     match action {
@@ -371,7 +381,11 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             engine::approve(store, &mut run, &plan)?;
         }
         Action::Run { .. } | Action::Resume { .. } => engine::run(store, &mut run, &plan)?,
-        Action::Apply => {
+        Action::Apply { expected } => {
+            ensure!(
+                expected.is_none_or(|revision| revision == run.best),
+                "Best revision changed. Review the diff again."
+            );
             engine::authorized(&run, &plan)?;
             store.apply(&run)?;
             return Ok(json!("Applied to working tree"));
@@ -416,10 +430,7 @@ fn main() -> Result<()> {
         });
         match action {
             Action::Tui => return ui::terminal(store),
-            #[cfg(feature = "desktop")]
-            Action::Gui => return desktop::start(store),
-            #[cfg(not(feature = "desktop"))]
-            Action::Gui => bail!("Rebuild with the desktop feature"),
+            Action::Web { port } => return web::serve(store, port),
             _ => (),
         }
         ctrlc::set_handler(|| INTERRUPTED.store(true, Ordering::Relaxed))?;

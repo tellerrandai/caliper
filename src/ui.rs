@@ -186,7 +186,11 @@ impl Monitor {
             self.output = "Unclosed quote".into();
             return;
         };
-        if args.is_empty() || args.iter().any(|arg| matches!(arg.as_str(), "gui" | "tui")) {
+        if args.is_empty()
+            || args
+                .iter()
+                .any(|arg| matches!(arg.as_str(), "gui" | "web" | "tui"))
+        {
             return;
         }
         self.reviewing = matches!(args[0].as_str(), "plan" | "init" | "revise");

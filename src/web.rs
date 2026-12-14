@@ -1,0 +1,296 @@
+use crate::{Action, Cli, Store, dispatch, ui::Monitor};
+use anyhow::{Context, Result, bail};
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, Request, State},
+    http::{Method, StatusCode, header},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Response},
+    routing::{get, post},
+};
+use clap::Parser;
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
+
+#[derive(Clone)]
+struct Dashboard {
+    store: Store,
+    monitor: Arc<Mutex<Monitor>>,
+}
+
+impl Dashboard {
+    fn snapshot(&self) -> Result<Value> {
+        let mut monitor = self
+            .monitor
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Monitor failed"))?;
+        monitor.refresh();
+        if self.store.file("run.json").exists() && monitor.plan.is_none() {
+            self.store.state()?;
+            self.store.plan()?;
+        }
+        Ok(json!({
+            "project": self.store.root.file_name().unwrap_or_default().to_string_lossy(),
+            "run": monitor.run, "plan": monitor.plan, "records": monitor.records,
+            "action": monitor.action(), "elapsed": monitor.elapsed(), "gain": monitor.gain()
+        }))
+    }
+}
+
+fn command(args: Vec<String>) -> Result<Action> {
+    let cli = Cli::try_parse_from(std::iter::once("caliper".to_owned()).chain(args))?;
+    Ok(match cli.command.context("Missing command")? {
+        Action::Web { .. } | Action::Tui => bail!("Use a terminal for interactive commands"),
+        Action::Approve { digest: None } => bail!("Review the plan first"),
+        Action::Apply { expected: None } => bail!("Review the diff first"),
+        Action::Run { .. } => Action::Run { background: true },
+        Action::Resume { .. } => Action::Resume { background: true },
+        action => action,
+    })
+}
+
+async fn blocking(task: impl FnOnce() -> Result<Value> + Send + 'static) -> Response {
+    match tokio::task::spawn_blocking(task).await {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(error)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": format!("{error:#}")})),
+        )
+            .into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+async fn execute(State(app): State<Dashboard>, Json(args): Json<Vec<String>>) -> Response {
+    blocking(move || {
+        let action = command(args)?;
+        if matches!(action, Action::Diff) {
+            let run = app.store.state()?;
+            let patch = app.store.diff(&run.baseline, &run.best)?;
+            return Ok(json!({"revision":run.best, "patch": String::from_utf8_lossy(&patch)}));
+        }
+        dispatch(&app.store, action)
+    })
+    .await
+}
+
+pub fn serve(store: Store, port: u16) -> Result<()> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()?
+        .block_on(listen(store, port))
+}
+
+async fn listen(store: Store, port: u16) -> Result<()> {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
+        .await
+        .with_context(|| format!("Cannot bind port {port}. Try caliper web --port 0"))?;
+    let address = listener.local_addr()?;
+    let app =
+        Router::new()
+            .route(
+                "/geist.woff2",
+                get(|| async {
+                    (
+                        [(header::CONTENT_TYPE, "font/woff2")],
+                        include_bytes!("../web/dist/geist.woff2").as_slice(),
+                    )
+                }),
+            )
+            .route(
+                "/Geist-LICENSE",
+                get(|| async { include_str!("../web/dist/Geist-LICENSE") }),
+            )
+            .route(
+                "/",
+                get(|| async { Html(include_str!("../web/index.html")) }),
+            )
+            .route(
+                "/app.js",
+                get(|| async {
+                    (
+                        [(header::CONTENT_TYPE, "text/javascript")],
+                        include_str!("../web/dist/app.js"),
+                    )
+                }),
+            )
+            .route(
+                "/style.css",
+                get(|| async {
+                    (
+                        [(header::CONTENT_TYPE, "text/css")],
+                        include_str!("../web/style.css"),
+                    )
+                }),
+            )
+            .route(
+                "/api/state",
+                get(|State(app): State<Dashboard>| async move {
+                    blocking(move || app.snapshot()).await
+                }),
+            )
+            .route(
+                "/api/models/codex",
+                get(|| async { blocking(codex_models).await }),
+            )
+            .route("/api/models/grok", get(grok_models))
+            .route("/api/models/antigravity", get(antigravity_models))
+            .route("/api/models/claude", get(claude_models))
+            .route("/api/command", post(execute))
+            .layer(DefaultBodyLimit::max(64 * 1024))
+            .layer(middleware::from_fn_with_state(
+                [address.to_string(), format!("localhost:{}", address.port())],
+                local_only,
+            ))
+            .with_state(Dashboard {
+                monitor: Arc::new(Mutex::new(Monitor::new(store.clone()))),
+                store,
+            });
+    println!("Caliper  http://{address}");
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+
+async fn local_only(State(hosts): State<[String; 2]>, request: Request, next: Next) -> Response {
+    let headers = request.headers();
+    let host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    let same_origin = match headers.get(header::ORIGIN) {
+        Some(origin) => *origin == format!("http://{host}"),
+        None => request.method() != Method::POST,
+    };
+    if !same_origin || !hosts.iter().any(|name| name == host) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+            .parse()
+            .unwrap(),
+    );
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, "nosniff".parse().unwrap());
+    response
+}
+
+fn codex_models() -> Result<Value> {
+    let home = std::env::var_os("CODEX_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::home_dir().map(|home| home.join(".codex")))
+        .context("No Codex home")?;
+    let cache: Value = serde_json::from_slice(&std::fs::read(home.join("models_cache.json"))?)?;
+    Ok(json!(
+        cache["models"]
+            .as_array()
+            .context("No cached models")?
+            .iter()
+            .filter(|model| model["visibility"] == "list")
+            .filter_map(|model| model["slug"].as_str())
+            .collect::<Vec<_>>()
+    ))
+}
+
+async fn model_list(program: &str) -> String {
+    let mut command = tokio::process::Command::new(program);
+    command.arg("models").kill_on_drop(true);
+    match tokio::time::timeout(std::time::Duration::from_secs(12), command.output()).await {
+        Ok(Ok(output)) if output.status.success() => {
+            String::from_utf8_lossy(&output.stdout).into_owned()
+        }
+        _ => String::new(),
+    }
+}
+
+async fn antigravity_models() -> Json<Vec<Value>> {
+    Json(
+        model_list("agy")
+            .await
+            .lines()
+            .filter_map(|line| {
+                let (id, name) = line.trim().split_once('\t')?;
+                let name = name.trim();
+                (!id.is_empty() && !id.contains(char::is_whitespace) && !name.is_empty())
+                    .then(|| json!({"id":id,"name":name}))
+            })
+            .collect(),
+    )
+}
+
+async fn grok_models() -> Json<Vec<String>> {
+    Json(
+        model_list("grok")
+            .await
+            .lines()
+            .filter_map(|line| line.trim_start().strip_prefix(['-', '*']))
+            .filter_map(|line| line.split_whitespace().next())
+            .filter(|id| *id != "default")
+            .map(String::from)
+            .collect(),
+    )
+}
+
+async fn claude_models() -> Json<Value> {
+    use std::process::Stdio;
+    use tokio::io::AsyncWriteExt;
+    let discover = async {
+        let directory = tempfile::tempdir()?;
+        let mut child = tokio::process::Command::new("claude")
+            .current_dir(directory.path())
+            .args([
+                "-p",
+                "--input-format",
+                "stream-json",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                "--no-session-persistence",
+                "--strict-mcp-config",
+                "--tools",
+                "",
+            ])
+            .kill_on_drop(true)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let request = json!({"type":"control_request","request_id":"caliper","request":{"subtype":"initialize"}});
+        child
+            .stdin
+            .take()
+            .context("No Claude input")?
+            .write_all(format!("{request}\n").as_bytes())
+            .await?;
+        let output = child.wait_with_output().await?;
+        let mut models = Vec::new();
+        for line in output.stdout.split(|byte| *byte == b'\n') {
+            let Ok(event) = serde_json::from_slice::<Value>(line) else {
+                continue;
+            };
+            let response = &event["response"];
+            if response["request_id"] != "caliper" {
+                continue;
+            }
+            if let Some(entries) = response["response"]["models"].as_array() {
+                for entry in entries {
+                    if let (Some(id), Some(name)) =
+                        (entry["value"].as_str(), entry["displayName"].as_str())
+                        && id != "default"
+                        && !id.is_empty()
+                    {
+                        models.push(json!({"id":id,"name":name}));
+                    }
+                }
+            }
+        }
+        Ok::<_, anyhow::Error>(json!(models))
+    };
+    match tokio::time::timeout(std::time::Duration::from_secs(12), discover).await {
+        Ok(Ok(models)) => Json(models),
+        _ => Json(json!([])),
+    }
+}

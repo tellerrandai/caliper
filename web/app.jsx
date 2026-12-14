@@ -1,0 +1,1051 @@
+import antigravityIcon from "@lobehub/icons-static-svg/icons/antigravity-color.svg";
+import metaIcon from "@lobehub/icons-static-svg/icons/meta-color.svg";
+import deepseekIcon from "@lobehub/icons-static-svg/icons/deepseek-color.svg";
+import glmIcon from "@lobehub/icons-static-svg/icons/zai.svg";
+import kimiIcon from "@lobehub/icons-static-svg/icons/kimi.svg";
+import composerIcon from "@lobehub/icons-static-svg/icons/cursor.svg";
+import geminiIcon from "@lobehub/icons-static-svg/icons/gemini-color.svg";
+import grokIcon from "@lobehub/icons-static-svg/icons/grok.svg";
+import codexIcon from "@lobehub/icons-static-svg/icons/openai.svg";
+import claudeIcon from "@lobehub/icons-static-svg/icons/claude-color.svg";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
+import { render } from "@solidjs/web";
+
+const labels = {
+  run: "Start run",
+  stop: "Stop",
+  resume: "Resume",
+  diff: "Review changes",
+  plan: "Review plan",
+};
+const format = (value) =>
+  value == null
+    ? "—"
+    : value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+const [snapshot, setSnapshot] = createSignal();
+const [busy, setBusy] = createSignal("");
+const [failure, setFailure] = createSignal("");
+const [offline, setOffline] = createSignal("");
+const [panel, setPanel] = createSignal();
+const run = () => snapshot().run;
+const plan = () => snapshot().plan;
+const records = createMemo(() => snapshot()?.records.toReversed() ?? []);
+async function request(args) {
+  const response = await fetch(
+    args ? "/api/command" : "/api/state",
+    args
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(args),
+        }
+      : {},
+  );
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || response.statusText);
+  return result;
+}
+async function refresh() {
+  try {
+    const result = await request();
+    setSnapshot(result);
+    const provider = result.plan?.agents.experiment.provider;
+    if (["claude", "antigravity"].includes(provider) && !catalog()[provider])
+      loadModels({ id: provider });
+    setOffline("");
+  } catch (error) {
+    setOffline("Dashboard disconnected · " + error.message);
+  }
+}
+async function execute(title, ...args) {
+  setBusy(title);
+  setFailure("");
+  try {
+    const result = await request(args);
+    const [action] = args;
+    if (["plan", "init", "revise"].includes(action)) {
+      setPanel({
+        title: "Evaluation plan",
+        plan: result.plan,
+        digest: result.digest,
+      });
+    } else if (
+      ["run", "resume", "stop", "archive", "approve"].includes(action)
+    ) {
+      setPanel();
+    } else {
+      setPanel({
+        title,
+        text:
+          action === "diff"
+            ? result.patch || "No changes"
+            : typeof result === "string"
+              ? result || "No changes"
+              : JSON.stringify(result, null, 2),
+        apply: action === "diff" && result.patch && result.revision,
+      });
+    }
+  } catch (error) {
+    setFailure(error.message);
+  } finally {
+    await refresh();
+    setBusy("");
+  }
+}
+const paths = {
+  search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6",
+  folder:
+    "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  check: "m5 12 4 4 10-10",
+  down: "m6 9 6 6 6-6",
+  forward: "M4 12h16m-7-7 7 7-7 7",
+  tune: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  minus: "M5 12h14",
+  plus: "M5 12h14M12 5v14",
+};
+function Icon(props) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[props.name]} />
+    </svg>
+  );
+}
+
+const providers = [
+  { id: "codex", name: "Codex", image: codexIcon },
+  { id: "claude", name: "Claude", image: claudeIcon },
+  { id: "grok", name: "Grok", image: grokIcon },
+  { id: "antigravity", name: "Antigravity", image: antigravityIcon },
+];
+const families = {
+  gpt: codexIcon,
+  claude: claudeIcon,
+  gemini: geminiIcon,
+  grok: grokIcon,
+  composer: composerIcon,
+  kimi: kimiIcon,
+  glm: glmIcon,
+  deepseek: deepseekIcon,
+  muse: metaIcon,
+};
+const [catalog, setCatalog] = createSignal({});
+const loading = new Set();
+function displayName(id, name) {
+  if (!id) return "Default model";
+  if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
+  if (/^(opus|sonnet|haiku|fable)$/.test(id))
+    return "Claude " + id.charAt(0).toUpperCase() + id.slice(1);
+  return id
+    .replace(/-\d{8}$/, "")
+    .replace(/^(claude-[a-z]+-\d+)-(\d+)/i, "$1.$2")
+    .replace(/^glm-(\d+)p(\d+)/, "glm-$1.$2")
+    .replace(/^deepseek-v(\d)(\d)/, "deepseek-V$1.$2")
+    .replace(/[-_]+/g, " ")
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    .replace(/^Gpt /, "GPT-")
+    .replace(/^Glm /, "GLM-")
+    .replace(/^Deepseek /, "DeepSeek ");
+}
+function modelLabel(agent) {
+  return displayName(
+    agent.model,
+    catalog()[agent.provider]?.find((entry) => entry.id === agent.model)?.name,
+  );
+}
+async function loadModels(provider) {
+  const id = provider.id;
+  if (catalog()[id]?.length || loading.has(id)) return;
+  loading.add(id);
+  try {
+    const response = await fetch("/api/models/" + id);
+    const entries = response.ok ? await response.json() : [];
+    setCatalog((previous) => ({
+      ...previous,
+      [id]: entries.map((entry) =>
+        typeof entry === "string" ? { id: entry } : entry,
+      ),
+    }));
+  } catch {
+    setCatalog((previous) => ({ ...previous, [id]: [] }));
+  } finally {
+    loading.delete(id);
+  }
+}
+const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+function AgentSettings() {
+  const [choice, choose] = createSignal({ provider: "codex", model: "" });
+  const [scope, setScope] = createSignal("codex");
+  const [query, setQuery] = createSignal("");
+  const [open, setOpen] = createSignal(false);
+  const [cursor, setCursor] = createSignal(0);
+  const source = () =>
+    providers.find((provider) => provider.id === choice().provider);
+  const options = createMemo(() => {
+    const term = normalize(query());
+    const entries = providers
+      .filter((provider) => provider.id === scope())
+      .flatMap((provider) => {
+        const models = catalog()[provider.id] ?? [];
+        const rows = [{ id: "" }, ...models].map(({ id, name }) => ({
+          id,
+          name: displayName(id, name),
+          image: families[id.split("-").at(0)] ?? provider.image,
+        }));
+        return rows.filter(
+          (row) =>
+            normalize(row.name).includes(term) ||
+            normalize(row.id).includes(term),
+        );
+      });
+    const custom = query().trim();
+    if (
+      custom &&
+      /^[\w][\w.:/@+\[\]-]*$/.test(custom) &&
+      !entries.some(
+        (entry) => entry.id === custom || normalize(entry.name) === term,
+      )
+    )
+      entries.push({
+        id: custom,
+        name: "Use “" + custom + "”",
+        image: providers.find((provider) => provider.id === scope()).image,
+      });
+    return entries;
+  });
+  const current = () => Math.min(cursor(), options().length - 1);
+  const trigger = () => document.getElementById("model-trigger");
+  const menu = () => document.getElementById("model-menu");
+  const search = () => document.getElementById("model-search");
+  const positionMenu = () => {
+    const panel = menu();
+    if (!panel || panel.hidden) return;
+    const bounds = trigger().getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom =
+      top + (viewport?.height ?? document.documentElement.clientHeight);
+    const above = bounds.top - top - 18;
+    const below = bottom - bounds.bottom - 18;
+    const upwards = above > below && below < 340;
+    panel.style.left =
+      Math.max(
+        10,
+        Math.min(
+          bounds.left,
+          document.documentElement.clientWidth - panel.offsetWidth - 10,
+        ),
+      ) + "px";
+    panel.style.top = (upwards ? bounds.top - 7 : bounds.bottom + 7) + "px";
+    panel.style.transform = upwards ? "translateY(-100%)" : "none";
+    panel.style.height =
+      Math.max(0, Math.min(340, upwards ? above : below)) + "px";
+  };
+  const close = (restore) => {
+    setOpen(false);
+    if (restore) trigger().focus({ preventScroll: true });
+  };
+  const reveal = () => {
+    const item = document.getElementById("model-row-" + current());
+    if (!item) return;
+    const list = item.parentElement;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (
+      item.offsetTop + item.offsetHeight >
+      list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+  };
+  const browse = (provider) => {
+    setScope(provider.id);
+    setQuery("");
+    setCursor(0);
+    loadModels(provider);
+    onSettled(() => {
+      positionMenu();
+      search().focus({ preventScroll: true });
+      document.getElementById("model-list").scrollTop = 0;
+      if (provider.id === choice().provider) {
+        setCursor(
+          Math.max(
+            0,
+            options().findIndex((entry) => entry.id === choice().model),
+          ),
+        );
+        onSettled(reveal);
+      }
+    });
+  };
+  const submit = (entry) => {
+    choose({ provider: scope(), model: entry.id });
+    close(true);
+  };
+  const navigate = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!event.isComposing && options().at(current()))
+        submit(options().at(current()));
+      return;
+    }
+    const last = options().length - 1;
+    const next = {
+      ArrowDown: current() === last ? 0 : current() + 1,
+      ArrowUp: current() <= 0 ? last : current() - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (
+      next == null ||
+      last < 0 ||
+      (query() && ["Home", "End"].includes(event.key))
+    )
+      return;
+    event.preventDefault();
+    setCursor(next);
+    onSettled(reveal);
+  };
+  onSettled(() => {
+    loadModels(source());
+    const events = new AbortController();
+    for (const target of [window, window.visualViewport])
+      for (const type of ["scroll", "resize"])
+        target?.addEventListener(type, positionMenu, {
+          passive: true,
+          signal: events.signal,
+        });
+    for (const type of ["pointerdown", "focusin"])
+      document.addEventListener(
+        type,
+        (event) => {
+          if (
+            open() &&
+            !menu().contains(event.target) &&
+            !trigger().contains(event.target)
+          )
+            close(false);
+        },
+        { signal: events.signal },
+      );
+    return () => events.abort();
+  });
+  return (
+    <div class="provider">
+      <input type="hidden" name="provider" value={choice().provider} />
+      <input type="hidden" name="model" value={choice().model} />
+      <button
+        id="model-trigger"
+        type="button"
+        class="trigger"
+        aria-haspopup="dialog"
+        aria-controls="model-menu"
+        aria-expanded={open()}
+        aria-label={"Model, " + source().name + ", " + modelLabel(choice())}
+        title={source().name + " · " + modelLabel(choice())}
+        onClick={() => {
+          if (open()) {
+            close(true);
+            return;
+          }
+          setOpen(true);
+          browse(source());
+        }}
+      >
+        <img
+          class={
+            [codexIcon, grokIcon, composerIcon, kimiIcon, glmIcon].includes(
+              source().image,
+            )
+              ? "mono"
+              : ""
+          }
+          src={source().image}
+          alt=""
+          width="17"
+          height="17"
+        />
+        <span>
+          {choice().model ? modelLabel(choice()) : source().name + " default"}
+        </span>
+        <Icon name="down" />
+      </button>
+      <div
+        id="model-menu"
+        role="dialog"
+        aria-label="Select model"
+        hidden={!open()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") close(true);
+        }}
+      >
+        <div class="sources" role="group" aria-label="Providers">
+          <For each={providers}>
+            {(provider) => (
+              <button
+                type="button"
+                title={provider.name}
+                aria-label={provider.name}
+                aria-pressed={scope() === provider.id}
+                onClick={() => browse(provider)}
+              >
+                <img
+                  class={
+                    [
+                      codexIcon,
+                      grokIcon,
+                      composerIcon,
+                      kimiIcon,
+                      glmIcon,
+                    ].includes(provider.image)
+                      ? "mono"
+                      : ""
+                  }
+                  src={provider.image}
+                  width="21"
+                  height="21"
+                  alt=""
+                />
+              </button>
+            )}
+          </For>
+        </div>
+        <div class="model-content">
+          <div class="search">
+            <Icon name="search" />
+            <input
+              id="model-search"
+              role="combobox"
+              aria-label="Search models"
+              placeholder="Search models…"
+              autocomplete="off"
+              spellcheck={false}
+              aria-controls="model-list"
+              aria-expanded={open()}
+              aria-activedescendant={
+                current() >= 0 ? "model-row-" + current() : undefined
+              }
+              value={query()}
+              onInput={(event) => {
+                setQuery(event.currentTarget.value);
+                setCursor(0);
+                document.getElementById("model-list").scrollTop = 0;
+              }}
+              onKeyDown={navigate}
+            />
+          </div>
+          <ul role="listbox" id="model-list" aria-label="Models">
+            <For each={options()}>
+              {(entry, index) => (
+                <li
+                  id={"model-row-" + index()}
+                  role="option"
+                  aria-selected={
+                    choice().provider === scope() && entry.id === choice().model
+                  }
+                  class={current() === index() ? "active" : ""}
+                  title={entry.id || entry.name}
+                  onMouseMove={() => setCursor(index())}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => submit(entry)}
+                >
+                  <img
+                    class={
+                      [
+                        codexIcon,
+                        grokIcon,
+                        composerIcon,
+                        kimiIcon,
+                        glmIcon,
+                      ].includes(entry.image)
+                        ? "mono"
+                        : ""
+                    }
+                    src={entry.image}
+                    width="17"
+                    height="17"
+                    alt=""
+                  />
+                  <span>{entry.name}</span>
+                  <Show
+                    when={
+                      choice().provider === scope() &&
+                      entry.id === choice().model
+                    }
+                  >
+                    <Icon name="check" />
+                  </Show>
+                </li>
+              )}
+            </For>
+            <Show
+              when={
+                !catalog()[scope()] ||
+                !catalog()[scope()].length ||
+                !options().length
+              }
+            >
+              <li class="hint">
+                {!catalog()[scope()]
+                  ? "Loading models…"
+                  : !catalog()[scope()].length
+                    ? "No catalog available. Enter a model ID above."
+                    : "No matching models"}
+              </li>
+            </Show>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ridge(depth, phase) {
+  const crest = (position, center, width) =>
+    Math.exp(-(((position - center) / width) ** 2));
+  const wave = phase - depth * 3.2;
+  const drift = phase == null ? 0 : Math.sin(wave);
+  const lift = phase == null ? 0 : Math.cos(wave);
+  return Array.from({ length: 151 }, (_, step) => {
+    const x = step * 4;
+    const height =
+      (29 + 8 * drift) * crest(x, 149 + depth * 115 + 13 * lift, 54) +
+      (82 + 7 * lift) *
+        crest(x, 325 - depth * 92 + 23 * drift, 62 + depth * 8) +
+      (35 - 9 * drift) * crest(x, 437 - depth * 48 - 15 * lift, 50);
+    return x + "," + (95 + depth * 18 - (1 - depth ** 1.5) * height).toFixed(2);
+  }).join(" ");
+}
+function Terrain() {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const [animated, setAnimated] = createSignal(!motion.matches);
+  onSettled(() => {
+    const update = () => setAnimated(!motion.matches);
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  });
+  const lines = Array.from({ length: 28 }, (_, index) => index / 27);
+  return (
+    <svg class="terrain" aria-hidden="true" viewBox="0 0 600 120">
+      <defs>
+        <linearGradient id="silver">
+          <stop stop-color="#777" stop-opacity="0" />
+          <stop offset=".24" stop-color="#666" />
+          <stop offset=".53" stop-color="#dedede" />
+          <stop offset=".76" stop-color="#777" />
+          <stop offset="1" stop-color="#888" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <For each={lines}>
+        {(depth, index) => (
+          <polyline
+            points={ridge(depth)}
+            fill="none"
+            stroke="url(#silver)"
+            stroke-width=".85"
+            opacity={0.88 - index() * 0.028}
+          >
+            <Show when={animated() && depth < 1}>
+              <animate
+                attributeName="points"
+                dur="14s"
+                repeatCount="indefinite"
+                values={Array.from({ length: 25 }, (_, frame) =>
+                  ridge(depth, (frame * Math.PI) / 12),
+                ).join(";")}
+              />
+            </Show>
+          </polyline>
+        )}
+      </For>
+    </svg>
+  );
+}
+
+function Setup() {
+  const [limit, setLimit] = createSignal("20");
+  const step = (amount) =>
+    setLimit((value) => String(Math.max(1, Number(value) + amount)));
+  return (
+    <form
+      class="setup"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const options = [
+          "--provider",
+          form.get("provider"),
+          "--experiments",
+          form.get("experiments"),
+        ];
+        const model = form.get("model").trim();
+        if (model) options.push("--model", model);
+        execute(
+          "Drafting plan",
+          "init",
+          ...options,
+          "--",
+          form.get("objective"),
+        );
+      }}
+    >
+      <Terrain />
+      <h1>What should we optimize?</h1>
+      <div class="composer">
+        <textarea
+          name="objective"
+          aria-label="Objective"
+          required
+          rows="3"
+          placeholder="Describe what you want to improve…"
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.isComposing &&
+              !busy()
+            ) {
+              event.preventDefault();
+              event.currentTarget.form.requestSubmit();
+            }
+          }}
+        />
+        <div class="tools">
+          <AgentSettings />
+          <div class="limit">
+            <button
+              type="button"
+              aria-label="Fewer iterations"
+              disabled={Number(limit()) <= 1}
+              onClick={() => step(-1)}
+            >
+              <Icon name="minus" />
+            </button>
+            <label>
+              <input
+                aria-label="Iterations"
+                name="experiments"
+                type="number"
+                min="1"
+                value={limit()}
+                onInput={(event) => setLimit(event.currentTarget.value)}
+                required
+              />
+              <span>{limit() === "1" ? "Iteration" : "Iterations"}</span>
+            </label>
+            <button
+              type="button"
+              aria-label="More iterations"
+              onClick={() => step(1)}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
+          <button
+            class="primary"
+            title="Draft plan (Cmd or Ctrl + Enter)"
+            disabled={!!busy()}
+          >
+            {busy() || "Draft plan"}
+            <Icon name="forward" />
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+function Chart() {
+  const points = createMemo(() => {
+    const values = [
+      run().initial?.mean,
+      ...snapshot().records.map((record) => record.reading?.mean),
+    ];
+    const valid = values.filter(Number.isFinite);
+    const low = Math.min(...valid),
+      high = Math.max(...valid);
+    return values.flatMap((value, index) =>
+      value == null
+        ? []
+        : [
+            {
+              index,
+              value,
+              x: 10 + (index * 880) / Math.max(1, values.length - 1),
+              y: high === low ? 88 : 154 - (132 * (value - low)) / (high - low),
+            },
+          ],
+    );
+  });
+  return (
+    <div class="plot">
+      <Show when={points().length} fallback={<span>Waiting for baseline</span>}>
+        <svg
+          viewBox="0 0 900 176"
+          role="img"
+          aria-label="Measured score by iteration"
+        >
+          <path
+            d="M10 22H890 M10 88H890 M10 154H890"
+            stroke="currentColor"
+            stroke-dasharray="3 5"
+          />
+          <polyline
+            points={points()
+              .map((point) => point.x + "," + point.y)
+              .join(" ")}
+            fill="none"
+            stroke="var(--trace)"
+            stroke-width="2.5"
+          />
+          <For each={points()}>
+            {(point) => (
+              <circle cx={point.x} cy={point.y} r="4" fill="var(--trace)">
+                <title>
+                  {point.index ? "#" + point.index : "Baseline"} ·{" "}
+                  {format(point.value)}
+                </title>
+              </circle>
+            )}
+          </For>
+        </svg>
+      </Show>
+    </div>
+  );
+}
+function Overview() {
+  const action = () => snapshot().action;
+  return (
+    <>
+      <section class="heading">
+        <div>
+          <small>
+            {plan().agents.experiment.model &&
+              modelLabel(plan().agents.experiment) + " · "}
+            {run().status || "Draft"} {run().phase && " · " + run().phase}
+          </small>
+          <h1>{plan().objective}</h1>
+        </div>
+        <button
+          class="primary"
+          disabled={!!busy()}
+          onClick={() => execute(labels[action()], action())}
+        >
+          {busy() || labels[action()]}
+        </button>
+      </section>
+      <Show when={run().message}>
+        <p>{run().message}</p>
+      </Show>
+      <section class="card">
+        <div class="stats">
+          <div>
+            <small>Best · {plan().method.unit}</small>
+            <strong>{format(run().score?.mean)}</strong>
+          </div>
+          <div>
+            <small>Baseline</small>
+            <strong>{format(run().initial?.mean)}</strong>
+          </div>
+          <div>
+            <small>Gain</small>
+            <strong>{snapshot().gain}</strong>
+          </div>
+          <div>
+            <small>Elapsed</small>
+            <strong>{snapshot().elapsed}</strong>
+          </div>
+        </div>
+        <Chart />
+        <footer>
+          <span>
+            {plan().method.direction} · {plan().method.unit}
+          </span>
+          <span>
+            {plan().method.target != null &&
+              "Target " + format(plan().method.target)}
+          </span>
+        </footer>
+      </section>
+      <nav>
+        <For each={["Plan", "Journal", "Scratchpad", "Diff"]}>
+          {(name) => (
+            <button
+              disabled={!!busy()}
+              onClick={() => execute(name, name.toLowerCase())}
+            >
+              {name}
+            </button>
+          )}
+        </For>
+        <button
+          disabled={!!busy() || run().status === "running"}
+          onClick={() => {
+            if (confirm("Archive this objective and keep its history?"))
+              execute("Archive", "archive");
+          }}
+        >
+          Archive
+        </button>
+      </nav>
+      <h2>
+        Iterations{" "}
+        <span>
+          {run().count} / {plan().budget.experiments}
+        </span>
+      </h2>
+      <Show when={run().pending}>
+        <p>{run().pending.idea.hypothesis}</p>
+      </Show>
+      <For
+        each={records()}
+        keyed={(record) => record.id}
+        fallback={<p>No completed iterations yet.</p>}
+      >
+        {(record) => (
+          <button
+            class="row"
+            disabled={!!busy()}
+            onClick={() =>
+              execute(
+                "Iteration " + record().id,
+                "experiment",
+                "show",
+                String(record().id),
+              )
+            }
+          >
+            <span>#{record().id}</span>
+            <b>{record().hypothesis}</b>
+            <span class={record().outcome}>{record().outcome}</span>
+            <em>{format(record().reading?.mean)}</em>
+          </button>
+        )}
+      </For>
+    </>
+  );
+}
+const countLabel = (count, unit) =>
+  format(count) + " " + unit + (count === 1 ? "" : "s");
+function Review(props) {
+  const method = () => props.plan.method;
+  return (
+    <section class="review">
+      <h3>{props.plan.objective}</h3>
+      <dl>
+        <dt>Model</dt>
+        <dd>
+          {
+            providers.find(
+              (provider) =>
+                provider.id === props.plan.agents.experiment.provider,
+            )?.name
+          }{" "}
+          · {modelLabel(props.plan.agents.experiment)}
+        </dd>
+        <dt>Goal</dt>
+        <dd>
+          {method().direction === "maximize" ? "Maximize" : "Minimize"}{" "}
+          {method().unit}
+          {method().target != null
+            ? " · target " + format(method().target)
+            : ""}
+        </dd>
+        <dt>Budget</dt>
+        <dd>
+          {countLabel(props.plan.budget.experiments, "iteration")} ·{" "}
+          {countLabel(props.plan.budget.seconds, "second")}
+        </dd>
+        <dt>Sampling</dt>
+        <dd>
+          {countLabel(method().samples, "sample")} ·{" "}
+          {countLabel(method().warmups, "warmup")}
+        </dd>
+        <Show when={method().setup}>
+          <dt>Setup</dt>
+          <dd>
+            <code>{method().setup}</code>
+          </dd>
+        </Show>
+        <dt>Metric</dt>
+        <dd>
+          <code>{method().metric}</code>
+        </dd>
+        <dt>Checks</dt>
+        <dd>
+          <For each={method().checks} fallback="None">
+            {(value) => <code>{value}</code>}
+          </For>
+        </dd>
+        <dt>Protected</dt>
+        <dd>
+          <For each={method().protect} fallback="None">
+            {(value) => <code>{value}</code>}
+          </For>
+        </dd>
+      </dl>
+      <Show when={method().rationale && method().rationale !== "User supplied"}>
+        <p>{method().rationale}</p>
+      </Show>
+      <details>
+        <summary>
+          Full plan
+          <Icon name="down" />
+        </summary>
+        <pre>{JSON.stringify(props.plan, null, 2)}</pre>
+      </details>
+    </section>
+  );
+}
+function Inspector() {
+  return (
+    <dialog
+      aria-label={panel()?.title}
+      ref={(element) => {
+        onSettled(() => element.showModal());
+      }}
+      onCancel={() => setPanel()}
+    >
+      <header>
+        <h2>{panel()?.title}</h2>
+        <button
+          onClick={() => {
+            setPanel();
+            setFailure("");
+          }}
+        >
+          Close
+        </button>
+      </header>
+      <Show when={panel()?.plan} fallback={<pre>{panel()?.text}</pre>}>
+        {(review) => <Review plan={review()} />}
+      </Show>
+      <Show when={failure()}>
+        <p role="alert">{failure()}</p>
+      </Show>
+      <footer>
+        <Show when={panel()?.digest && panel()?.digest !== run().approved}>
+          <button
+            onClick={() => {
+              const reason = prompt("What should the verifier change?");
+              if (reason) execute("Revising", "revise", reason);
+            }}
+            disabled={!!busy()}
+          >
+            Revise
+          </button>
+          <button
+            class="primary"
+            disabled={!!busy()}
+            onClick={() => execute("Approve", "approve", panel().digest)}
+          >
+            {busy() || "Approve plan"}
+          </button>
+        </Show>
+        <Show when={panel()?.apply}>
+          <button
+            class="primary"
+            disabled={!!busy()}
+            onClick={() =>
+              execute("Apply", "apply", "--expected", panel().apply)
+            }
+          >
+            Apply changes
+          </button>
+        </Show>
+      </footer>
+    </dialog>
+  );
+}
+const navigationKeys = new Set([
+  "Tab",
+  "ArrowDown",
+  "ArrowUp",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "Escape",
+]);
+function App() {
+  onSettled(() => {
+    const inputEvents = new AbortController();
+    const options = { capture: true, signal: inputEvents.signal };
+    const root = document.documentElement;
+    document.addEventListener(
+      "pointerdown",
+      () => root.classList.add("pointer-focus"),
+      options,
+    );
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          navigationKeys.has(event.key) ||
+          event.target.matches('[role="combobox"]')
+        )
+          root.classList.remove("pointer-focus");
+      },
+      options,
+    );
+    refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden && !busy()) refresh();
+    }, 2000);
+    return () => {
+      clearInterval(timer);
+      inputEvents.abort();
+      root.classList.remove("pointer-focus");
+    };
+  });
+  return (
+    <>
+      <header class="mast">
+        <b>
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M22 2H10a10 10 0 0 0 0 20h12l-4-4h-8a6 6 0 0 1 0-12h8zM9 9h2v6H9zm4 0h2v4h-2zm4 0h2v6h-2z" />
+          </svg>
+          Caliper
+        </b>
+        <div class="context">
+          <Icon name="folder" />
+          <span>{snapshot()?.project}</span>
+          <div class={offline() ? "connection offline" : "connection"}>
+            {offline() ? "Offline" : snapshot() ? "Local" : "Connecting"}
+          </div>
+        </div>
+      </header>
+      <Show when={offline() || failure()}>
+        <p role="alert">{offline() || failure()}</p>
+      </Show>
+      <Show when={snapshot()} fallback={<p>Connecting…</p>}>
+        <Show when={plan()} fallback={<Setup />}>
+          <Overview />
+        </Show>
+        <Show when={panel()}>
+          <Inspector />
+        </Show>
+      </Show>
+    </>
+  );
+}
+render(App, document.querySelector("main"));

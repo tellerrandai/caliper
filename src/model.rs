@@ -11,6 +11,9 @@ pub enum Provider {
     #[serde(alias = "cursor")]
     #[value(alias = "cursor")]
     Grok,
+    #[serde(alias = "agy")]
+    #[value(alias = "agy")]
+    Antigravity,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

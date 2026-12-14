@@ -51,6 +51,10 @@ impl Job<'_> {
                 "claude",
                 vec!["--no-session-persistence", "--output-format", "json"],
             ),
+            Provider::Antigravity => (
+                "agy",
+                vec!["--output-format", "json", "--disable-slash-commands"],
+            ),
             Provider::Grok => ("grok", vec!["--output-format", "json", "--no-subagents"]),
         };
         let mut options = args.drain(..).map(String::from).collect::<Vec<_>>();
@@ -108,7 +112,7 @@ impl Job<'_> {
             "Choose one new hypothesis."
         };
         let response=self.ask("orchestrator",&self.plan.agents.orchestrator,format!(
-            "{action} Read the journal and scratchpad. Never repeat an experiment. Current state {context}. Notes: {}. Return ONLY JSON shaped like {}. Supply a short distinct hypothesis, rationale, expected outcome and updated scratchpad (preserve user instructions, consolidate findings, rejected approaches and strategy). Set continue_candidate only to pursue the unpromoted candidate, with nonempty abandon_if and additional_experiments within the available limit. Otherwise start from best. If blocked, explain in blocked. If exhausted, set stop true.",scratch.chars().take(12000).collect::<String>(),serde_json::to_string(&Idea::default())?),false)?;
+            "{action} Plan only. Inspect files read-only. Leave implementation, temporary prototypes, tests and measurements to the experiment agent. Read the journal and scratchpad. Never repeat an experiment. Current state {context}. Notes: {}. Return ONLY JSON shaped like {}. Supply a short distinct hypothesis, rationale, expected outcome and updated scratchpad (preserve user instructions, consolidate findings, rejected approaches and strategy). Set continue_candidate only to pursue the unpromoted candidate, with nonempty abandon_if and additional_experiments within the available limit. Otherwise start from best. If blocked, explain in blocked. If exhausted, set stop true.",scratch.chars().take(12000).collect::<String>(),serde_json::to_string(&Idea::default())?),false)?;
         let idea: Idea = object(&response)?;
         if !idea.scratchpad.trim().is_empty() {
             save(&self.store.file("scratchpad.md"), &idea.scratchpad)?;

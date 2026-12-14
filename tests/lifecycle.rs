@@ -428,3 +428,33 @@ fn cost_ceiling_blocks_further_calls() {
     assert_eq!(run["count"], 0);
     assert_eq!(f.run(&["benchmark"])["mean"], 100.);
 }
+
+#[test]
+fn antigravity_uses_selected_model_for_all_roles() {
+    let f = Fixture::new();
+    f.provider("agy",r#"case "$*" in
+*"--output-format json"*"--model gemini-4-neon-high -p "*) ;;
+*) exit 42;;
+esac
+case "$*" in
+*verification.*) echo '{"result":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}';;
+*orchestrator.*) echo '{"result":"{\"hypothesis\":\"Simplify\"}"}';;
+*) echo 85 > score; echo '{"result":"Simplified"}';;
+esac"#);
+    let plan = f.run(&[
+        "init",
+        "Faster",
+        "--provider",
+        "agy",
+        "--model",
+        "gemini-4-neon-high",
+    ]);
+    assert_eq!(
+        plan["plan"]["agents"]["experiment"]["provider"],
+        "antigravity"
+    );
+    f.run(&["approve"]);
+    let run = f.run(&["run"]);
+    assert_eq!(run["status"], "success");
+    assert_eq!(run["score"]["mean"], 85.);
+}
