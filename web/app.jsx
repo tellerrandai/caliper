@@ -251,43 +251,214 @@ const sections = [
   ["Providers", "plug"],
   ["Appearance", "monitor"],
 ];
+function DropdownList(props) {
+  onSettled(() => {
+    const list = document.getElementById(props.id);
+    const trigger = list.previousElementSibling;
+    const position = () => {
+      const bounds = trigger.getBoundingClientRect();
+      const top =
+        document.querySelector(".native.mac .mast")?.getBoundingClientRect()
+          .bottom ?? 0;
+      const above = bounds.top - top - 14;
+      const below = innerHeight - bounds.bottom - 14;
+      const upwards =
+        below < Math.min(280, list.scrollHeight + 2) && above > below;
+      list.style.width =
+        Math.min(innerWidth - 20, Math.max(bounds.width, 244)) + "px";
+      list.style.left = Math.max(10, bounds.right - list.offsetWidth) + "px";
+      list.style.top = (upwards ? bounds.top - 5 : bounds.bottom + 5) + "px";
+      list.style.transform = upwards ? "translateY(-100%)" : "none";
+      list.style.maxHeight =
+        Math.max(0, Math.min(280, upwards ? above : below)) + "px";
+    };
+    position();
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    window.addEventListener("resize", position, options);
+    window.addEventListener("scroll", position, options);
+    for (const type of ["pointerdown", "focusin"]) {
+      document.addEventListener(
+        type,
+        (event) => {
+          if (!trigger.contains(event.target) && !list.contains(event.target)) {
+            props.close();
+          }
+        },
+        options,
+      );
+    }
+    const observer = new ResizeObserver(position);
+    observer.observe(list);
+    return () => {
+      events.abort();
+      observer.disconnect();
+    };
+  });
+  return (
+    <ul
+      class="setting-options"
+      role="listbox"
+      id={props.id}
+      aria-label={props.label}
+    >
+      <For each={props.items}>
+        {(item, index) => (
+          <li
+            role="option"
+            id={props.id + "-" + index()}
+            aria-selected={String(item.id === props.value)}
+            class={index() === props.active ? "active" : ""}
+            title={item.id || item.name}
+            onMouseDown={(event) => event.preventDefault()}
+            onMouseMove={() => props.highlight(index())}
+            onClick={() => props.pick(item)}
+          >
+            <Show when={item.image}>
+              <img src={item.image} alt="" width="16" height="16" />
+            </Show>
+            <span>{item.name}</span>
+            <Show when={item.id === props.value}>
+              <Icon name="check" />
+            </Show>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+function Dropdown(props) {
+  const [active, highlight] = createSignal(-1);
+  const expanded = () => active() >= 0;
+  const selected = () =>
+    props.items.findIndex((item) => item.id === props.value);
+  const close = () => highlight(-1);
+  const pick = (item) => {
+    close();
+    if (item) {
+      props.onPick(item.id);
+    }
+  };
+  const move = (index) => {
+    highlight(Math.max(0, index));
+    onSettled(() =>
+      document
+        .getElementById(props.id + "-" + active())
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  };
+  const search = { prefix: "", time: 0 };
+  const navigate = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+      return;
+    }
+    const { key } = event;
+    const count = props.items.length;
+    if (key === "Tab" || key === "Escape") {
+      close();
+      return;
+    }
+    if (key === "Enter" || key === " ") {
+      if (expanded()) {
+        pick(props.items.at(active()));
+      } else {
+        move(selected());
+      }
+    } else if (key === "ArrowDown" || key === "ArrowUp") {
+      move(
+        expanded()
+          ? (active() + (key === "ArrowDown" ? 1 : -1) + count) % count
+          : selected(),
+      );
+    } else if (key === "Home" || key === "End") {
+      move(key === "Home" ? 0 : count - 1);
+    } else if (key.length === 1) {
+      search.prefix =
+        (event.timeStamp - search.time < 600 ? search.prefix : "") +
+        key.toLowerCase();
+      search.time = event.timeStamp;
+      const match = props.items.findIndex((item) =>
+        item.name.toLowerCase().startsWith(search.prefix),
+      );
+      if (match >= 0) {
+        move(match);
+      }
+    } else {
+      return;
+    }
+    event.preventDefault();
+  };
+  return (
+    <>
+      <button
+        type="button"
+        class="setting-dropdown"
+        role="combobox"
+        aria-label={props.label}
+        disabled={props.disabled}
+        aria-expanded={String(expanded())}
+        aria-controls={expanded() ? props.id : undefined}
+        aria-activedescendant={
+          expanded() ? props.id + "-" + active() : undefined
+        }
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          if (expanded()) {
+            close();
+          } else {
+            move(selected());
+          }
+        }}
+        onKeyDown={navigate}
+      >
+        <span>{props.items.at(selected())?.name}</span>
+        <Icon name="down" />
+      </button>
+      <Show when={expanded()}>
+        <DropdownList
+          id={props.id}
+          label={props.label}
+          items={props.items}
+          active={active()}
+          value={props.value}
+          highlight={highlight}
+          close={close}
+          pick={pick}
+        />
+      </Show>
+    </>
+  );
+}
 function ProviderRow(props) {
   const provider = props.provider;
   const enabled = () => !preferences().disabled.includes(provider.id);
   const model = () => preferences().models[provider.id] ?? "";
-  const models = () => catalog()[provider.id] ?? [];
+  const choices = createMemo(() => {
+    const models = catalog()[provider.id] ?? [];
+    const entries = [{ id: "", name: "Default" }];
+    if (model() && !models.some((entry) => entry.id === model())) {
+      entries.push({ id: model(), name: displayName(model()) });
+    }
+    return entries.concat(
+      models.map(({ id, name }) => ({ id, name: displayName(id, name) })),
+    );
+  });
   return (
     <div class="setting provider-setting">
       <img width="21" height="21" src={provider.image} alt="" />
       <div>{provider.name}</div>
-      <select
-        aria-label={provider.name + " model"}
+      <Dropdown
+        id={"models-" + provider.id}
+        label={provider.name + " model"}
         disabled={!enabled()}
-        onChange={(event) =>
+        value={model()}
+        items={choices()}
+        onPick={(id) =>
           savePreferences({
-            models: {
-              ...preferences().models,
-              [provider.id]: event.currentTarget.value,
-            },
+            models: { ...preferences().models, [provider.id]: id },
           })
         }
-      >
-        <option value="" selected={!model()}>
-          Default
-        </option>
-        <Show when={model() && !models().some((entry) => entry.id === model())}>
-          <option selected value={model()}>
-            {displayName(model())}
-          </option>
-        </Show>
-        <For each={models()}>
-          {(entry) => (
-            <option selected={model() === entry.id} value={entry.id}>
-              {displayName(entry.id, entry.name)}
-            </option>
-          )}
-        </For>
-      </select>
+      />
       <input
         type="checkbox"
         role="switch"
@@ -327,26 +498,16 @@ function Settings() {
         <h1>{settingsPage()}</h1>
         <Show when={settingsPage() === "General"}>
           <p>Defaults for new objectives on this device.</p>
-          <label class="setting">
+          <div class="setting">
             Default provider
-            <select
-              aria-label="Default provider"
-              onChange={(event) =>
-                savePreferences({ provider: event.currentTarget.value })
-              }
-            >
-              <For each={enabledProviders()}>
-                {(provider) => (
-                  <option
-                    value={provider.id}
-                    selected={preferences().provider === provider.id}
-                  >
-                    {provider.name}
-                  </option>
-                )}
-              </For>
-            </select>
-          </label>
+            <Dropdown
+              id="default-provider"
+              label="Default provider"
+              value={preferences().provider}
+              items={enabledProviders()}
+              onPick={(provider) => savePreferences({ provider })}
+            />
+          </div>
           <label class="setting">
             Iterations
             <input
@@ -1311,7 +1472,11 @@ function App() {
           event.preventDefault();
           document.querySelector(".settings-button")?.focus();
           setSettingsPage("General");
-        } else if (event.key === "Escape" && settingsPage()) {
+        } else if (
+          event.key === "Escape" &&
+          settingsPage() &&
+          !document.querySelector(".setting-options")
+        ) {
           setSettingsPage("");
         }
         if (

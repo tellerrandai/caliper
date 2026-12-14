@@ -337,13 +337,50 @@ try {
   await page.getByLabel("Objective").fill("Keep my draft");
   await click("Settings");
   await page.getByLabel("Default iterations").fill("12");
-  await page.getByLabel("Default provider").selectOption("claude");
+  assert.equal(await page.locator(".settings select").count(), 0);
+  const defaultProvider = page.getByRole("combobox", {
+    name: "Default provider",
+  });
+  await defaultProvider.click();
+  await page.getByRole("option", { name: "Claude", exact: true }).click();
+  assert.equal(await defaultProvider.innerText(), "Claude");
   await click("Providers");
   assert.deepEqual(
-    await page.locator(".provider-setting option:checked").allTextContents(),
+    await page
+      .locator(".provider-setting .setting-dropdown span")
+      .allTextContents(),
     Array(5).fill("Default"),
   );
-  await page.getByLabel("Claude model").selectOption("opus");
+  const claudeModel = page.getByRole("combobox", { name: "Claude model" });
+  await claudeModel.click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  assert.equal(await claudeModel.innerText(), "Claude Opus 5.5");
+  await claudeModel.click();
+  assert.equal(
+    await page.getByRole("option", { selected: true }).innerText(),
+    "Claude Opus 5.5",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".setting-options").count(), 0);
+  const codexModel = page.getByRole("combobox", { name: "Codex model" });
+  const beforeMenu = await codexModel.boundingBox();
+  await codexModel.click();
+  await page.keyboard.press("End");
+  assert.deepEqual(await codexModel.boundingBox(), beforeMenu);
+  assert(
+    await page.locator(".setting-options").evaluate((list) => {
+      const bounds = list.getBoundingClientRect();
+      return (
+        list.scrollTop > 0 &&
+        bounds.top >= 0 &&
+        bounds.bottom <= innerHeight &&
+        bounds.right <= innerWidth
+      );
+    }),
+  );
+  await page.getByRole("heading", { name: "Providers" }).click();
+  assert.equal(await page.locator(".setting-options").count(), 0);
   await page.getByLabel("Enable Codex").uncheck();
   assert(
     await page.evaluate(
@@ -379,7 +416,7 @@ try {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+,");
   await click("Providers");
-  assert.equal(await page.getByLabel("Claude model").inputValue(), "opus");
+  assert.equal(await claudeModel.innerText(), "Claude Opus 5.5");
   for (const name of ["Grok Build", "Antigravity", "T3 Code"]) {
     await page.getByLabel("Enable " + name).uncheck();
   }

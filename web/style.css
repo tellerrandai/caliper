@@ -153,8 +153,7 @@ h2 span {
 }
 button,
 input,
-textarea,
-select {
+textarea {
   font: inherit;
   background: transparent;
   border: 1px solid transparent;
@@ -162,8 +161,7 @@ select {
   padding: 7px 10px;
 }
 button,
-summary,
-select {
+summary {
   cursor: pointer;
   font-size: 13px;
 }
@@ -826,7 +824,7 @@ dialog footer:not(:empty) {
   border-top: 1px solid #222;
   justify-content: space-between;
 }
-.setting select,
+.setting-dropdown,
 .setting input[type="number"] {
   background: #151515;
   border-color: #303030;
@@ -835,27 +833,71 @@ dialog footer:not(:empty) {
   width: min(47%, 210px);
   text-overflow: ellipsis;
 }
-.setting select {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 34px;
+.setting-dropdown,
+.setting-options li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  padding: 0 32px 0 11px;
-  border-radius: 8px;
-  color: #dedede;
-  background: #171717
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23aaa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
-    right 9px center / 15px no-repeat;
-  box-shadow: inset 0 1px #ffffff04;
+  height: 34px;
+  font-size: 13px;
+  font-weight: 400;
+  border-radius: 7px;
+  cursor: pointer;
 }
-.setting select:enabled:hover,
-.setting select:focus-visible {
-  background-color: #1e1e1e;
-  border-color: #474747;
+.setting-dropdown {
+  background: #171717;
+  color: #dedede;
+  padding: 0 10px;
+}
+.setting-dropdown span,
+.setting-options span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+}
+.setting-dropdown svg {
+  color: #aaa;
+}
+.setting-dropdown:enabled:hover,
+.setting-dropdown[aria-expanded="true"] {
+  background: #202020;
+  border-color: #494949;
   color: #fff;
 }
-.setting select:open {
-  border-color: #606060;
+.setting-dropdown[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.setting-options {
+  position: fixed;
+  z-index: 8;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #191919;
+  border: 1px solid #383838;
+  border-radius: 11px;
+  box-shadow:
+    0 12px 36px #0009,
+    0 2px 6px #0004;
+  user-select: none;
+}
+.setting-options li {
+  padding: 0 9px;
+  color: #ccc;
+}
+.setting-options li.active {
+  background: #2c2c2c;
+  color: white;
+}
+.setting-options li[aria-selected="true"] {
+  color: white;
 }
 .setting input[type="number"] {
   width: 85px;
@@ -920,7 +962,7 @@ dialog footer:not(:empty) {
     gap: 7px;
     font-size: 13px;
   }
-  .provider-setting select {
+  .provider-setting .setting-dropdown {
     width: 42%;
   }
   .setting input[role="switch"] {
