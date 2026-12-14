@@ -1,0 +1,66 @@
+name: Release
+on:
+  push:
+    tags: ["v0.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify prerelease version
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
+          [[ "$version" =~ ^0\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          grep -Fx "    version=$version" install.sh
+      - name: Package binaries
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          for target in $TARGETS; do
+            rustup target add "$target"
+            cargo build --locked --release --target "$target"
+            tar -czf "caliper-$target.tar.gz" LICENSE src/codex/LICENSE src/codex/NOTICE web/dist/Geist-LICENSE web/LobeHub-LICENSE -C "target/$target/release" caliper
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caliper-${{ matrix.runner }}
+          path: caliper-*.tar.gz
+          retention-days: 2
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archives=(caliper-*.tar.gz)
+          test "${#archives[@]}" = 4
+          sha256sum "${archives[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "${archives[@]}" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+            --title "Caliper $GITHUB_REF_NAME" --generate-notes \
+            --notes "Install on macOS or Linux: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sh\`"
