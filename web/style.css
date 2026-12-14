@@ -720,8 +720,18 @@ dialog footer:not(:empty) {
   -webkit-user-select: none;
 }
 .native.mac .mast {
-  padding-left: 98px;
-  padding-right: 16px;
+  height: 41px;
+  padding-inline: 94px 12px;
+}
+.native.mac .mast b {
+  gap: 7px;
+  font-size: 14px;
+}
+.native.mac .mast b svg {
+  width: 25px;
+}
+.native.mac .project {
+  padding-block: 4px;
 }
 .native .mast b {
   pointer-events: none;
