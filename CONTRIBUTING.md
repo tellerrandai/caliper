@@ -41,3 +41,14 @@ Keep each commit focused on one change. Use a short subject and leave the body e
 Accumulate a meaningful batch of fixes or improvements before cutting a release. During prerelease, use a patch bump for fixes and a minor bump for features or breaking changes. Document any migration steps. Keep the major version at zero.
 
 Update Cargo.toml, Cargo.lock, install.sh and the README installation URL together. After validation on main, a maintainer pushes the matching `v0.x.y` tag. The release workflow uploads four archives and SHA256SUMS to a GitHub prerelease. Verify the tagged installer in a temporary directory.
+
+## Desktop development
+
+The Tauri 2 app shares the Rust engine and Solid dashboard. Install the [platform prerequisites](https://v2.tauri.app/start/prerequisites/) and the web dependencies above. Run the following from the repository root on macOS.
+
+```sh
+(cd desktop && ../web/node_modules/.bin/tauri build --bundles app)
+open desktop/target/release/bundle/macos/Caliper.app
+```
+
+On Linux, use `--bundles deb` instead. For development, run `cd desktop && ../web/node_modules/.bin/tauri dev`. Restart after frontend edits to refresh embedded assets. Run `cargo fmt --manifest-path desktop/Cargo.toml --check` and `cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings`. The desktop crate has a separate lockfile so CLI builds can skip native GUI dependencies.

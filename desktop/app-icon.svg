@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#303031"/><stop offset="1" stop-color="#080808"/></linearGradient>
+    <linearGradient id="steel" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#bdbdc0"/></linearGradient>
+  </defs>
+  <rect x="101" y="101" width="822" height="822" rx="190" fill="url(#stone)" stroke="#444" stroke-width="4"/>
+  <path transform="translate(200 200) scale(26)" fill="url(#steel)" d="M22 2H10a10 10 0 0 0 0 20h12l-4-4h-8a6 6 0 0 1 0-12h8zM9 9h2v6H9zm4 0h2v4h-2zm4 0h2v6h-2z"/>
+</svg>

@@ -2,3 +2,7 @@
 .DS_Store
 
 /web/node_modules/
+
+/desktop/target/
+/desktop/gen/
+/desktop/assets/

@@ -20,7 +20,35 @@ const [panel, setPanel] = createSignal();
 const run = () => snapshot().run;
 const plan = () => snapshot().plan;
 const records = createMemo(() => snapshot()?.records.toReversed() ?? []);
+const invoke = window.__TAURI__?.core.invoke;
+const [choosing, setChoosing] = createSignal(false);
+
+async function chooseRepository() {
+  if (!invoke || choosing() || busy() || panel()) {
+    return;
+  }
+  setChoosing(true);
+  setFailure("");
+  try {
+    if (await invoke("choose_repository")) {
+      setSnapshot(null);
+      await refresh();
+    }
+  } catch (error) {
+    setFailure(String(error));
+  } finally {
+    setChoosing(false);
+  }
+}
+
 async function request(args) {
+  if (invoke) {
+    try {
+      return await invoke("dashboard", { args: args ?? null });
+    } catch (error) {
+      throw new Error(String(error));
+    }
+  }
   const response = await fetch(
     args ? "/api/command" : "/api/state",
     args
@@ -183,8 +211,11 @@ async function loadModels(provider) {
   if (catalog()[id]?.length || loading.has(id)) return;
   loading.add(id);
   try {
-    const response = await fetch("/api/models/" + id);
-    const entries = response.ok ? await response.json() : [];
+    const entries = invoke
+      ? await invoke("models", { provider: id })
+      : await fetch("/api/models/" + id).then((response) =>
+          response.ok ? response.json() : [],
+        );
     setCatalog((previous) => ({
       ...previous,
       [id]: entries.map((entry) =>
@@ -956,6 +987,23 @@ function App() {
     const inputEvents = new AbortController();
     const options = { capture: true, signal: inputEvents.signal };
     const root = document.documentElement;
+    if (invoke) {
+      root.classList.add("native");
+      root.classList.toggle("mac", navigator.platform.startsWith("Mac"));
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          if (
+            (event.metaKey || event.ctrlKey) &&
+            event.key.toLowerCase() === "o"
+          ) {
+            event.preventDefault();
+            void chooseRepository();
+          }
+        },
+        options,
+      );
+    }
     document.addEventListener(
       "pointerdown",
       () => root.classList.add("pointer-focus"),
@@ -977,7 +1025,8 @@ function App() {
     }
     refresh();
     const timer = setInterval(() => {
-      if (!document.hidden && !busy()) refresh();
+      if (!document.hidden && !busy() && !choosing() && snapshot() !== null)
+        refresh();
     }, 2000);
     return () => {
       clearInterval(timer);
@@ -987,7 +1036,7 @@ function App() {
   });
   return (
     <>
-      <header class="mast">
+      <header class="mast" data-tauri-drag-region="">
         <b>
           <svg
             width="23"
@@ -1000,18 +1049,63 @@ function App() {
           </svg>
           Caliper
         </b>
-        <div class="context">
-          <Icon name="folder" />
-          <span>{snapshot()?.project}</span>
-          <div class={offline() ? "connection offline" : "connection"}>
-            {offline() ? "Offline" : snapshot() ? "Local" : "Connecting"}
-          </div>
-        </div>
+        <Show
+          when={invoke}
+          fallback={
+            <div class="context">
+              <Icon name="folder" />
+              <span>{snapshot()?.project}</span>
+              <div class={offline() ? "connection offline" : "connection"}>
+                {offline() ? "Offline" : snapshot() ? "Local" : "Connecting"}
+              </div>
+            </div>
+          }
+        >
+          <Show when={snapshot() || offline()}>
+            <button
+              type="button"
+              class="context project"
+              disabled={choosing() || !!busy()}
+              onClick={chooseRepository}
+              title="Open repository"
+              aria-keyshortcuts="Meta+O Control+O"
+            >
+              <Icon name="folder" />
+              <span>{snapshot()?.project || "Open repository"}</span>
+              <Icon name="down" />
+            </button>
+          </Show>
+        </Show>
       </header>
       <Show when={offline() || failure()}>
         <p role="alert">{offline() || failure()}</p>
       </Show>
-      <Show when={snapshot()} fallback={<p>Connecting…</p>}>
+      <Show
+        when={snapshot()}
+        fallback={
+          <Show
+            when={invoke && snapshot() === null}
+            fallback={<p>Connecting…</p>}
+          >
+            <section class="setup welcome">
+              <Terrain />
+              <h1>Choose a repository</h1>
+              <button
+                type="button"
+                class="primary"
+                disabled={choosing()}
+                onClick={chooseRepository}
+              >
+                <Icon name="folder" />
+                Open repository
+                <kbd>
+                  {navigator.platform.startsWith("Mac") ? "⌘ O" : "Ctrl O"}
+                </kbd>
+              </button>
+            </section>
+          </Show>
+        }
+      >
         <Show when={plan()} fallback={<Setup />}>
           <Overview />
         </Show>

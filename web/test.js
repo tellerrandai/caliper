@@ -286,6 +286,34 @@ try {
   page.once("dialog", (dialog) => dialog.accept());
   await click("Archive");
   await page.getByLabel("Objective").waitFor();
+  await page.addInitScript(() => {
+    const project = { selected: false };
+    window.__TAURI__ = {
+      core: {
+        invoke: async (name) => {
+          if (name === "models") {
+            return [];
+          }
+          if (name === "choose_repository") {
+            project.selected = true;
+            return true;
+          }
+          if (name === "dashboard") {
+            return project.selected
+              ? { project: "native-test", records: [] }
+              : null;
+          }
+          throw new Error(name);
+        },
+      },
+    };
+  });
+  await page.setViewportSize({ width: 760, height: 560 });
+  await page.reload();
+  await page.getByText("Choose a repository").waitFor();
+  await page.keyboard.press("Control+o");
+  await page.getByText("native-test").waitFor();
+  await page.getByLabel("Objective").waitFor();
   assert.deepEqual(errors, []);
   console.log("Dashboard passed");
 } catch (error) {

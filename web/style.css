@@ -713,3 +713,39 @@ dialog footer:not(:empty) {
     font-size: 16px;
   }
 }
+
+.native .mast {
+  height: 56px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.native.mac .mast {
+  padding-left: 98px;
+  padding-right: 16px;
+}
+.native .mast b {
+  pointer-events: none;
+  font-size: 15px;
+}
+.native .project {
+  max-width: 62%;
+  padding: 5px 9px;
+}
+.welcome {
+  text-align: center;
+  margin-top: clamp(42px, calc(48svh - 180px), 330px);
+}
+.welcome .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 9px;
+}
+.welcome kbd {
+  font: inherit;
+  font-size: 11px;
+  color: #555;
+  padding-left: 10px;
+  border-left: 1px solid #bbb;
+}
