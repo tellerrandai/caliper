@@ -39,6 +39,7 @@ writeFileSync(
   join(root, "agy"),
   `#!/bin/sh
 test "$1" = models || exit 1
+echo agy >> "$CODEX_HOME/discovery"
 echo 'Fetching available models...'
 printf 'gemini-4-neon-high\\tGemini 4 Neon (High)\\nclaude-opus-5-5-low\\tClaude Opus 5.5 (Low)\\n'
 `,
@@ -109,7 +110,15 @@ try {
     });
     assert.equal(response.status, 403);
   }
+  const startup = ["codex", "grok", "claude", "antigravity"].map((provider) =>
+    page.waitForResponse(url + "/api/models/" + provider),
+  );
   await page.goto(url);
+  for (const response of await Promise.all(startup)) {
+    assert((await response.json()).length > 0);
+  }
+  await fetch(url + "/api/models/antigravity");
+  assert.equal(readFileSync(join(root, "discovery"), "utf8"), "agy\n");
   await page.getByLabel("Objective").fill("Reduce workload");
   const terrain = page.locator(".terrain");
   const sample = (seconds) =>

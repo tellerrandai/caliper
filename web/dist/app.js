@@ -1813,10 +1813,7 @@ async function da(e) {
 }
 async function fa() {
 	try {
-		let e = await da();
-		ra(e);
-		let t = e.plan?.agents.experiment.provider;
-		["claude", "antigravity"].includes(t) && !Oa()[t] && Na({ id: t }), ca("");
+		ra(await da()), ca("");
 	} catch (e) {
 		ca("Dashboard disconnected · " + e.message);
 	}
@@ -1982,7 +1979,6 @@ function Fa() {
 		n == null || t < 0 || i() && ["Home", "End"].includes(e.key) || (e.preventDefault(), l(n), fr(v));
 	};
 	fr(() => {
-		Na(u());
 		let e = new AbortController();
 		for (let t of [window, window.visualViewport]) for (let n of ["scroll", "resize"]) t?.addEventListener(n, g, {
 			passive: !0,
@@ -2341,7 +2337,9 @@ function Ga() {
 		}, n = document.documentElement;
 		document.addEventListener("pointerdown", () => n.classList.add("pointer-focus"), t), document.addEventListener("keydown", (e) => {
 			(Wa.has(e.key) || e.target.matches("[role=\"combobox\"]")) && n.classList.remove("pointer-focus");
-		}, t), fa();
+		}, t);
+		for (let e of Ea) Na(e);
+		fa();
 		let r = setInterval(() => {
 			!document.hidden && !Y() && fa();
 		}, 2e3);

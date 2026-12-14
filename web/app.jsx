@@ -39,9 +39,6 @@ async function refresh() {
   try {
     const result = await request();
     setSnapshot(result);
-    const provider = result.plan?.agents.experiment.provider;
-    if (["claude", "antigravity"].includes(provider) && !catalog()[provider])
-      loadModels({ id: provider });
     setOffline("");
   } catch (error) {
     setOffline("Dashboard disconnected · " + error.message);
@@ -338,7 +335,6 @@ function AgentSettings() {
     onSettled(reveal);
   };
   onSettled(() => {
-    loadModels(source());
     const events = new AbortController();
     for (const target of [window, window.visualViewport])
       for (const type of ["scroll", "resize"])
@@ -976,6 +972,9 @@ function App() {
       },
       options,
     );
+    for (const provider of providers) {
+      void loadModels(provider);
+    }
     refresh();
     const timer = setInterval(() => {
       if (!document.hidden && !busy()) refresh();

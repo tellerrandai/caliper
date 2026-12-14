@@ -132,11 +132,17 @@ async fn listen(store: Store, port: u16) -> Result<()> {
             )
             .route(
                 "/api/models/codex",
-                get(|| async { blocking(codex_models).await }),
+                model_route(|| async {
+                    tokio::task::spawn_blocking(codex_models)
+                        .await
+                        .ok()
+                        .and_then(Result::ok)
+                        .unwrap_or_default()
+                }),
             )
-            .route("/api/models/grok", get(grok_models))
-            .route("/api/models/antigravity", get(antigravity_models))
-            .route("/api/models/claude", get(claude_models))
+            .route("/api/models/grok", model_route(grok_models))
+            .route("/api/models/antigravity", model_route(antigravity_models))
+            .route("/api/models/claude", model_route(claude_models))
             .route("/api/command", post(execute))
             .layer(DefaultBodyLimit::max(64 * 1024))
             .layer(middleware::from_fn_with_state(
@@ -178,21 +184,49 @@ async fn local_only(State(hosts): State<[String; 2]>, request: Request, next: Ne
     response
 }
 
-fn codex_models() -> Result<Value> {
+fn model_route<F>(discover: fn() -> F) -> axum::routing::MethodRouter<Dashboard>
+where
+    F: Future<Output = Vec<Value>> + Send + 'static,
+{
+    use std::time::{Duration, Instant};
+    let cache = Arc::new(tokio::sync::Mutex::new(None::<(Instant, Vec<Value>)>));
+    let load = move || {
+        let cache = cache.clone();
+        async move {
+            let mut slot = cache.lock().await;
+            if let Some((expires, entries)) = slot.as_ref()
+                && Instant::now() < *expires
+            {
+                return Json(entries.clone());
+            }
+            let entries = discover().await;
+            let ttl = if entries.is_empty() {
+                Duration::from_secs(10)
+            } else {
+                Duration::from_secs(900)
+            };
+            *slot = Some((Instant::now() + ttl, entries.clone()));
+            Json(entries)
+        }
+    };
+    tokio::spawn(load());
+    get(load)
+}
+
+fn codex_models() -> Result<Vec<Value>> {
     let home = std::env::var_os("CODEX_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::home_dir().map(|home| home.join(".codex")))
         .context("No Codex home")?;
     let cache: Value = serde_json::from_slice(&std::fs::read(home.join("models_cache.json"))?)?;
-    Ok(json!(
-        cache["models"]
-            .as_array()
-            .context("No cached models")?
-            .iter()
-            .filter(|model| model["visibility"] == "list")
-            .filter_map(|model| model["slug"].as_str())
-            .collect::<Vec<_>>()
-    ))
+    Ok(cache["models"]
+        .as_array()
+        .context("No cached models")?
+        .iter()
+        .filter(|model| model["visibility"] == "list")
+        .filter_map(|model| model["slug"].as_str())
+        .map(|slug| json!(slug))
+        .collect())
 }
 
 async fn model_list(program: &str) -> String {
@@ -206,35 +240,31 @@ async fn model_list(program: &str) -> String {
     }
 }
 
-async fn antigravity_models() -> Json<Vec<Value>> {
-    Json(
-        model_list("agy")
-            .await
-            .lines()
-            .filter_map(|line| {
-                let (id, name) = line.trim().split_once('\t')?;
-                let name = name.trim();
-                (!id.is_empty() && !id.contains(char::is_whitespace) && !name.is_empty())
-                    .then(|| json!({"id":id,"name":name}))
-            })
-            .collect(),
-    )
+async fn antigravity_models() -> Vec<Value> {
+    model_list("agy")
+        .await
+        .lines()
+        .filter_map(|line| {
+            let (id, name) = line.trim().split_once('\t')?;
+            let name = name.trim();
+            (!id.is_empty() && !id.contains(char::is_whitespace) && !name.is_empty())
+                .then(|| json!({"id":id,"name":name}))
+        })
+        .collect()
 }
 
-async fn grok_models() -> Json<Vec<String>> {
-    Json(
-        model_list("grok")
-            .await
-            .lines()
-            .filter_map(|line| line.trim_start().strip_prefix(['-', '*']))
-            .filter_map(|line| line.split_whitespace().next())
-            .filter(|id| *id != "default")
-            .map(String::from)
-            .collect(),
-    )
+async fn grok_models() -> Vec<Value> {
+    model_list("grok")
+        .await
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix(['-', '*']))
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|id| *id != "default")
+        .map(|id| json!(id))
+        .collect()
 }
 
-async fn claude_models() -> Json<Value> {
+async fn claude_models() -> Vec<Value> {
     use std::process::Stdio;
     use tokio::io::AsyncWriteExt;
     let discover = async {
@@ -287,10 +317,10 @@ async fn claude_models() -> Json<Value> {
                 }
             }
         }
-        Ok::<_, anyhow::Error>(json!(models))
+        Ok::<_, anyhow::Error>(models)
     };
     match tokio::time::timeout(std::time::Duration::from_secs(12), discover).await {
-        Ok(Ok(models)) => Json(models),
-        _ => Json(json!([])),
+        Ok(Ok(models)) => models,
+        _ => Vec::new(),
     }
 }
