@@ -6,7 +6,11 @@ Looper runs one optimization experiment at a time in a Git repository. Give it a
 
 ## Install
 
-The [0.1.0 prerelease](https://github.com/tellerrandai/looper/releases/tag/v0.1.0) predates the rename and desktop app. The installer verifies that CLI and installs it as `looper` on macOS and glibc Linux (x86-64 or ARM64). It still reports `caliper 0.1.0`. Build from source for the new features.
+Download the [v0.2.0 prerelease](https://github.com/tellerrandai/looper/releases/tag/v0.2.0). Choose `aarch64` for Apple silicon or ARM64 and `x86_64` for Intel or AMD.
+
+- **macOS desktop** · Extract the ZIP and move Looper.app to Applications. Requires macOS 14 or later. These builds are unsigned and not notarized.
+- **Linux desktop** · Install the matching Debian package on a compatible system with WebKitGTK 4.1.
+- **CLI** · Run the installer on macOS or glibc Linux. The CLI includes the terminal UI and local dashboard.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/tellerrandai/looper/main/install.sh | sh
@@ -43,11 +47,11 @@ Install the [T3 CLI](https://github.com/pingdotgg/t3code/blob/main/docs/user/cli
 looper init "Reduce build time" --provider t3 --model codex/gpt-6.3-astra
 ```
 
-Use `provider/model` with a T3 provider ID (`codex`, `claudeAgent`, `cursor` or `antigravity`). Omitting the model uses the fresh T3 project's default. Each call starts a temporary loopback T3 host inside the same sandbox as its agent. This keeps experiments out of your desktop projects. The host does not inherit custom T3 settings or threads. A turn that needs user input fails instead of blocking. T3 replies lack cost information, so use time and iteration limits.
+Use `provider/model` with a T3 provider ID (`codex`, `claudeAgent`, `cursor` or `antigravity`). Omitting the model on the CLI uses the fresh T3 project's default. The dashboard passes your configured T3 model when available. Each call starts a temporary loopback T3 host inside the same sandbox as its agent. This keeps experiments out of your desktop projects. The host does not inherit custom T3 settings or threads. A turn that needs user input fails instead of blocking. T3 replies lack cost information, so use time and iteration limits.
 
 ## Desktop app
 
-[Build the desktop app](CONTRIBUTING.md#desktop-development), then choose **Open repository**. Use Command+O on macOS or Ctrl+O on Linux to switch projects. Looper remembers your last selection. Desktop and CLI share the same history and background workers. The desktop app needs no localhost server.
+Open Looper or [build the desktop app](CONTRIBUTING.md#desktop-development), then choose **Open repository**. Use Command+O on macOS or Ctrl+O on Linux to switch projects. Looper remembers your last selection. Desktop and CLI share the same history and background workers. The desktop app needs no localhost server.
 
 ## Run your first objective
 
@@ -102,7 +106,7 @@ If you want the change, run `looper apply`. The checkout must be clean and still
 
 - One objective is active per Git repository, including linked worktrees. Defaults are 20 iterations and 3,600 seconds. See `looper init --help` for model, sampling, disk, and cost options.
 - Provider calls use your existing account. A cost limit depends on provider reporting and is checked between calls. A single call can exceed the remaining amount.
-- State lives under `~/.looper/projects/`. Existing installations continue using `~/.caliper` or `CALIPER_HOME`. Set `LOOPER_HOME` to a directory outside the target repository to relocate it. `looper status --json` shows the active directory. It can contain private code, provider output, and patches.
+- State lives under `~/.looper/projects/`. Looper still reads existing project directories and the home override from v0.1.0. Set `LOOPER_HOME` to a directory outside the target repository to relocate it. `looper status --json` shows the active directory. It can contain private code, provider output, and patches.
 - Use trusted repositories and inspect all commands. Looper limits writes with macOS sandbox-exec or Linux Landlock ABI 3. Linux checks protected inputs around evaluation. The sandbox does not isolate network access or hide readable files from providers.
 
 See [Contributing](CONTRIBUTING.md) for development and tests. Looper uses the [MIT license](LICENSE). Adapted terminal code has separate [Apache 2.0 terms](src/codex/LICENSE) and [notices](src/codex/NOTICE).

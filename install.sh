@@ -11,7 +11,7 @@ download() {
 }
 
 main() {
-    version=0.1.0
+    version=0.2.0
     base="https://github.com/tellerrandai/looper/releases/download/v$version"
     destination="${LOOPER_INSTALL_DIR:-$HOME/.local/bin}"
     case "$(uname -s)" in
@@ -24,11 +24,7 @@ main() {
         x86_64|amd64) arch=x86_64 ;;
         *) fail "Unsupported CPU architecture" ;;
     esac
-    binary=looper
-    if [ "$version" = 0.1.0 ]; then
-        binary=caliper
-    fi
-    archive="$binary-$arch-$platform.tar.gz"
+    archive="looper-$arch-$platform.tar.gz"
     mkdir -p "$destination"
     [ ! -d "$destination/looper" ] || fail "Target is a directory"
     temp=$(mktemp -d "$destination/.looper.XXXXXXXX")
@@ -43,10 +39,10 @@ main() {
         actual=$(shasum -a 256 < "$temp/$archive")
     fi
     [ "${actual%% *}" = "$expected" ] || fail "SHA-256 verification failed"
-    tar -xzf "$temp/$archive" -C "$temp" "$binary"
-    chmod 755 "$temp/$binary"
-    [ "$("$temp/$binary" --version)" = "$binary $version" ] || fail "Binary check failed"
-    mv -f "$temp/$binary" "$destination/looper"
+    tar -xzf "$temp/$archive" -C "$temp" looper
+    chmod 755 "$temp/looper"
+    [ "$("$temp/looper" --version)" = "looper $version" ] || fail "Binary check failed"
+    mv -f "$temp/looper" "$destination/looper"
     printf 'Installed Looper %s in %s\n' "$version" "$destination"
     case ":$PATH:" in
         *":$destination:"*) ;;

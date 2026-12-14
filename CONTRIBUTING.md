@@ -40,7 +40,7 @@ Keep each commit focused on one change. Use a short subject and leave the body e
 
 Accumulate a meaningful batch of fixes or improvements before cutting a release. During prerelease, use a patch bump for fixes and a minor bump for features or breaking changes. Document any migration steps. Keep the major version at zero.
 
-Update Cargo.toml, Cargo.lock, install.sh and the README installation URL together. After validation on main, a maintainer pushes the matching `v0.x.y` tag. The release workflow uploads four archives and SHA256SUMS to a GitHub prerelease. Verify the tagged installer in a temporary directory.
+Update both Cargo manifests and lockfiles, install.sh and the README release link together. Use the tag alone as the release title. After validation on main, a maintainer pushes the matching `v0.x.y` tag. The release workflow uploads four CLI archives, two macOS ZIPs, two Linux packages and SHA256SUMS to a GitHub prerelease. Verify the tagged installer in a temporary directory.
 
 ## Desktop development
 

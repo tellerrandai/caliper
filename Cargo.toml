@@ -1,6 +1,6 @@
 [package]
 name = "looper"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run sequential optimization experiments against a reviewed benchmark"
 repository = "https://github.com/tellerrandai/looper"
 publish = false
