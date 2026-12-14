@@ -9,16 +9,21 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-22.04
-            targets: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
           - runner: ubuntu-24.04-arm
-            targets: aarch64-unknown-linux-gnu
+            target: aarch64-unknown-linux-gnu
           - runner: macos-latest
-            targets: aarch64-apple-darwin x86_64-apple-darwin
+            target: aarch64-apple-darwin
+          - runner: macos-latest
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 40
+    env:
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,20 +33,39 @@ jobs:
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
           [[ "$version" =~ ^0\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
+          test "$(cargo metadata --locked --no-deps --manifest-path desktop/Cargo.toml --format-version 1 | jq -r '.packages[0].version')" = "$version"
           grep -Fx "    version=$version" install.sh
-      - name: Package binaries
-        env:
-          TARGETS: ${{ matrix.targets }}
+      - name: Package CLI
         run: |
-          for target in $TARGETS; do
-            rustup target add "$target"
-            cargo build --locked --release --target "$target"
-            tar -czf "looper-$target.tar.gz" LICENSE src/codex/LICENSE src/codex/NOTICE web/dist/Geist-LICENSE -C "target/$target/release" looper
-          done
+          rustup target add "$TARGET"
+          cargo build --locked --release --target "$TARGET"
+          mkdir packages
+          tar -czf "packages/looper-$TARGET.tar.gz" LICENSE src/codex/LICENSE src/codex/NOTICE web/dist/Geist-LICENSE -C "target/$TARGET/release" looper
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Package desktop app
+        run: |
+          (cd web && bun install --frozen-lockfile)
+          cd desktop
+          bundle="target/$TARGET/release/bundle"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            ../web/node_modules/.bin/tauri build --target "$TARGET" --bundles app --ci -- --locked
+            ditto -c -k --keepParent "$bundle/macos/Looper.app" "../packages/Looper-$TARGET.zip"
+          else
+            ../web/node_modules/.bin/tauri build --target "$TARGET" --bundles deb --ci -- --locked
+            cp "$bundle"/deb/*.deb "../packages/looper-desktop-$TARGET.deb"
+          fi
+          git diff --exit-code -- Cargo.lock ../web/dist
       - uses: actions/upload-artifact@v4
         with:
-          name: looper-${{ matrix.runner }}
-          path: looper-*.tar.gz
+          name: looper-${{ matrix.target }}
+          path: packages/
           retention-days: 2
 
   publish:
@@ -57,10 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          archives=(looper-*.tar.gz)
-          test "${#archives[@]}" = 4
+          shopt -s nullglob
+          archives=(looper-*.tar.gz Looper-*.zip looper-desktop-*.deb)
+          test "${#archives[@]}" = 8
           sha256sum "${archives[@]}" > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" "${archives[@]}" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
-            --title "Looper $GITHUB_REF_NAME" --generate-notes \
-            --notes "Install on macOS or Linux: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sh\`"
+            --title "$GITHUB_REF_NAME" --generate-notes \
+            --notes "Download the desktop app for macOS (.zip, unsigned and unnotarized) or Linux (.deb). Choose aarch64 for Apple silicon or ARM64, and x86_64 for Intel or AMD.
+
+          Install the CLI on macOS or Linux with \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sh\`"

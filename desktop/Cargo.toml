@@ -3,6 +3,10 @@ name = "looper-desktop"
 version = "0.1.0"
 edition = "2024"
 publish = false
+authors = ["Looper contributors"]
+description = "Run and review optimization experiments in Git repositories"
+license = "MIT AND Apache-2.0"
+repository = "https://github.com/tellerrandai/looper"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
