@@ -84,25 +84,29 @@ impl Store {
                 return Ok(Self { root, dir });
             }
         }
-        let base = match env::var_os("LOOPER_HOME").or_else(|| env::var_os("CALIPER_HOME")) {
-            Some(path) => PathBuf::from(path),
-            None => {
-                let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
-                let legacy = home.join(".caliper");
-                if legacy.join("projects").is_dir() {
-                    legacy
-                } else {
-                    home.join(".looper")
-                }
-            }
-        };
         let common = PathBuf::from(line(
             &root,
             &["rev-parse", "--path-format=absolute", "--git-common-dir"],
         )?)
         .canonicalize()?;
         let id = digest(common.as_os_str().as_encoded_bytes());
-        let target = base.join(format!("projects/path--{}/v1", &id[..16]));
+        let project = format!("projects/path--{}/v1", &id[..16]);
+        let target = match env::var_os("LOOPER_HOME").or_else(|| env::var_os("CALIPER_HOME")) {
+            Some(path) => PathBuf::from(path).join(project),
+            None => {
+                let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
+                let preferred = home.join(".looper").join(&project);
+                let legacy = home.join(".caliper").join(project);
+                if !preferred.try_exists()?
+                    && legacy.try_exists()?
+                    && fs::read_dir(&legacy)?.next().transpose()?.is_some()
+                {
+                    legacy
+                } else {
+                    preferred
+                }
+            }
+        };
         let target = std::path::absolute(target)?;
         ensure!(
             !target.starts_with(&root),

@@ -533,3 +533,34 @@ esac"#,
     let error = f.invoke(&["init", "Faster", "--provider", "t3"], false);
     assert!(error.to_string().contains("did not complete"));
 }
+
+#[test]
+fn legacy_state_is_scoped_to_its_original_repository() {
+    let fixture = Fixture::new();
+    fixture.init(&[]);
+    let home = fixture.temp.path().join("home");
+    let legacy = home.join(".caliper");
+    fs::create_dir(&home).unwrap();
+    fs::rename(fixture.temp.path().join("state"), &legacy).unwrap();
+    let command = |args: &[&str]| {
+        fixture
+            .command(args)
+            .env_remove("LOOPER_HOME")
+            .env_remove("CALIPER_HOME")
+            .env("HOME", &home)
+            .output()
+            .unwrap()
+    };
+    let status = command(&["status"]);
+    assert!(status.status.success());
+    assert!(!home.join(".looper").exists());
+    let saved = home.join("saved");
+    fs::rename(&legacy, saved).unwrap();
+    fs::create_dir_all(legacy.join("projects")).unwrap();
+    assert!(
+        command(&["init", "New", "--metric", "cat score"])
+            .status
+            .success()
+    );
+    assert!(home.join(".looper/projects").is_dir());
+}
