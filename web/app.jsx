@@ -1518,7 +1518,12 @@ function App() {
   });
   return (
     <>
-      <header class="mast" data-tauri-drag-region="deep">
+      <header
+        class="mast"
+        data-tauri-drag-region={
+          invoke && navigator.platform.startsWith("Mac") ? "false" : "deep"
+        }
+      >
         <b>
           <svg
             width="29"

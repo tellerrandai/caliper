@@ -510,6 +510,10 @@ try {
   await page.setViewportSize({ width: 760, height: 560 });
   await page.reload();
   await page.getByText("Choose a repository").waitFor();
+  assert.equal(
+    await page.locator(".mast").getAttribute("data-tauri-drag-region"),
+    "false",
+  );
   await page.waitForFunction(() => Number(document.body.dataset.inset) > 0);
   await click("Settings");
   await click("Back to Looper");

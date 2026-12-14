@@ -17,60 +17,75 @@ fn draggable(x: f64, top: f64, width: f64, inset: usize) -> bool {
     (0.0..HEADER_HEIGHT).contains(&top) && x >= CONTROL_END && x < width - inset as f64
 }
 
+#[derive(Clone, Copy, Default)]
+struct Gesture {
+    anchor: Option<(f64, f64)>,
+    zoom_on_release: bool,
+}
+
+impl Gesture {
+    fn press(hit: bool, clicks: isize, x: f64, y: f64) -> Self {
+        Self {
+            anchor: hit.then_some((x, y)),
+            zoom_on_release: hit && clicks == 2,
+        }
+    }
+
+    fn drag(&mut self, screen_x: f64, screen_y: f64) -> Option<(f64, f64)> {
+        let (x, y) = self.anchor?;
+        self.zoom_on_release = false;
+        Some((screen_x - x, screen_y - y))
+    }
+}
+
 pub fn install(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
     let main_window = window.ns_window()?;
     let main_thread = MainThreadMarker::new().ok_or("Expected AppKit main thread")?;
-    let anchor = std::cell::Cell::new(None::<(f64, f64)>);
+    let gesture = std::cell::Cell::new(Gesture::default());
     let handler = RcBlock::new(move |pointer: NonNull<NSEvent>| {
-        // AppKit supplies a live event for this synchronous callback. WebKit IPC can arrive
-        // after the original mouse-down, too late to use it for a native window drag.
+        // AppKit owns the event for the duration of this synchronous monitor callback.
         let event = unsafe { pointer.as_ref() };
-        let kind = event.r#type();
-        if kind != NSEventType::LeftMouseDragged {
-            anchor.set(None);
-        }
-        let Some(window) = event.window(main_thread) else {
+        let Some(window) = event.window(main_thread).filter(|window| {
+            std::ptr::from_ref(&**window).cast() == main_window
+                && !window.styleMask().contains(NSWindowStyleMask::FullScreen)
+        }) else {
+            gesture.set(Gesture::default());
             return pointer.as_ptr();
         };
-        if std::ptr::from_ref(&*window).cast() != main_window
-            || window.styleMask().contains(NSWindowStyleMask::FullScreen)
-        {
-            return pointer.as_ptr();
-        }
         let point = event.locationInWindow();
-        // When the window server takes over, drag events stop reaching this app.
-        // Otherwise keep the original grab point under the pointer ourselves.
-        if kind == NSEventType::LeftMouseDragged
-            && let Some((x, y)) = anchor.get()
-        {
+        let kind = event.r#type();
+        if kind == NSEventType::LeftMouseDown {
+            let size = window.frame().size;
+            let hit = draggable(
+                point.x,
+                size.height - point.y,
+                size.width,
+                RIGHT_INSET.load(Ordering::Relaxed),
+            );
+            gesture.set(Gesture::press(hit, event.clickCount(), point.x, point.y));
+            if hit && !window.isKeyWindow() {
+                window.makeKeyAndOrderFront(None);
+            }
+        }
+        if gesture.get().anchor.is_none() {
+            return pointer.as_ptr();
+        }
+        // Keep the entire gesture here, including mouse-up. Starting a second
+        // AppKit move from the event monitor leaves two owners of the same drag.
+        if kind == NSEventType::LeftMouseDragged {
             let mut origin = window.convertPointToScreen(point);
-            origin.x -= x;
-            origin.y -= y;
-            window.setFrameOrigin(origin);
-            return null_mut();
-        }
-        if kind != NSEventType::LeftMouseDown {
-            return pointer.as_ptr();
-        }
-        let size = window.frame().size;
-        if !draggable(
-            point.x,
-            size.height - point.y,
-            size.width,
-            RIGHT_INSET.load(Ordering::Relaxed),
-        ) {
-            return pointer.as_ptr();
-        }
-        if event.clickCount() == 2 {
+            let mut drag = gesture.get();
+            if let Some((x, y)) = drag.drag(origin.x, origin.y) {
+                gesture.set(drag);
+                origin.x = x;
+                origin.y = y;
+                window.setFrameOrigin(origin);
+            }
+        } else if kind == NSEventType::LeftMouseUp && gesture.take().zoom_on_release {
             window.performZoom(None);
-        } else {
-            anchor.set(Some((point.x, point.y)));
-            window.performWindowDragWithEvent(event);
         }
         null_mut()
     });
-    // The local monitor lives for this single-window app's lifetime. Return either
-    // the original event or null when AppKit has handled it.
     unsafe {
         NSEvent::addLocalMonitorForEventsMatchingMask_handler(
             NSEventMask::LeftMouseDown | NSEventMask::LeftMouseDragged | NSEventMask::LeftMouseUp,
@@ -84,6 +99,29 @@ pub fn install(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn repeated_drags_keep_the_grab_point_and_end_on_release() {
+        for (x, clicks) in [(100., 1), (500., 1), (760., 2), (135., 1)] {
+            let mut gesture = Gesture::press(true, clicks, x, 720.);
+            assert_eq!(gesture.drag(x + 300., 800.), Some((300., 80.)));
+            assert_eq!(gesture.drag(x - 120., 760.), Some((-120., 40.)));
+            assert!(!std::mem::take(&mut gesture).zoom_on_release);
+            assert_eq!(gesture.drag(600., 900.), None);
+        }
+    }
+
+    #[test]
+    fn only_a_stationary_double_click_in_the_header_zooms() {
+        for clicks in [1, 2] {
+            let mut control = Gesture::press(false, clicks, 25., 720.);
+            assert_eq!(control.drag(400., 800.), None);
+            assert!(!std::mem::take(&mut control).zoom_on_release);
+            let mut header = Gesture::press(true, clicks, 300., 720.);
+            assert_eq!(std::mem::take(&mut header).zoom_on_release, clicks == 2);
+            assert!(!std::mem::take(&mut header).zoom_on_release);
+        }
+    }
+
     #[test]
     fn header_excludes_controls_and_repository_picker() {
         for width in [640., 1060., 1600.] {
