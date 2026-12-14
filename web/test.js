@@ -16,10 +16,39 @@ const cwd = join(root, "example");
 mkdirSync(cwd);
 mkdirSync(join(root, "userdata"));
 writeFileSync(
+  join(root, "userdata", "settings.json"),
+  JSON.stringify({
+    favorites: [
+      { provider: "antigravity", model: "gemini-4-neon" },
+      { provider: "claudeAgent", model: "claude-opus-5-5" },
+      { provider: "claudeAgent", model: "old-model" },
+      { provider: "codex", model: "hidden" },
+    ],
+    providerModelPreferences: { codex: { hiddenModels: ["hidden"] } },
+  }),
+);
+execFileSync("sqlite3", [
+  join(root, "userdata", "statev2.sqlite"),
+  `
+CREATE TABLE orchestration_v2_projection_provider_threads(provider_thread_id,driver);
+CREATE TABLE orchestration_v2_projection_provider_turns(provider_thread_id,started_at,payload_json);
+INSERT INTO orchestration_v2_projection_provider_threads VALUES(1,'codex'),(2,'claudeAgent');
+INSERT INTO orchestration_v2_projection_provider_turns VALUES
+ (1,1,'{"model":"newest"}'),(1,2,'{"model":"older"}'),
+ (1,3,'{"model":"newest"}'),(2,4,'{"model":"claude-opus-5-5"}');
+`,
+]);
+writeFileSync(
   join(root, "userdata", "model-manifest.json"),
   JSON.stringify({
     manifest: {
       providers: {
+        codex: {
+          models: [
+            { slug: "unused", status: "current" },
+            { slug: "older", status: "current" },
+          ],
+        },
         claudeAgent: {
           models: [
             {
@@ -250,6 +279,17 @@ try {
   );
   await models.click();
   await page.getByRole("button", { name: "T3 Code" }).click();
+  assert.deepEqual(
+    await page.locator("#model-list [role=option] span").allTextContents(),
+    [
+      "Default",
+      "Gemini 4 Neon",
+      "Claude Opus 5.5",
+      "Newest",
+      "Older",
+      "Unused",
+    ],
+  );
   assert.equal(
     await page.getByRole("option", { name: "Retired model" }).count(),
     0,

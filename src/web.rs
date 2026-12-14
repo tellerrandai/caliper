@@ -236,24 +236,87 @@ fn t3_models() -> Result<Vec<Value>> {
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::home_dir().map(|home| home.join(".t3")))
         .context("No T3 home")?;
-    let cache: Value =
-        serde_json::from_slice(&std::fs::read(home.join("userdata/model-manifest.json"))?)?;
+    let directory = home.join("userdata");
+    let read = |file: &str| -> Option<Value> {
+        serde_json::from_slice(&std::fs::read(directory.join(file)).ok()?).ok()
+    };
+    let settings = read("settings.json").unwrap_or_default();
+    let client = read("client-settings.json").unwrap_or_default();
+    let favorites = settings["favorites"]
+        .as_array()
+        .or_else(|| client["favorites"].as_array());
+    let recent = recent_t3_models(&directory.join("statev2.sqlite")).unwrap_or_default();
+    let cache = read("model-manifest.json").unwrap_or_default();
+    let mut ranked = std::collections::HashMap::new();
+    for entry in favorites.into_iter().flatten().chain(&recent) {
+        if let (Some(driver), Some(slug)) = (entry["provider"].as_str(), entry["model"].as_str())
+            && matches!(driver, "codex" | "claudeAgent" | "cursor" | "antigravity")
+            && !slug.is_empty()
+            && !slug.starts_with('-')
+            && !slug.contains(char::is_whitespace)
+        {
+            let rank = ranked.len();
+            ranked.entry(format!("{driver}/{slug}")).or_insert(rank);
+        }
+    }
     let mut entries = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for driver in ["codex", "claudeAgent", "cursor", "antigravity"] {
-        let Some(models) = cache["manifest"]["providers"][driver]["models"].as_array() else {
-            continue;
-        };
-        for model in models {
-            if model["status"] == "current"
-                && let Some(slug) = model["slug"].as_str()
+        let hidden = &settings["providerModelPreferences"][driver]["hiddenModels"];
+        for slug in hidden
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            seen.insert(format!("{driver}/{slug}"));
+        }
+        let models = &cache["manifest"]["providers"][driver]["models"];
+        for model in models.as_array().into_iter().flatten() {
+            if let Some(slug) = model["slug"].as_str()
                 && !slug.is_empty()
             {
-                entries
-                    .push(json!({"id":format!("{driver}/{slug}"),"name":model["name"].as_str()}));
+                let id = format!("{driver}/{slug}");
+                if seen.insert(id.clone()) && model["status"] == "current" {
+                    entries.push(json!({"id":id,"name":model["name"].as_str()}));
+                }
             }
         }
     }
+    for id in ranked.keys().filter(|id| !seen.contains(*id)) {
+        entries.push(json!({"id":id}));
+    }
+    entries.sort_by_key(|entry| {
+        ranked
+            .get(entry["id"].as_str().unwrap_or_default())
+            .copied()
+            .unwrap_or(usize::MAX)
+    });
     Ok(entries)
+}
+
+fn recent_t3_models(database: &std::path::Path) -> Option<Vec<Value>> {
+    if !database.is_file() {
+        return None;
+    }
+    let output = std::process::Command::new("sqlite3")
+        .args(["-readonly", "-batch", "-init", "/dev/null", "-json"])
+        .arg(database)
+        .arg(
+            "WITH recent AS (
+            SELECT provider_thread_id, started_at, json_extract(payload_json, '$.model') AS slug
+            FROM orchestration_v2_projection_provider_turns ORDER BY rowid DESC LIMIT 2000
+        )
+        SELECT driver AS provider, slug AS model
+        FROM recent JOIN orchestration_v2_projection_provider_threads USING(provider_thread_id)
+        WHERE slug IS NOT NULL GROUP BY driver, slug ORDER BY MAX(started_at) DESC, driver, slug",
+        )
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&output.stdout).ok()
 }
 
 fn codex_models() -> Result<Vec<Value>> {
