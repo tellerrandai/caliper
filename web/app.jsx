@@ -127,8 +127,6 @@ const paths = {
   down: "m6 9 6 6 6-6",
   forward: "M4 12h16m-7-7 7 7-7 7",
   tune: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  minus: "M5 12h14",
-  plus: "M5 12h14M12 5v14",
 };
 function Icon(props) {
   return (
@@ -1024,10 +1022,6 @@ function Terrain() {
 }
 
 function Setup() {
-  const [override, setLimit] = createSignal(null);
-  const limit = () => override() ?? String(preferences().iterations);
-  const step = (amount) =>
-    setLimit(String(Math.max(1, Number(limit()) + amount)));
   return (
     <form
       class="setup"
@@ -1038,7 +1032,7 @@ function Setup() {
           "--provider",
           form.get("provider"),
           "--experiments",
-          form.get("experiments"),
+          String(preferences().iterations),
         ];
         const model = form.get("model").trim();
         if (model) options.push("--model", model);
@@ -1074,35 +1068,6 @@ function Setup() {
         />
         <div class="tools">
           <AgentSettings />
-          <div class="limit">
-            <button
-              type="button"
-              aria-label="Fewer iterations"
-              disabled={Number(limit()) <= 1}
-              onClick={() => step(-1)}
-            >
-              <Icon name="minus" />
-            </button>
-            <label>
-              <input
-                aria-label="Iterations"
-                name="experiments"
-                type="number"
-                min="1"
-                value={limit()}
-                onInput={(event) => setLimit(event.currentTarget.value)}
-                required
-              />
-              <span>{limit() === "1" ? "Iteration" : "Iterations"}</span>
-            </label>
-            <button
-              type="button"
-              aria-label="More iterations"
-              onClick={() => step(1)}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
           <button
             class="primary"
             title="Draft plan (Cmd or Ctrl + Enter)"

@@ -215,6 +215,14 @@ try {
     const trigger = models;
     await trigger.scrollIntoViewIfNeeded();
     const before = await geometry();
+    assert(
+      await page
+        .locator(".tools")
+        .evaluate(
+          (tools) =>
+            tools.scrollWidth <= tools.clientWidth && tools.clientHeight <= 42,
+        ),
+    );
     await trigger.click();
     await search.press("End");
     const menu = page.getByRole("listbox");
@@ -344,12 +352,18 @@ try {
     );
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("More iterations");
   assert.equal(
-    await page.getByLabel("Iterations", { exact: true }).inputValue(),
-    "21",
+    await page
+      .locator(
+        '.composer [name="experiments"], .composer [aria-label*="iteration" i]',
+      )
+      .count(),
+    0,
   );
-  await click("Fewer iterations");
+  await click("Settings");
+  assert.equal(await page.getByLabel("Default iterations").inputValue(), "20");
+  await page.getByLabel("Default iterations").fill("7");
+  await click("Back to Looper");
   await click("Draft plan");
   await page
     .getByRole("dialog")
@@ -358,7 +372,7 @@ try {
   await page.getByText("Full plan").click();
   assert.match(
     await page.locator("dialog pre").innerText(),
-    /"experiments": 20/,
+    /"experiments": 7/,
   );
   await page.getByText("Full plan").click();
   await click("Approve plan");
@@ -451,18 +465,10 @@ try {
     await page.getByLabel("Objective").inputValue(),
     "Keep my draft",
   );
-  assert.equal(
-    await page.getByLabel("Iterations", { exact: true }).inputValue(),
-    "12",
-  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await page.getByLabel("Objective").waitFor();
   assert.equal(await terrain.locator("animate").count(), 0);
-  assert.equal(
-    await page.getByLabel("Iterations", { exact: true }).inputValue(),
-    "12",
-  );
   await page
     .getByRole("button", { name: /Model, Claude, Claude Opus/ })
     .click();
@@ -472,6 +478,7 @@ try {
   );
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+,");
+  assert.equal(await page.getByLabel("Default iterations").inputValue(), "12");
   await click("Providers");
   assert.equal(await claudeModel.innerText(), "Claude Opus 5.5");
   for (const name of ["Grok Build", "Antigravity", "T3 Code"]) {

@@ -57,8 +57,7 @@ header b,
 footer,
 nav,
 .heading,
-.tools,
-.tools label {
+.tools {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -241,8 +240,6 @@ textarea:focus-visible {
   opacity: 1;
 }
 .tools,
-.tools label,
-.limit,
 .provider,
 .tools button,
 summary {
@@ -254,8 +251,7 @@ summary {
   margin-top: 8px;
   flex-wrap: wrap;
 }
-.provider,
-.limit {
+.provider {
   position: relative;
   background: #1a1a1a;
   border: 1px solid #2b2b2b;
@@ -396,50 +392,8 @@ summary {
   cursor: default;
   font-size: 12px;
 }
-.provider:hover,
-.limit:hover {
+.provider:hover {
   border-color: #444;
-}
-.limit {
-  padding: 0 2px;
-}
-.limit button {
-  padding: 0;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-}
-.limit button:disabled {
-  cursor: default;
-}
-.limit button svg {
-  width: 14px;
-}
-.limit label {
-  gap: 4px;
-  padding-right: 6px;
-  cursor: text;
-}
-.limit span,
-.limit input {
-  font:
-    450 13px Geist,
-    sans-serif;
-  color: #ccc;
-}
-.limit input {
-  appearance: textfield;
-  field-sizing: content;
-  min-width: 2ch;
-  max-width: 8ch;
-  text-align: right;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.limit input::-webkit-inner-spin-button {
-  appearance: none;
 }
 .tools .primary {
   margin-left: auto;
@@ -604,15 +558,6 @@ pre {
   .tools {
     gap: 6px;
   }
-  .tools .primary {
-    justify-content: center;
-    width: 100%;
-    margin-top: 6px;
-    height: 40px;
-  }
-  .limit {
-    margin-left: auto;
-  }
   textarea {
     min-height: 106px;
   }
@@ -621,17 +566,6 @@ pre {
   }
   .setup h1 {
     margin-bottom: 22px;
-  }
-}
-@media (max-width: 365px) {
-  .limit span {
-    display: none;
-  }
-  .limit label {
-    padding: 0 4px;
-  }
-  .limit input {
-    text-align: center;
   }
 }
 .review {
@@ -694,18 +628,12 @@ dialog footer:not(:empty) {
 }
 @media (max-width: 620px) {
   .tools .provider {
-    width: 100%;
+    flex: 1 1 0;
+    max-width: 224px;
     min-width: 0;
   }
   .tools .trigger {
     width: 100%;
-  }
-  .tools .primary {
-    width: auto;
-    margin: 0 0 0 auto;
-  }
-  .tools .limit {
-    margin-left: 0;
   }
   .search input {
     font-size: 16px;
