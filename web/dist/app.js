@@ -1935,7 +1935,7 @@ function Pa() {
 			name: Aa(e, n),
 			image: Ea[e.split("-").at(0)] ?? t.image
 		})).filter((t) => Na(t.name).includes(e) || Na(t.id).includes(e))), r = i().trim();
-		return r && /^[\w][\w.:/@+\[\]-]*$/.test(r) && !t.some((t) => t.id === r || Na(t.name) === e) && t.push({
+		return r && /^[\w][\w.:/@+[\]-]*$/.test(r) && !t.some((t) => t.id === r || Na(t.name) === e) && t.push({
 			id: r,
 			name: "Use “" + r + "”",
 			image: Ta.find((e) => e.id === n()).image

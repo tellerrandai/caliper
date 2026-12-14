@@ -210,7 +210,7 @@ function AgentSettings() {
     const custom = query().trim();
     if (
       custom &&
-      /^[\w][\w.:/@+\[\]-]*$/.test(custom) &&
+      /^[\w][\w.:/@+[\]-]*$/.test(custom) &&
       !entries.some(
         (entry) => entry.id === custom || normalize(entry.name) === term,
       )
