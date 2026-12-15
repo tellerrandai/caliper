@@ -6,7 +6,7 @@ export const repository = "https://github.com/tellerrandai/looper";
 export const description =
   "Looper runs your coding agent in isolated Git worktrees, tests each change against the same benchmark, and shows you the best diff.";
 export const pages = [
-  { path: "/", title: "Looper · Run agents in a loop.", summary: description },
+  { path: "/", title: "Looper · Run loops.", summary: description },
   {
     path: "/changelog",
     title: "Changelog · Looper",

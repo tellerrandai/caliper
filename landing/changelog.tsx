@@ -57,7 +57,7 @@ export function Changelog() {
       .then(setReleases)
       .catch(() => setReleases(snapshot));
     return () => {
-      document.title = "Looper · Run agents in a loop.";
+      document.title = "Looper · Run loops.";
     };
   });
   return (
