@@ -522,6 +522,13 @@ function App() {
           <img src={tellerrandWordmark} alt="" width="120" height="20" />
         </a>
         <a href={releases + "/tag/" + version}>{version}</a>
+        <a
+          href="https://tellerrand.ai/imprint/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Imprint
+        </a>
         <a href={repo + "/blob/main/LICENSE"}>
           MIT License <Icon src={arrow} />
         </a>
