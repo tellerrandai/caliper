@@ -433,10 +433,11 @@ function App() {
           <main>
             <section class="hero">
               <Loop />
-              <h1>Optimize in a loop.</h1>
+              <h1>Optimize code with AI agents</h1>
               <p>
-                Give your coding agent a goal. Looper runs experiments, verifies
-                each result, and brings you the best diff to review.
+                Pick a metric like build time or memory use. Looper runs your
+                coding agent, benchmarks each change, and shows you the best
+                diff.
               </p>
               <Install />
             </section>
@@ -454,20 +455,21 @@ function App() {
             <section class="explain">
               <h2>How it works</h2>
               <dl>
-                <dt>Set the benchmark</dt>
+                <dt>Define the benchmark</dt>
                 <dd>
-                  Describe what to improve. Review the metric, tests and
-                  iteration budget before the first run.
+                  Describe what to improve. Review the tests and measurement
+                  command Looper proposes, or supply your own.
                 </dd>
-                <dt>Run the loop</dt>
+                <dt>Test each change</dt>
                 <dd>
-                  A fresh agent tries each idea in an isolated Git worktree.
-                  Looper measures it independently and records what worked.
+                  The agent tries one change at a time in a separate Git
+                  worktree. Looper runs the tests and compares the score with
+                  the best result so far.
                 </dd>
                 <dt>Review the diff</dt>
                 <dd>
-                  Compare the best result with your baseline. Your checkout
-                  stays untouched until you apply the change.
+                  Review the patch and the measurements. Looper changes your
+                  working tree only when you apply the patch.
                 </dd>
               </dl>
             </section>
