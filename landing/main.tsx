@@ -328,31 +328,24 @@ function Example() {
     </section>
   );
 }
+const [mode, setMode] = createSignal("desktop");
+
+const dialog = () => document.querySelector<HTMLDialogElement>("#install");
+function openInstaller(mode: "desktop" | "cli") {
+  setMode(mode);
+  dialog()?.showModal();
+}
 function Install() {
-  const [mode, setMode] = createSignal("desktop");
   const [status, setStatus] = createSignal("Copy");
-  const dialog = () => document.querySelector<HTMLDialogElement>("#install");
   return (
     <>
       <div class="actions">
-        <button
-          class="primary"
-          onClick={() => {
-            setMode("desktop");
-            dialog()?.showModal();
-          }}
-        >
+        <button class="primary" onClick={() => openInstaller("desktop")}>
           <Icon src={download} />
           Download Looper
         </button>
         <CopyPrompt />
-        <button
-          class="install-cli"
-          onClick={() => {
-            setMode("cli");
-            dialog()?.showModal();
-          }}
-        >
+        <button class="install-cli" onClick={() => openInstaller("cli")}>
           <Icon src={terminal} />
           Install CLI
         </button>
@@ -515,6 +508,21 @@ function App() {
                   working tree only when you apply the patch.
                 </dd>
               </dl>
+            </section>
+            <section class="get-started">
+              <h2>Get Looper</h2>
+              <div class="actions">
+                <button
+                  class="primary"
+                  onClick={() => openInstaller("desktop")}
+                >
+                  <Icon src={download} />
+                  Download app
+                </button>
+                <a href={link("quickstart")}>
+                  Quickstart <Icon src={arrow} />
+                </a>
+              </div>
             </section>
           </main>
         }

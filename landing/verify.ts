@@ -150,6 +150,9 @@ try {
     );
     await dialog.getByRole("link", { name: "Desktop guide" }).waitFor();
     await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Download app" }).click();
+    await dialog.getByRole("link", { name: "Desktop guide" }).waitFor();
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Install CLI" }).click();
     await dialog.waitFor();
     assert.match(await dialog.innerText(), /install.sh/);
