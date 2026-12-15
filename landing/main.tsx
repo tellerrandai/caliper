@@ -393,7 +393,9 @@ function Install() {
           <Icon src={download} />
           Download Looper
         </button>
+        <CopyPrompt />
         <button
+          class="install-cli"
           onClick={() => {
             setMode("cli");
             dialog()?.showModal();
@@ -402,7 +404,6 @@ function Install() {
           <Icon src={terminal} />
           Install CLI
         </button>
-        <CopyPrompt />
       </div>
       <dialog
         id="install"
