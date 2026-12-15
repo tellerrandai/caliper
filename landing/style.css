@@ -212,7 +212,7 @@ h1 {
   letter-spacing: -0.019em;
   max-width: 41ch;
   margin: 0;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .actions {
   justify-content: center;
