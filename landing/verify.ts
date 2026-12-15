@@ -288,9 +288,7 @@ try {
       assert.equal(await page.title(), title + " · Looper Docs");
     }
     await page.locator("header .brand").click();
-    await page
-      .getByRole("heading", { name: "Run agents in a loop." })
-      .waitFor();
+    await page.getByRole("heading", { name: "Run loops." }).waitFor();
   }
   await page.unroute("https://api.github.com/**");
   const release = {

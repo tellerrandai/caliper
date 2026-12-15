@@ -49,7 +49,7 @@ try {
           "og:type": isHome ? "website" : "article",
           "og:site_name": "Looper",
           "og:image": origin + "/looper.png",
-          "og:image:alt": "Looper – Run agents in a loop.",
+          "og:image:alt": "Looper – Run loops.",
           "twitter:card": "summary_large_image",
         };
         for (const [name, content] of Object.entries(tags)) {
