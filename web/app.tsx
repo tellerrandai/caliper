@@ -505,6 +505,9 @@ function DropdownList(props: ListProps) {
               <img src={item.image} alt="" width="16" height="16" />
             </Show>
             <span>{item.name}</span>
+            <Show when={item.description}>
+              <small>{item.description}</small>
+            </Show>
             <Show when={item.id === props.value}>
               <Icon name="check" />
             </Show>
@@ -1088,7 +1091,19 @@ function AgentSettings() {
         aria-label="Select model"
         hidden={!open()}
         onKeyDown={(event) => {
-          if (event.key === "Escape") close(true);
+          if (event.key === "Escape") {
+            close(true);
+          }
+          if (
+            event.key === "Tab" &&
+            !event.shiftKey &&
+            event.target === search()
+          ) {
+            event.preventDefault();
+            menu()
+              ?.querySelector<HTMLButtonElement>(".sources button")
+              ?.focus();
+          }
         }}
       >
         <div class="sources" role="group" aria-label="Providers">
@@ -1685,6 +1700,7 @@ function Changes() {
   const [selected, setSelected] = createSignal(0);
   const [viewed, setViewed] = createSignal(new Set<number>());
   const [raw, setRaw] = createSignal(false);
+  const [confirming, setConfirming] = createSignal(false);
   const file = () => files().at(selected())!;
   const stats = createMemo(() =>
     files().reduce<{ added: number; removed: number }>(
@@ -1712,11 +1728,7 @@ function Changes() {
           <h2 title={panel()?.apply?.toString()}>{plan().objective}</h2>
           <Show
             when={run().best === panel()?.apply}
-            fallback={
-              <small>
-                A newer result is available. Reopen the diff to review it.
-              </small>
-            }
+            fallback={<small>A newer result is available.</small>}
           >
             <small class="evidence">
               {format(run().initial?.mean)} → {format(run().score?.mean)}{" "}
@@ -1732,10 +1744,62 @@ function Changes() {
           when={!panel()?.applied}
           fallback={<b class="added">Applied to working tree</b>}
         >
+          <Show
+            when={run().best === panel()?.apply}
+            fallback={
+              <button
+                disabled={!!busy()}
+                onClick={() => {
+                  setRaw(false);
+                  setSelected(0);
+                  setViewed(new Set<number>());
+                  setConfirming(false);
+                  void execute("Review changes", "diff");
+                }}
+              >
+                Reload diff
+              </button>
+            }
+          >
+            <Show
+              when={!confirming()}
+              fallback={
+                <button
+                  disabled={!!busy()}
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancel
+                </button>
+              }
+            >
+              <button
+                class="primary"
+                disabled={!!busy()}
+                onClick={() => setConfirming(true)}
+              >
+                Apply changes
+              </button>
+            </Show>
+          </Show>
+        </Show>
+      </header>
+      <Show
+        when={
+          confirming() && !panel()?.applied && run().best === panel()?.apply
+        }
+      >
+        <div class="confirm-patch" role="group" aria-label="Confirm patch">
+          <p>
+            Apply {countLabel(files().length, "file")} to{" "}
+            <b>{snapshot()?.project}</b>?
+            <Show when={files().length > 1 && viewed().size < files().length}>
+              {" "}
+              · {files().length - viewed().size} unviewed
+            </Show>
+          </p>
           <button
             class="primary"
-            disabled={!!busy() || run().best !== panel()?.apply}
-            title="Apply the complete patch to your working tree"
+            disabled={!!busy()}
             onClick={() => {
               const maybeRevision = panel()?.apply;
               if (maybeRevision) {
@@ -1743,10 +1807,10 @@ function Changes() {
               }
             }}
           >
-            {busy() || "Apply changes"}
+            {busy() || "Confirm apply"}
           </button>
-        </Show>
-      </header>
+        </div>
+      </Show>
       <Show when={failure()}>
         <p role="alert">{failure()}</p>
       </Show>
@@ -1788,24 +1852,26 @@ function Changes() {
               aria-pressed={ariaBoolean(raw())}
               onClick={() => setRaw(!raw())}
             >
-              {raw() ? "Diff" : "Raw"}
+              Raw
             </button>
-            <label>
-              <input
-                type="checkbox"
-                checked={viewed().has(selected())}
-                onChange={(event) => {
-                  const next = new Set(viewed());
-                  if (event.currentTarget.checked) {
-                    next.add(selected());
-                  } else {
-                    next.delete(selected());
-                  }
-                  setViewed(next);
-                }}
-              />
-              Viewed
-            </label>
+            <Show when={files().length > 1}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={viewed().has(selected())}
+                  onChange={(event) => {
+                    const next = new Set(viewed());
+                    if (event.currentTarget.checked) {
+                      next.add(selected());
+                    } else {
+                      next.delete(selected());
+                    }
+                    setViewed(next);
+                  }}
+                />
+                Viewed
+              </label>
+            </Show>
           </div>
           <div class="patch-scroll">
             <Show
@@ -2034,19 +2100,38 @@ function App() {
                 >
                   <Icon name="sidebar" />
                 </button>
-                <button
-                  type="button"
-                  class="context project"
-                  data-tauri-drag-region="false"
-                  disabled={choosing() || !!busy()}
-                  onClick={() => chooseRepository()}
-                  title="Open repository"
-                  aria-keyshortcuts="Meta+O Control+O"
-                >
+                <div class="context project">
                   <Icon name="folder" />
-                  <span>{snapshot()?.project || "Open repository"}</span>
-                  <Icon name="down" />
-                </button>
+                  <Dropdown
+                    id="repo-menu"
+                    label="Switch repository"
+                    value={
+                      repositories().find((entry) => entry.selected)?.path ?? ""
+                    }
+                    displayValue={snapshot()?.project || "Open repository"}
+                    disabled={choosing() || !!busy()}
+                    items={[
+                      ...sortedRepositories().map((entry) => ({
+                        id: entry.path,
+                        name: repositoryName(entry.path) ?? entry.path,
+                        description: entry.objective
+                          ? [entry.status, entry.gain].join(" · ")
+                          : undefined,
+                      })),
+                      { id: "", name: "Open repository…" },
+                    ]}
+                    onPick={(path) => {
+                      if (
+                        !path ||
+                        !repositories().some(
+                          (entry) => entry.selected && entry.path === path,
+                        )
+                      ) {
+                        void chooseRepository(path);
+                      }
+                    }}
+                  />
+                </div>
               </Show>
             </Show>
           </Show>

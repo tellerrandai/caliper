@@ -1699,3 +1699,62 @@ button.row:hover {
 .row span:nth-of-type(2) {
   text-transform: capitalize;
 }
+.native .project .setting-dropdown {
+  border: none;
+  background: none;
+  width: auto;
+  height: 30px;
+  padding: 0;
+}
+.native .project .setting-dropdown:hover {
+  color: white;
+}
+.native .project .setting-dropdown svg {
+  width: 13px;
+}
+#repo-menu small {
+  font: 400 11px Geist;
+}
+#repo-menu li:last-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.mast-actions {
+  transition: opacity 0.15s;
+}
+main:has(dialog[open]) .mast-actions {
+  opacity: 0.35;
+}
+.confirm-patch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.confirm-patch p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.confirm-patch b {
+  color: var(--text);
+}
+.repositories i.blocked,
+.repositories i.failed {
+  background: #ff8171;
+}
+.repositories i.draft {
+  background: none;
+  border: 1px solid var(--muted);
+}
+@media (max-width: 759px) {
+  .repositories,
+  .mast-actions [aria-label="Toggle repositories"] {
+    display: none;
+  }
+  .run-view .ticks {
+    display: flex;
+  }
+}

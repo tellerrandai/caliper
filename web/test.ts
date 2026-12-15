@@ -307,7 +307,14 @@ try {
         bounds.x + bounds.width <= width,
     );
     assert.deepEqual(await geometry(), before);
-    await search.press("Escape");
+    await search.press("Tab");
+    assert(
+      await page
+        .locator(".sources button")
+        .first()
+        .evaluate((element) => element === document.activeElement),
+    );
+    await page.keyboard.press("Escape");
     assert.deepEqual(await geometry(), before);
     assert(
       await models.evaluate((element) => element === document.activeElement),
@@ -484,8 +491,7 @@ try {
       ),
     1,
   );
-  await page.getByLabel("Viewed").check();
-  assert(await page.getByLabel("Viewed").isChecked());
+  assert.equal(await page.getByLabel("Viewed").count(), 0);
   await click("Raw");
   assert.match(
     await page.locator(".patch-scroll pre").innerText(),
@@ -493,6 +499,10 @@ try {
   );
   await page.locator(".patch-head button").click();
   await click("Apply changes");
+  await click("Cancel");
+  assert.equal(readFileSync(join(cwd, "score"), "utf8"), "100\nunchanged\n");
+  await click("Apply changes");
+  await click("Confirm apply");
   await page.getByText("Applied to working tree").waitFor();
   assert.equal(readFileSync(join(cwd, "score"), "utf8"), "40\nunchanged\n");
   await click("Close");
@@ -686,6 +696,12 @@ try {
     560,
   );
   await page.locator(".repositories").waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 640, height: 480 });
+  const switcher = page.getByRole("combobox", { name: "Switch repository" });
+  await switcher.press("Enter");
+  await switcher.press("ArrowDown");
+  await switcher.press("Enter");
+  await page.locator(".project").getByText("other").waitFor();
   await page.waitForFunction(
     () =>
       Number(document.body.dataset.inset) ===
