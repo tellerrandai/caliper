@@ -1,4 +1,3 @@
-import activityGlyph from "lucide-static/icons/activity.svg?raw";
 import riseGlyph from "lucide-static/icons/trending-up.svg?raw";
 import fallGlyph from "lucide-static/icons/trending-down.svg?raw";
 import archiveGlyph from "lucide-static/icons/archive.svg?raw";
@@ -292,7 +291,7 @@ const GLYPH_BY_NAME = {
   archive: archiveGlyph,
   fall: fallGlyph,
   rise: riseGlyph,
-  activity: activityGlyph,
+
   file: fileGlyph,
   sidebar: sidebarGlyph,
   plus: plusGlyph,
@@ -1236,10 +1235,6 @@ function Setup() {
       <Loop paused={!preferences().animate || !!settingsPage()} />
       <h1>What are we looping?</h1>
       <div class="composer">
-        <div class="repo-tag">
-          <Icon name="folder" />
-          {snapshot()?.project}
-        </div>
         <textarea
           ref={(element) => {
             setEditor(element);
@@ -1327,6 +1322,9 @@ function Chart() {
         : [
             {
               index,
+              accepted:
+                index === 0 ||
+                snapshot()?.records.at(index - 1)?.outcome === "improved",
               value,
               x: (100 * index) / Math.max(1, values.length - 1),
               y: high === low ? 50 : 90 - (80 * (value - low)) / (high - low),
@@ -1337,7 +1335,18 @@ function Chart() {
       low,
       high,
       points,
-      path: points.map((point) => point.x + "," + point.y).join(" "),
+      path:
+        points
+          .filter((point) => point.accepted)
+          .map((point, index) =>
+            index === 0
+              ? "M" + point.x + " " + point.y
+              : "H" + point.x + " V" + point.y,
+          )
+          .join(" ") +
+        (points.some((point) => point.accepted) && values.length > 1
+          ? " H100"
+          : ""),
     };
   });
   const marker = () => series().points.find((point) => point.index === hover());
@@ -1378,8 +1387,8 @@ function Chart() {
               stroke="var(--line)"
               vector-effect="non-scaling-stroke"
             />
-            <polyline
-              points={series().path}
+            <path
+              d={series().path}
               fill="none"
               stroke="var(--accent)"
               stroke-width="2"
@@ -1387,20 +1396,19 @@ function Chart() {
               stroke-linejoin="round"
             />
           </svg>
-          <svg role="img" aria-label="Measured score by iteration">
+          <svg
+            role="img"
+            aria-label="Best verified result with individual measurements"
+          >
             <For each={series().points}>
               {(point) => (
                 <circle
                   cx={point.x + "%"}
                   cy={point.y + "%"}
                   r={point.index === hover() ? 5 : 3.5}
-                  stroke="var(--accent)"
-                  stroke-width="2"
-                  fill={
-                    point.value === run().score?.mean
-                      ? "var(--accent)"
-                      : "var(--bg)"
-                  }
+                  stroke={point.accepted ? "var(--accent)" : "var(--faint)"}
+                  stroke-width="1.5"
+                  fill={point.accepted ? "var(--accent)" : "var(--bg)"}
                 >
                   <title>
                     {point.index ? "#" + point.index : "Baseline"} ·{" "}
@@ -1545,18 +1553,10 @@ function Overview() {
         <small>
           {run().count} / {plan().budget.experiments}
         </small>
-        <progress
-          aria-label="Iterations completed"
-          value={run().count}
-          max={plan().budget.experiments}
-        />
       </div>
       <Show when={isRunning() || run().pending}>
-        <div class="active-work">
-          <div>
-            <Icon name="activity" />
-            {isRunning() ? run().phase || "Running" : "Pending"}
-          </div>
+        <div class="row active-work">
+          <span>{run().pending ? "#" + (run().count + 1) : "—"}</span>
           <b>
             {run().pending?.idea.hypothesis ||
               (run().phase === "orchestrator"
@@ -1565,6 +1565,16 @@ function Overview() {
                   ? "Preparing the next measurement"
                   : "Establishing the baseline")}
           </b>
+          <span>
+            {isRunning()
+              ? run().phase === "verification"
+                ? "Measuring"
+                : run().phase === "orchestrator"
+                  ? "Planning"
+                  : "Running"
+              : "Pending"}
+          </span>
+          <em aria-hidden="true">—</em>
         </div>
       </Show>
       <For

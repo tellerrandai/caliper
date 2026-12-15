@@ -185,13 +185,13 @@ button:hover {
   background: var(--hover);
 }
 button.primary {
-  color: #0d0d0d;
-  background: var(--brand);
+  color: var(--bg);
+  background: var(--text);
   padding: 6px 13px;
   font-weight: 550;
 }
 button.primary:hover {
-  background: var(--accent);
+  background: white;
 }
 button:disabled {
   opacity: 0.55;
@@ -929,7 +929,7 @@ dialog footer:not(:empty) {
   background: #888;
 }
 i.running {
-  background: var(--accent);
+  background: var(--text);
 }
 i.success {
   background: #80d9ab;
@@ -983,20 +983,12 @@ form.setup h1 {
 form.setup .composer {
   padding: 14px 12px 11px;
 }
-.repo-tag,
 .starters,
 .starters button {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.repo-tag {
-  margin: 2px 8px 4px;
-  font-size: 12px;
-  color: #b1b1b1;
-  overflow-wrap: anywhere;
-}
-.repo-tag svg,
 .starters svg {
   width: 14px;
   height: 14px;
@@ -1321,9 +1313,7 @@ dialog.review-window {
 .run-view button:not(.row),
 .score,
 .gain,
-.iteration-head,
-.active-work,
-.active-work div {
+.iteration-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1426,7 +1416,7 @@ dialog.review-window {
   color: var(--faint);
 }
 .gain {
-  color: var(--accent);
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
   gap: 5px;
@@ -1556,40 +1546,9 @@ dialog.review-window {
   color: var(--faint);
 }
 .iteration-head {
-  padding: 0 10px 12px;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--line);
 }
-.iteration-head progress {
-  margin-left: auto;
-  width: 96px;
-  height: 2px;
-  border: none;
-  appearance: none;
-  background: var(--line-strong);
-}
-.iteration-head progress::-webkit-progress-bar {
-  background: var(--line-strong);
-}
-.iteration-head progress::-webkit-progress-value {
-  background: var(--accent);
-}
-.active-work {
-  padding: 13px 10px;
-  gap: 14px;
-  border-bottom: 1px solid var(--line);
-  box-shadow: inset 2px 0 var(--accent);
-}
-.active-work div {
-  color: var(--accent);
-  font-size: 12px;
-  text-transform: capitalize;
-  font-weight: 500;
-  min-width: 92px;
-}
-.active-work svg {
-  width: 14px;
-}
-.active-work b,
 .row b {
   font-weight: 430;
   overflow-wrap: anywhere;
@@ -1606,13 +1565,13 @@ dialog.review-window {
   border: none;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
-  padding: 13px 10px;
+  padding: 13px 0;
   white-space: normal;
   gap: 10px;
   align-items: baseline;
   color: #e3e3e3;
 }
-.row:hover {
+button.row:hover {
   background: #101010;
 }
 .row > span:first-child {
@@ -1656,11 +1615,6 @@ dialog.review-window {
     margin-left: auto;
     display: grid;
     gap: 0;
-  }
-  .active-work {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
   }
   .row {
     grid-template-columns: 20px 1fr auto;
@@ -1729,9 +1683,22 @@ dialog.review-window {
   .iteration-head {
     padding-bottom: 6px;
   }
-  .run-view .active-work {
-    padding-block: 8px;
-    flex-direction: row;
-    align-items: center;
+}
+
+.active-work span:nth-of-type(2) {
+  color: var(--text);
+}
+.active-work b {
+  color: var(--text);
+}
+.active-work em {
+  color: var(--faint);
+}
+@media (max-height: 520px) {
+  .run-view .curve {
+    height: 60px;
+  }
+  .run-view .ticks {
+    display: none;
   }
 }
