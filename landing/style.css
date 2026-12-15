@@ -462,6 +462,39 @@ code {
     height: 38px;
   }
 }
+.get-started {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto;
+  max-width: 900px;
+  border-top: 1px solid var(--line);
+  padding: 56px 0;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.get-started h2 {
+  font-size: clamp(36px, 4vw, 54px);
+}
+.get-started .actions {
+  margin: 0;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .get-started {
+    flex-direction: column;
+  }
+  .get-started .actions {
+    gap: 14px;
+  }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+  .hero .actions button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
 dialog .bar button {
   height: 30px;
   width: 30px;
