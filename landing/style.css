@@ -7,12 +7,15 @@
 }
 :root {
   color-scheme: dark;
-  --line: #262827;
-  --mint: #89eaca;
+  --line: #282626;
+  --brand: #ff481c;
+  --accent: #ff6842;
+  --tint: #ff481c1a;
+  accent-color: var(--brand);
   --text: #f4f6f5;
   --dim: #a5aaa8;
-  --surface: #090b0a;
-  background: #050606;
+  --surface: #0b0a0a;
+  background: #060606;
   color: var(--text);
   font:
     15px/1.5 Geist,
@@ -62,7 +65,7 @@ header {
   top: 0;
   z-index: 5;
   height: 60px;
-  background: #050606ed;
+  background: #060606ed;
   backdrop-filter: blur(16px);
   border-bottom: 1px solid #ffffff0f;
 }
@@ -85,6 +88,16 @@ a:hover,
 .brand {
   color: var(--text);
 }
+.brand svg {
+  color: var(--brand);
+}
+:focus-visible {
+  outline-color: var(--accent);
+}
+::selection {
+  color: #fff;
+  background: #a12c11;
+}
 .brand {
   font-size: 21px;
   font-weight: 600;
@@ -104,6 +117,7 @@ a .icon {
   text-align: center;
 }
 .art {
+  background: radial-gradient(ellipse at center, #ff3a090d, transparent 62%);
   display: block;
   width: min(100%, 760px);
   margin: 12px auto 0;
@@ -135,8 +149,8 @@ h1 {
 }
 button {
   color: #eceeed;
-  background: #111312;
-  border: 1px solid #333735;
+  background: #131212;
+  border: 1px solid #363332;
   justify-content: center;
   font-weight: 500;
   gap: 9px;
@@ -146,15 +160,15 @@ button {
   letter-spacing: -0.012em;
 }
 button:not(:disabled):hover {
-  background: #242825;
+  background: #272525;
 }
 button.primary {
   color: #0a0a0a;
-  background: #f2f5f4;
+  background: var(--brand);
   border-color: transparent;
 }
 button.primary:hover {
-  background: #c9f8e9;
+  background: var(--accent);
 }
 .primary .icon {
   filter: none;
@@ -198,7 +212,7 @@ button:disabled {
 .demo,
 dialog {
   background: var(--surface);
-  border: 1px solid #303431;
+  border: 1px solid #343130;
   border-radius: 17px;
   box-shadow: 0 0 0 5px #ffffff04;
   overflow: hidden;
@@ -210,7 +224,7 @@ dialog {
 }
 .bar {
   border-bottom: 1px solid var(--line);
-  background: #101211;
+  background: #121111;
 }
 .bar strong {
   font-weight: 540;
@@ -247,7 +261,7 @@ code {
 .chart,
 .accent,
 .metrics .accent {
-  color: var(--mint);
+  color: var(--accent);
 }
 .cases {
   display: flex;
@@ -264,8 +278,8 @@ code {
   border-radius: 8px;
 }
 .cases button[aria-pressed="true"] {
-  color: white;
-  background: #1a1d1c;
+  color: var(--accent);
+  background: var(--tint);
 }
 .change {
   border-top: 1px solid var(--line);
@@ -369,7 +383,7 @@ dialog p {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #030504;
+  background: #050404;
   border: 1px solid var(--line);
   padding: 10px 12px 10px 16px;
   border-radius: 10px;
@@ -421,14 +435,14 @@ dialog p {
   color: var(--dim);
 }
 .build:hover {
-  color: var(--mint);
+  color: var(--accent);
 }
 code {
   display: block;
   padding: 18px 0;
   overflow-wrap: anywhere;
   user-select: all;
-  color: var(--mint);
+  color: var(--accent);
 }
 @media (max-width: 620px) {
   header {

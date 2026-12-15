@@ -152,22 +152,22 @@ function Loop() {
       aria-hidden="true"
       viewBox="-400 -151 800 302"
       fill="none"
-      stroke-width=".92"
+      stroke-width="1.15"
     >
       <defs>
-        <linearGradient id="silver" x1="0" y1="0" x2=".15" y2="1">
-          <stop stop-color="#fff" />
-          <stop offset=".42" stop-color="#ccc" />
-          <stop offset=".78" stop-color="#999" />
-          <stop offset="1" stop-color="#777" />
+        <linearGradient id="ember" x1="0" y1="0" x2=".15" y2="1">
+          <stop stop-color="#ff8447" />
+          <stop offset=".38" stop-color="var(--brand)" />
+          <stop offset=".7" stop-color="#ff3612" />
+          <stop offset="1" stop-color="#ea270c" />
         </linearGradient>
       </defs>
       <For each={depths}>
         {(depth) => (
           <path
             d={contour(depth, 0)}
-            stroke="url(#silver)"
-            opacity={0.95 - depth * 0.79}
+            stroke="url(#ember)"
+            opacity={1 - depth * 0.82}
           >
             <Show when={animated()}>
               <animate
@@ -293,8 +293,8 @@ function Example() {
         >
           <defs>
             <linearGradient id="shade" x2="0" y2="1">
-              <stop stop-color="#87edc8" stop-opacity=".16" />
-              <stop offset="1" stop-color="#87edc8" stop-opacity=".01" />
+              <stop stop-color="var(--brand)" stop-opacity=".16" />
+              <stop offset="1" stop-color="var(--brand)" stop-opacity=".01" />
             </linearGradient>
           </defs>
           <path
