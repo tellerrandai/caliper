@@ -25,7 +25,7 @@
   color: var(--dim);
 }
 .docs label:focus-within {
-  border-color: var(--mint);
+  border-color: var(--accent);
 }
 .docs input {
   font: inherit;
@@ -62,8 +62,8 @@
   background: #121414;
 }
 .docs nav [aria-current] {
-  background: #141a18;
-  color: var(--mint);
+  background: var(--tint);
+  color: var(--accent);
 }
 .docs article {
   outline: none;
@@ -77,7 +77,7 @@
   font-size: 12px;
 }
 .docs .guide-bar small {
-  color: var(--mint);
+  color: var(--accent);
 }
 .docs h1 {
   font-size: clamp(36px, 5vw, 56px);
@@ -108,7 +108,7 @@
 }
 .docs .note {
   font-size: 14px;
-  border-left: 2px solid #41675c;
+  border-left: 2px solid #aa391e;
   padding-left: 16px;
   margin-top: 20px;
   color: var(--dim);
@@ -121,7 +121,7 @@
   font-family: inherit;
   margin: 0;
   border: 1px solid var(--line);
-  background: #0d0f0f;
+  background: #100e0e;
   padding: 18px 52px 18px 18px;
   border-radius: 12px;
   white-space: pre-wrap;
@@ -131,7 +131,7 @@
     14px/1.65 Geist,
     system-ui,
     sans-serif;
-  color: #c0e8dc;
+  color: #f3d9d2;
   padding: 0;
   user-select: text;
 }
@@ -162,7 +162,7 @@
   gap: 20px;
 }
 .pager .next-guide {
-  color: var(--mint);
+  color: var(--accent);
   margin-left: auto;
 }
 @media (max-height: 690px) {
