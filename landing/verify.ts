@@ -216,6 +216,19 @@ try {
           getComputedStyle(element).fontFamily.includes("Geist"),
         ),
     );
+    await page.getByRole("link", { name: "Desktop app", exact: true }).click();
+    const images = page.locator(".doc-shot img");
+    await images.first().waitFor();
+    assert.equal(await images.count(), 5);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate(async (element) => {
+        if (!(element instanceof HTMLImageElement) || !element.alt) {
+          throw new Error("Missing screenshot or alternative text");
+        }
+        await element.decode();
+      });
+    }
     const search = page.getByRole("searchbox");
     await search.fill("landlock");
     await search.press("Enter");
