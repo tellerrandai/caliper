@@ -472,12 +472,19 @@ try {
   assert.equal(await page.locator(".stats strong").first().innerText(), "40");
   await page.locator(".curve").hover();
   await page.locator(".crosshair").waitFor();
-  await page.locator("button.row").click();
+  await page.mouse.move(0, 0);
+  await page.locator("button.row").focus();
+  await page
+    .locator(".crosshair")
+    .getByText(/improved/)
+    .waitFor();
+  await page.keyboard.press("Enter");
   await page
     .getByRole("dialog")
     .getByText(/Simplify the implementation/)
     .waitFor();
   await click("Close");
+  await page.locator("button.row:focus").waitFor();
   await click("Review changes");
   await page.locator(".evidence").getByText(/40 ms/).waitFor();
   assert.equal(await page.locator(".change-body aside").count(), 0);

@@ -1758,3 +1758,12 @@ main:has(dialog[open]) .mast-actions {
     display: flex;
   }
 }
+.trial-key::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  margin-right: 5px;
+}
