@@ -83,10 +83,8 @@ interface Repository {
   elapsed: string;
 }
 const [repositories, setRepositories] = createSignal<Repository[]>([]);
-const [sidebar, setSidebar] = createSignal(
-  localStorage.getItem("looper.sidebar") !== "hidden",
-);
-const [refreshToken, setRefreshToken] = createSignal(0);
+const sidebar = () => preferences().sidebar ?? repositories().length > 1;
+const refreshState = { version: 0 };
 const sortedRepositories = createMemo(() =>
   repositories().toSorted((left, right) => left.path.localeCompare(right.path)),
 );
@@ -149,7 +147,7 @@ async function chooseRepository(maybePath?: string) {
           )
         : await invoke("choose_repository")
     ) {
-      setRefreshToken((token) => token + 1);
+      refreshState.version += 1;
       document.querySelector(".content")?.scrollTo(0, 0);
       const maybeEditor =
         document.querySelector<HTMLTextAreaElement>(".composer textarea");
@@ -194,16 +192,15 @@ async function request(
   return result;
 }
 async function refresh() {
-  const token = refreshToken() + 1;
-  setRefreshToken(token);
+  const token = ++refreshState.version;
   try {
     const result = await request();
-    if (token !== refreshToken()) {
+    if (token !== refreshState.version) {
       return;
     }
     if (invoke && result) {
       const entries = await invoke<Repository[]>("repositories");
-      if (token !== refreshToken()) {
+      if (token !== refreshState.version) {
         return;
       }
       setRepositories(entries);
@@ -211,7 +208,7 @@ async function refresh() {
     setSnapshot(result);
     setOffline("");
   } catch (error) {
-    if (token !== refreshToken()) {
+    if (token !== refreshState.version) {
       return;
     }
     setOffline(
@@ -390,6 +387,7 @@ function readPreferences(): Preferences {
       ),
       animate: saved.animate !== false,
       wrap: saved.wrap !== false,
+      sidebar: typeof saved.sidebar === "boolean" ? saved.sidebar : undefined,
     };
   } catch {
     return defaults;
@@ -1994,11 +1992,7 @@ function App() {
                   aria-label="Toggle repositories"
                   aria-expanded={ariaBoolean(sidebar())}
                   onClick={() => {
-                    localStorage.setItem(
-                      "looper.sidebar",
-                      sidebar() ? "hidden" : "visible",
-                    );
-                    setSidebar(!sidebar());
+                    savePreferences({ sidebar: !sidebar() });
                   }}
                 >
                   <Icon name="sidebar" />

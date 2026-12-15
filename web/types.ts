@@ -37,6 +37,7 @@ export interface Preferences {
   iterations: number;
   animate: boolean;
   wrap: boolean;
+  sidebar?: boolean;
 }
 interface Reading {
   mean: number;
