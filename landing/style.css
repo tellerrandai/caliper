@@ -309,12 +309,28 @@ dd:last-child {
 footer {
   border-top: 1px solid var(--line);
 }
-footer .brand {
+.tellerrand {
   margin-right: auto;
-  font-size: 17px;
+  gap: 8px;
+  opacity: 0.82;
 }
-footer .brand svg {
-  width: 28px;
+.tellerrand:hover {
+  opacity: 1;
+}
+@media (max-width: 440px) {
+  footer {
+    gap: 10px;
+  }
+  .tellerrand {
+    gap: 5px;
+  }
+  .tellerrand img {
+    width: auto;
+    height: 14px;
+  }
+  .tellerrand img:first-child {
+    height: 17px;
+  }
 }
 dialog {
   color: var(--text);

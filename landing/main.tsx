@@ -1,3 +1,5 @@
+import tellerrandLogo from "./tellerrand-logo.svg";
+import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
 import { Docs } from "./docs";
 import { installCommand } from "./guides";
@@ -500,7 +502,16 @@ function App() {
         <Docs route={route()} />
       </Show>
       <footer>
-        <Brand />
+        <a
+          href="https://tellerrand.ai/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tellerrand"
+          aria-label="Tellerrand"
+        >
+          <img src={tellerrandLogo} alt="" width="25" height="20" />
+          <img src={tellerrandWordmark} alt="" width="97" height="16" />
+        </a>
         <a href={releases + "/tag/" + version}>{version}</a>
         <a href={repo + "/blob/main/LICENSE"}>
           MIT License <Icon src={arrow} />
