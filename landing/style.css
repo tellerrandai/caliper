@@ -177,14 +177,16 @@ button.primary:hover {
   flex-wrap: wrap;
 }
 .hero .copy-prompt {
+  min-width: 150px;
+}
+.hero .install-cli {
   color: #c5c5c5;
   padding: 0 10px;
   background: transparent;
   border-color: transparent;
-  min-width: 138px;
   white-space: nowrap;
 }
-.hero .copy-prompt:hover {
+.hero .install-cli:hover {
   color: white;
   background: #ffffff0a;
 }

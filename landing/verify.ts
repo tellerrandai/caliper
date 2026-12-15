@@ -103,6 +103,10 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    assert.deepEqual(
+      await page.locator(".hero .actions > button").allInnerTexts(),
+      ["Download Looper", "Copy prompt", "Install CLI"],
+    );
     const promptButton = page.getByRole("button", {
       name: "Copy prompt",
       exact: true,
