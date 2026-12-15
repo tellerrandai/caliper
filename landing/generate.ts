@@ -10,7 +10,7 @@ for (const [path, content] of resources) {
 await writeFile("dist/_redirects", "/docs /docs/quickstart 301\n");
 await writeFile(
   "dist/_headers",
-  "/docs/*.md\n  X-Robots-Tag: noindex\n/index.md\n  X-Robots-Tag: noindex\n/llms-full.txt\n  X-Robots-Tag: noindex\n",
+  "/docs/*.md\n  X-Robots-Tag: noindex\n/changelog.md\n  X-Robots-Tag: noindex\n/index.md\n  X-Robots-Tag: noindex\n/llms-full.txt\n  X-Robots-Tag: noindex\n",
 );
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
@@ -21,11 +21,12 @@ try {
   await page.route(origin + "/**", (route) =>
     route.fulfill({ contentType: "text/html", body: template }),
   );
+  await page.route("https://api.github.com/**", (route) => route.abort());
   for (const entry of pages) {
     const url = origin + entry.path;
     const isHome = entry.path === "/";
     await page.goto(url);
-    await page.locator(isHome ? ".hero h1" : ".docs h1").waitFor();
+    await page.locator("main h1").waitFor();
     if (isHome) {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: "dist/looper.png" });

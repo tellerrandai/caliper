@@ -54,6 +54,14 @@ try {
     if (!isHome) {
       assert(index.includes(url + ".md"));
       assert(markdown.startsWith("# " + heading + "\n"));
+      if (entry.path === "/changelog") {
+        assert.equal(
+          await crawler.locator(".changelog article").count(),
+          markdown.split("\n## v").length - 1,
+        );
+        assert((await crawler.locator(".notes li").count()) > 0);
+        continue;
+      }
       assert.equal(
         await crawler.locator("article section").count(),
         markdown.split("\n## ").length - 1,
@@ -187,6 +195,14 @@ try {
         ),
     );
 
+    await page.route("https://api.github.com/**", (route) => route.abort());
+    await page.getByRole("link", { name: "Changelog" }).click();
+    await page.locator(".changelog article").first().waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
     await page.getByRole("link", { name: "Docs", exact: true }).click();
     await page.getByRole("heading", { name: "Quickstart" }).waitFor();
     assert(
@@ -220,6 +236,23 @@ try {
       .getByRole("heading", { name: "Run agents in a loop." })
       .waitFor();
   }
+  await page.unroute("https://api.github.com/**");
+  const release = {
+    draft: false,
+    tag_name: "v0.0.0-test",
+    published_at: "2026-01-01T00:00:00Z",
+    body: "**Updated**\n\n<script>alert(1)</script>",
+  };
+  await page.route("https://api.github.com/**", (route) =>
+    route.fulfill({
+      json: [release, { ...release, draft: true, tag_name: "hidden" }],
+    }),
+  );
+  await page.getByRole("link", { name: "Changelog" }).click();
+  await page.locator(".notes strong").getByText("Updated").waitFor();
+  assert.equal(await page.locator(".changelog article").count(), 1);
+  assert.equal(await page.locator(".notes script").count(), 0);
+  assert.equal(await page.title(), "Changelog · Looper");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

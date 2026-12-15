@@ -1,0 +1,12 @@
+[
+  {
+    "version": "v0.2.0",
+    "date": "2026-12-14T22:31:50Z",
+    "body": "Looper now ships as a desktop app and CLI for macOS and Linux. Both use the same project history.\n\n## Highlights\n\n- Open a Git repository, describe an objective and review the evaluation plan before starting a run.\n- Follow measurements in the desktop app and inspect the journal, scratchpad and best diff before applying changes.\n- Set your provider, preferred models and iteration limit in Settings. The composer shows the resolved model when available.\n- Use T3 Code alongside Codex, Claude Code, Grok Build and Antigravity. T3 models follow your favorites and recent usage.\n\n## Install\n\nChoose **aarch64** for Apple silicon or ARM64 and **x86_64** for Intel or AMD.\n\n- **macOS 14 or later** — Download the matching ZIP and extract Looper.app. These builds are not Developer ID signed or notarized.\n- **Linux** — Download the matching desktop Debian package. WebKitGTK 4.1 is required.\n- **CLI** — Run the following on macOS or glibc Linux. The installer verifies the checksum and version before replacing the executable.\n\n```sh\ncurl -fsSL https://raw.githubusercontent.com/tellerrandai/looper/v0.2.0/install.sh | sh\n```\n\nYou need Git and a signed-in provider CLI. Existing project history remains accessible. New projects use `~/.looper` by default.\n\n[Getting started](https://github.com/tellerrandai/looper/blob/v0.2.0/README.md) · [Full changelog](https://github.com/tellerrandai/looper/compare/v0.1.0...v0.2.0)\n"
+  },
+  {
+    "version": "v0.1.0",
+    "date": "2026-12-14T20:48:21Z",
+    "body": "Initial CLI prerelease. The original filenames and checksums are preserved for existing installations.\n\n[View the commit history](https://github.com/tellerrandai/looper/commits/v0.1.0)"
+  }
+]

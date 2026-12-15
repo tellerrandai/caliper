@@ -1,11 +1,17 @@
 import { guides, installCommand } from "./guides.ts";
 
+import releases from "./releases.json" with { type: "json" };
 export const origin = "https://looper.tellerrand.ai";
 export const repository = "https://github.com/tellerrandai/looper";
 export const description =
   "Looper runs your coding agent in isolated Git worktrees, tests each change against the same benchmark, and shows you the best diff.";
 export const pages = [
   { path: "/", title: "Looper · Run agents in a loop.", summary: description },
+  {
+    path: "/changelog",
+    title: "Changelog · Looper",
+    summary: "Release notes for the Looper desktop app and CLI.",
+  },
   ...guides.map((guide) => ({
     path: "/docs/" + guide.slug,
     title: guide.title + " · Looper Docs",
@@ -47,6 +53,14 @@ const markdown = guides.map((guide) => ({
       .filter(Boolean)
       .join("\n\n") + "\n",
 }));
+const changelog = [
+  "# Changelog",
+  ...releases.map((release) =>
+    ["## " + release.version, release.date.slice(0, 10), release.body].join(
+      "\n\n",
+    ),
+  ),
+].join("\n\n");
 const index = `# Looper
 
 > ${description}
@@ -57,6 +71,7 @@ ${guides.map((guide) => `- [${guide.title}](${origin}/docs/${guide.slug}.md): ${
 
 ## Resources
 
+- [Changelog](${origin}/changelog.md)
 - [Full documentation](${origin}/llms-full.txt)
 - [Source code](${repository})
 - [Releases](${repository}/releases)
@@ -82,8 +97,9 @@ ${pages.map((page) => `  <url><loc>${origin}${page.path}</loc></url>`).join("\n"
   ["/llms.txt", index],
   [
     "/llms-full.txt",
-    [overview, ...markdown.map((guide) => guide.text)].join("\n"),
+    [overview, ...markdown.map((guide) => guide.text), changelog].join("\n"),
   ],
+  ["/changelog.md", changelog],
   ["/index.md", overview],
 ]);
 for (const guide of markdown) {
