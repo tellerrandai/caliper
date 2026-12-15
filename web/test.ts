@@ -186,6 +186,7 @@ try {
     "opencode",
   ].map((provider) => page.waitForResponse(url + "/api/models/" + provider));
   await page.goto(url);
+  await page.getByRole("heading", { name: "What are we looping?" }).waitFor();
   for (const response of await Promise.all(startup)) {
     assert((await response.json()).length > 0);
   }
