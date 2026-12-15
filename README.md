@@ -37,7 +37,18 @@ Choose one provider. Check that its executable is on your PATH before starting.
 | Claude Code        | `claude`   | `--provider claude`          |
 | Grok Build         | `grok`     | `--provider grok`            |
 | Google Antigravity | `agy`      | `--provider agy`             |
+| OpenCode           | `opencode` | `--provider opencode`        |
 | T3 Code            | `t3`       | `--provider t3`              |
+
+### OpenCode
+
+Install the [OpenCode CLI](https://opencode.ai/docs/cli/) and configure a model provider. Use `opencode models` to list model IDs. Omit `--model` to use OpenCode’s default.
+
+```sh
+looper init "Reduce build time" --provider opencode --model openai/gpt-5
+```
+
+Looper uses `opencode run --format json --auto` inside its native sandbox. Use a CLI version that supports `--auto`. OpenCode honors explicit permission denials. A role’s optional `effort` setting maps to `--variant`.
 
 ### T3 Code
 

@@ -106,22 +106,44 @@ impl Job<'_> {
         if writable {
             paths.push(work.clone())
         }
+        let mut overrides = Vec::new();
         if let Some(agent) = agent {
             let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
-            let config = match agent.provider {
-                Provider::T3 => crate::t3::config_dir(agent.model.as_deref())?,
-                Provider::Codex => ".codex",
-                Provider::Claude => ".claude",
-                Provider::Grok => ".grok",
-                Provider::Antigravity => ".gemini/antigravity-cli",
+            let configs = match agent.provider {
+                Provider::OpenCode => [
+                    ("XDG_DATA_HOME", ".local/share"),
+                    ("XDG_STATE_HOME", ".local/state"),
+                    ("XDG_CACHE_HOME", ".cache"),
+                    ("XDG_CONFIG_HOME", ".config"),
+                ]
+                .into_iter()
+                .filter_map(|(key, default)| {
+                    let dir = env::var_os(key)
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| home.join(default))
+                        .join("opencode");
+                    if dir.is_dir() {
+                        Some(dir)
+                    } else {
+                        overrides.push((key, temp.join(default)));
+                        None
+                    }
+                })
+                .collect(),
+                Provider::T3 => vec![home.join(crate::t3::config_dir(agent.model.as_deref())?)],
+                Provider::Codex => vec![home.join(".codex")],
+                Provider::Claude => vec![home.join(".claude")],
+                Provider::Grok => vec![home.join(".grok")],
+                Provider::Antigravity => vec![home.join(".gemini/antigravity-cli")],
             };
-            let config = home.join(config);
-            if config.is_dir() {
+            for config in configs.into_iter().filter(|dir| dir.is_dir()) {
                 let canonical = config.canonicalize()?;
                 ensure!(
                     canonical == config
                         && !self.store.root.starts_with(&canonical)
-                        && !self.store.dir.starts_with(&canonical),
+                        && !self.store.dir.starts_with(&canonical)
+                        && !canonical.starts_with(&self.store.root)
+                        && !canonical.starts_with(&self.store.dir),
                     "Provider home overlaps protected paths"
                 );
                 paths.push(canonical)
@@ -132,6 +154,7 @@ impl Job<'_> {
             protected.extend(self.plan.method.protect.iter().map(|path| work.join(path)));
         }
         let mut command = sandbox(program, &paths, &protected)?;
+        command.envs(overrides);
         if matches!(agent.map(|agent| &agent.provider), Some(Provider::T3)) {
             for (key, _) in env::vars_os() {
                 if key.as_encoded_bytes().starts_with(b"T3CODE_") {
@@ -205,6 +228,16 @@ impl Job<'_> {
         }
         let _ = child.wait();
         let status = result?;
+        if status.success()
+            && matches!(agent.map(|agent| &agent.provider), Some(Provider::OpenCode))
+        {
+            ensure!(
+                output.metadata()?.len() <= 64 * 1024 * 1024,
+                "Tool output exceeded 64 MiB"
+            );
+            output.rewind()?;
+            return Ok(std::io::read_to_string(output)?);
+        }
         let stdout = tail(&mut output)?;
         if !status.success() {
             let stderr = tail(&mut errors)?;

@@ -102,6 +102,15 @@ printf 'gemini-4-neon-high\\tGemini 4 Neon (High)\\nclaude-opus-5-5-low\\tClaude
 `,
   { mode: 0o755 },
 );
+writeFileSync(
+  join(root, "opencode"),
+  `#!/bin/sh
+test "$1" = models || exit 1
+echo openai/gpt-5.3
+echo openrouter/openai/gpt-5.3
+`,
+  { mode: 0o755 },
+);
 writeFileSync(join(cwd, "score"), "100\n");
 writeFileSync(
   join(root, "grok"),
@@ -168,9 +177,14 @@ try {
     });
     assert.equal(response.status, 403);
   }
-  const startup = ["codex", "grok", "claude", "antigravity", "t3"].map(
-    (provider) => page.waitForResponse(url + "/api/models/" + provider),
-  );
+  const startup = [
+    "codex",
+    "grok",
+    "claude",
+    "antigravity",
+    "t3",
+    "opencode",
+  ].map((provider) => page.waitForResponse(url + "/api/models/" + provider));
   await page.goto(url);
   for (const response of await Promise.all(startup)) {
     assert((await response.json()).length > 0);
@@ -352,6 +366,29 @@ try {
     "claudeAgent/claude-opus-5-5",
   );
   await models.click();
+  await page.getByRole("button", { name: "OpenCode", exact: true }).click();
+  assert.deepEqual(
+    await page.locator("#model-list [role=option] span").allTextContents(),
+    ["Default", "GPT-5.3 · openai", "GPT-5.3 · openrouter/openai"],
+  );
+  await search.fill("missing-model");
+  assert.equal(await page.getByRole("option").count(), 0);
+  await search.fill("openrouter");
+  await search.press("Enter");
+  assert.equal(await page.locator("[name=provider]").inputValue(), "opencode");
+  assert.equal(
+    await page.locator("[name=model]").inputValue(),
+    "openrouter/openai/gpt-5.3",
+  );
+  assert.equal(await models.innerText(), "GPT-5.3 · openrouter/openai");
+  await models.click();
+  await search.fill("local/custom_model:latest");
+  await search.press("Enter");
+  assert.equal(
+    await page.locator("[name=model]").inputValue(),
+    "local/custom_model:latest",
+  );
+  await models.click();
   const grokBuild = page.getByRole("button", {
     name: "Grok Build",
     exact: true,
@@ -449,8 +486,21 @@ try {
     await page
       .locator(".provider-setting .setting-dropdown span")
       .allTextContents(),
-    ["Model 2", "Claude Opus 5.5", "Grok Test", "Default", "Claude Opus 5.5"],
+    [
+      "Model 2",
+      "Claude Opus 5.5",
+      "Grok Test",
+      "Default",
+      "Claude Opus 5.5",
+      "Default",
+    ],
   );
+  const openCodeModel = page.getByRole("combobox", { name: "OpenCode model" });
+  await openCodeModel.click();
+  await page
+    .getByRole("option", { name: "GPT-5.3 · openai", exact: true })
+    .click();
+  assert.equal(await openCodeModel.innerText(), "GPT-5.3 · openai");
   const claudeModel = page.getByRole("combobox", { name: "Claude model" });
   await claudeModel.click();
   await page.keyboard.press("ArrowDown");
@@ -510,7 +560,8 @@ try {
   assert.equal(await page.getByLabel("Default iterations").inputValue(), "12");
   await click("Providers");
   assert.equal(await claudeModel.innerText(), "Claude Opus 5.5");
-  for (const name of ["Grok Build", "Antigravity", "T3 Code"]) {
+  assert.equal(await openCodeModel.innerText(), "GPT-5.3 · openai");
+  for (const name of ["Grok Build", "Antigravity", "T3 Code", "OpenCode"]) {
     await page.getByLabel("Enable " + name).uncheck();
   }
   assert(await page.getByLabel("Enable Claude").isDisabled());
