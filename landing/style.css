@@ -157,7 +157,7 @@ button:disabled {
 }
 .providers {
   justify-content: center;
-  gap: clamp(16px, 4.2vw, 56px);
+  gap: clamp(16px, 3vw, 44px);
   flex-wrap: wrap;
   margin: 64px auto;
   color: #b1b5b3;

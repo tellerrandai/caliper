@@ -14,6 +14,7 @@ import claude from "../web/icons/claude.svg";
 import grok from "../web/icons/cursor.svg";
 import agy from "../web/icons/antigravity.svg";
 import t3 from "../web/icons/t3.png";
+import openCode from "../web/icons/opencode.svg";
 import "./style.css";
 
 const repo = "https://github.com/tellerrandai/looper";
@@ -27,6 +28,7 @@ const providers = [
   ["Grok Build", grok],
   ["Antigravity", agy],
   ["T3 Code", t3],
+  ["OpenCode", openCode],
 ];
 const builds = [
   ["macOS", "Apple silicon", "Looper-aarch64-apple-darwin.zip"],
