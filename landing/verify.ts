@@ -81,11 +81,16 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const loop = page.locator(".art");
     await loop.locator("animate").first().waitFor({ state: "attached" });
-    assert(
-      (await loop
-        .locator('use animate[attributeName="stroke-dashoffset"]')
-        .count()) > 0,
+    assert.equal(
+      await loop.locator('animate[attributeName="stroke-dashoffset"]').count(),
+      0,
     );
+    await page.locator(".hero-loop").hover();
+    await page.locator('.hero-loop[style*="--yaw"]').waitFor();
+    await page.mouse.move(0, 0);
+    await page
+      .locator('.hero-loop[style*="--yaw"]')
+      .waitFor({ state: "detached" });
     assert(
       await loop.evaluate((element) => {
         if (!(element instanceof SVGSVGElement)) {
