@@ -460,12 +460,12 @@ try {
   await page
     .getByText("Simplify the implementation", { exact: true })
     .waitFor();
-  await page.locator(".row").waitFor();
+  await page.locator("button.row").waitFor();
   assert.equal(await page.locator(".plot circle").count(), 2);
   assert.equal(await page.locator(".stats strong").first().innerText(), "40");
   await page.locator(".curve").hover();
   await page.locator(".crosshair").waitFor();
-  await page.locator(".row").click();
+  await page.locator("button.row").click();
   await page
     .getByRole("dialog")
     .getByText(/Simplify the implementation/)
