@@ -23,7 +23,7 @@ import grok from "../web/icons/cursor.svg";
 import agy from "../web/icons/antigravity.svg";
 import t3 from "../web/icons/t3.png";
 import openCode from "../web/icons/opencode.svg";
-import { Loop } from "../web/loop";
+import { HeroLoop } from "./hero";
 import "./style.css";
 
 const repo = "https://github.com/tellerrandai/looper";
@@ -98,10 +98,11 @@ function Brand() {
         viewBox="-1 0 34 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="3.3"
+        stroke-width="3.7"
+        stroke-linecap="round"
         aria-hidden="true"
       >
-        <path d="M16 12C13 8 11 5.5 7.5 5.5a6.5 6.5 0 1 0 0 13C14 18.5 18 5.5 24.5 5.5a6.5 6.5 0 1 1 0 13C21 18.5 19 16 16 12Z" />
+        <path d="M12.7 9.3C10 6.1 8 5.9 6.2 6.5C-.7 8.6.1 19.3 7.6 19.3C14 19.3 18.4 4.7 24.6 4.7C32 4.7 32.8 15.4 25.9 17.5C23.8 18.2 21.6 17.4 19.3 14.7" />
       </svg>
       Looper
     </a>
@@ -467,7 +468,7 @@ function App() {
                 </p>
                 <Install />
               </div>
-              <Loop />
+              <HeroLoop />
             </section>
             <div class="providers">
               <For each={providers}>
