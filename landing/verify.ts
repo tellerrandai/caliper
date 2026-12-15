@@ -84,7 +84,7 @@ try {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
   page.setDefaultTimeout(4_000);
-  for (const width of [1440, 390, 320]) {
+  for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto(new URL("./dist/index.html", import.meta.url).href);
     await page.getByRole("heading", { level: 1 }).waitFor();
@@ -129,6 +129,18 @@ try {
       await page.locator(".hero .actions > button").allInnerTexts(),
       ["Download Looper", "Copy prompt", "Install CLI"],
     );
+    const actionRows = await page
+      .locator(".hero .actions > button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().top),
+      );
+    assert.equal(new Set(actionRows).size, width >= 821 ? 1 : 2);
+    const sectionEdges = await page
+      .locator(".landing > section, .providers, header, footer")
+      .evaluateAll((sections) =>
+        sections.map((section) => section.getBoundingClientRect().left),
+      );
+    assert.equal(new Set(sectionEdges).size, 1);
     const promptButton = page.getByRole("button", {
       name: "Copy prompt",
       exact: true,
@@ -232,6 +244,11 @@ try {
             element.getBoundingClientRect().top === 0 &&
             element.getBoundingClientRect().height <= 60,
         ),
+    );
+    await page.locator(".measurement").nth(1).locator("circle").hover();
+    assert.equal(
+      await page.locator(".reading:visible text").textContent(),
+      "81 ms",
     );
     const provider = page.getByText("OpenCode", { exact: true });
     await provider.hover();
