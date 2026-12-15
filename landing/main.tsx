@@ -445,7 +445,13 @@ function App() {
               <For each={providers}>
                 {([name, src]) => (
                   <span>
-                    <img src={src} width="22" height="22" alt="" />
+                    <img
+                      draggable="false"
+                      src={src}
+                      width="22"
+                      height="22"
+                      alt=""
+                    />
                     {name}
                   </span>
                 )}

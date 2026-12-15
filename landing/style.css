@@ -156,6 +156,8 @@ button:disabled {
   cursor: default;
 }
 .providers {
+  -webkit-user-select: none;
+  user-select: none;
   justify-content: center;
   gap: clamp(16px, 3vw, 44px);
   flex-wrap: wrap;

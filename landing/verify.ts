@@ -111,6 +111,18 @@ try {
       "_blank",
     );
     await page.getByText("OpenCode", { exact: true }).waitFor();
+    assert(
+      await page
+        .locator(".providers")
+        .evaluate(
+          (row) =>
+            getComputedStyle(row).userSelect === "none" &&
+            Array.from(row.querySelectorAll("img")).every(
+              (logo) => !logo.draggable,
+            ),
+        ),
+    );
+
     await page.getByRole("link", { name: "Docs", exact: true }).click();
     await page.getByRole("heading", { name: "Quickstart" }).waitFor();
     const search = page.getByRole("searchbox");
