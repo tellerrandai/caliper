@@ -1,3 +1,13 @@
+import settingsGlyph from "lucide-static/icons/settings.svg?raw";
+import backGlyph from "lucide-static/icons/arrow-left.svg?raw";
+import plugGlyph from "lucide-static/icons/plug.svg?raw";
+import monitorGlyph from "lucide-static/icons/monitor.svg?raw";
+import searchGlyph from "lucide-static/icons/search.svg?raw";
+import folderGlyph from "lucide-static/icons/folder.svg?raw";
+import checkGlyph from "lucide-static/icons/check.svg?raw";
+import downGlyph from "lucide-static/icons/chevron-down.svg?raw";
+import forwardGlyph from "lucide-static/icons/arrow-right.svg?raw";
+import tuneGlyph from "lucide-static/icons/sliders-horizontal.svg?raw";
 import { LooperMark } from "./icons/looper";
 import { Loop } from "./loop";
 import type {
@@ -141,21 +151,19 @@ async function execute(title: string, ...args: string[]) {
     setBusy("");
   }
 }
-const paths = {
-  settings:
-    "M10 2h4l.6 2.6 2.1 1.2 2.6-.7 2 3.5-2 1.9v3l2 1.9-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.7-2-3.5 2-1.9v-3l-2-1.9 2-3.5 2.6.7 2.1-1.2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
-  back: "M20 12H4m7-7-7 7 7 7",
-  plug: "M9 2v6m6-6v6M5 8h14M6 8v4a6 6 0 0 0 12 0V8m-6 10v4",
-  monitor: "M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-5 0h10",
-  search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6",
-  folder:
-    "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
-  check: "m5 12 4 4 10-10",
-  down: "m6 9 6 6 6-6",
-  forward: "M4 12h16m-7-7 7 7-7 7",
-  tune: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+const GLYPH_BY_NAME = {
+  settings: settingsGlyph,
+  back: backGlyph,
+  plug: plugGlyph,
+  monitor: monitorGlyph,
+  search: searchGlyph,
+  folder: folderGlyph,
+  check: checkGlyph,
+  down: downGlyph,
+  forward: forwardGlyph,
+  tune: tuneGlyph,
 };
-function Icon(props: { name: keyof typeof paths }) {
+function Icon(props: { name: keyof typeof GLYPH_BY_NAME }) {
   return (
     <svg
       width="16"
@@ -163,13 +171,15 @@ function Icon(props: { name: keyof typeof paths }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.7"
+      stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
-    >
-      <path d={paths[props.name]} />
-    </svg>
+      innerHTML={GLYPH_BY_NAME[props.name].replace(
+        /^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g,
+        "",
+      )}
+    />
   );
 }
 
@@ -272,7 +282,7 @@ function toggleProvider(provider: Provider, enabled: boolean) {
     void loadModels(provider);
   }
 }
-const sections: [string, keyof typeof paths][] = [
+const sections: [string, keyof typeof GLYPH_BY_NAME][] = [
   ["General", "tune"],
   ["Providers", "plug"],
   ["Appearance", "monitor"],

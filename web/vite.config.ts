@@ -11,6 +11,7 @@ export default defineConfig({
         banner:
           "/*! " +
           readFileSync("node_modules/solid-js/LICENSE", "utf8") +
+          readFileSync("node_modules/lucide-static/LICENSE", "utf8") +
           " */",
       },
     },
