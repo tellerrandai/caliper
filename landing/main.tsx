@@ -1,3 +1,4 @@
+import githubMark from "./github-mark-white.svg";
 import { render } from "@solidjs/web";
 import { createSignal, For, Show, onSettled } from "solid-js";
 import download from "lucide-static/icons/download.svg";
@@ -35,7 +36,13 @@ const builds = [
 ];
 function Brand() {
   return (
-    <a class="brand" href={repo} aria-label="Looper on GitHub">
+    <a
+      class="brand"
+      href={repo}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Looper on GitHub"
+    >
       <svg
         width="35"
         height="26"
@@ -404,8 +411,13 @@ function App() {
         <Brand />
         <nav>
           <a href={repo + "#readme"}>Docs</a>
-          <a href={repo}>
-            GitHub <Icon src={arrow} />
+          <a
+            aria-label="GitHub (opens in a new tab)"
+            href={repo}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img width="23" height="23" src={githubMark} alt="" />
           </a>
         </nav>
       </header>
