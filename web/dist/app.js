@@ -87,71 +87,71 @@ function x(e) {
 	let t = e.pe;
 	for (; t;) t.R |= 32, x(t), t = t.Ge;
 }
-var ee;
-function S(e) {
+var S;
+function C(e) {
 	try {
 		e();
 	} catch (e) {
-		ee ||= [e], M();
+		S ||= [e], N();
 	}
 }
-function C(e) {
-	let t = ee;
-	if (ee = void 0, t && !e) throw t[0];
+function w(e) {
+	let t = S;
+	if (S = void 0, t && !e) throw t[0];
 }
-function w(e, t = !1, n) {
+function T(e, t = !1, n) {
 	let r = e.R;
 	if (r & 64) return;
-	t && (n || e.T === null || e.T.me === null && e.T.Le === null || w(e, !1, !0), e.R = r | 64, e.X && (qt(e), (e.m & 1 && e.T?.Re != null || r & 2048 || ft.length) && M()));
+	t && (n || e.T === null || e.T.me === null && e.T.Le === null || T(e, !1, !0), e.R = r | 64, e.X && (Kt(e), (e.m & 1 && e.T?.Re != null || r & 2048 || dt.length) && N()));
 	let i = n ? e.T.me : e.pe;
-	for (n ? e.T.me = null : e.pe = null; i;) i.l &= -33, kt(i, A), Rt(i), i.Me = i, w(i, !0), i = i.Ge;
+	for (n ? e.T.me = null : e.pe = null; i;) i.l &= -33, Ot(i, j), Lt(i), i.Me = i, T(i, !0), i = i.Ge;
 	if (n || (e.be = 0), t && !n && !(r & 32) && e._parent !== null && !(e._parent.R & 64)) {
 		let t = e.Me, n = e.Ge;
 		t === null ? e._parent.pe = n : t.Ge = n, n !== null && (n.Me = t), e.Me = null;
 	}
-	if (E(e, n), t && e.ze) {
+	if (D(e, n), t && e.ze) {
 		let t = e.ze;
-		e.ze = void 0, S(t);
+		e.ze = void 0, C(t);
 	}
 }
-function T(e, t) {
+function E(e, t) {
 	let n = e.pe;
 	t.Me = null, t.Ge = n, n !== null && (n.Me = t), e.pe = t;
 }
-function E(e, t) {
+function D(e, t) {
 	let n = t ? e.T.Le : e.ke;
 	if (n) {
-		if (t ? e.T.Le = null : e.ke = null, Array.isArray(n)) for (let e = n.length - 1; e >= 0; e--) S(n[e]);
-		else S(n);
+		if (t ? e.T.Le = null : e.ke = null, Array.isArray(n)) for (let e = n.length - 1; e >= 0; e--) C(n[e]);
+		else C(n);
 	}
 }
-function te(e, t) {
+function ee(e, t) {
 	for (; e.l & 4 && e._parent;) e = e._parent;
-	if (e.id != null) return ie(e.id, t ? e.be++ : e.be);
+	if (e.id != null) return re(e.id, t ? e.be++ : e.be);
 	throw Error();
 }
-function ne(e) {
-	return te(e, !0);
+function te(e) {
+	return ee(e, !0);
 }
-function re(e, t, n) {
-	return e?.id ?? (t ? n?.id : n?.id == null ? void 0 : ne(n));
+function ne(e, t, n) {
+	return e?.id ?? (t ? n?.id : n?.id == null ? void 0 : te(n));
 }
-function ie(e, t) {
+function re(e, t) {
 	let n = t.toString(36), r = n.length - 1;
 	return e + (r ? String.fromCharCode(64 + r) : "") + n;
 }
-function D() {
+function O() {
 	return F;
 }
-function ae(e, t = F) {
+function ie(e, t = F) {
 	return t && (t.ke ? Array.isArray(t.ke) ? t.ke.push(e) : t.ke = [t.ke, e] : t.ke = e), e;
 }
-function oe(e = !0) {
-	w(this, e), ee && !N.Y && C();
+function ae(e = !0) {
+	T(this, e), S && !P.Y && w();
 }
-function se(e) {
+function oe(e) {
 	let t = F, n = e?.transparent ?? !1, r = {
-		id: re(e, n, t),
+		id: ne(e, n, t),
 		l: n ? 4 : 0,
 		R: 0,
 		Qe: !0,
@@ -164,17 +164,17 @@ function se(e) {
 		be: 0,
 		T: null,
 		_parent: t,
-		dispose: oe
+		dispose: ae
 	};
-	return t && T(t, r), r;
+	return t && E(t, r), r;
 }
-function ce(e, t) {
-	let n = se(t);
-	return er(n, e, oe.bind(n, !0));
+function se(e, t) {
+	let n = oe(t);
+	return er(n, e, ae.bind(n, !0));
 }
 // node_modules/@solidjs/signals/dist/prod/core/scheduler.js
-var le = null, ue = null, de = null, fe = null, pe = null, me = null, he = null, ge = null, _e = null, ve = null, ye = null, be = null, xe = null, Se = null, Ce = null, we = null, Te = null, Ee = null, De = null, Oe = null, ke = void 0, Ae = [];
-function je(e, t = null) {
+var ce = null, le = null, ue = null, de = null, fe = null, pe = null, me = null, he = null, ge = null, _e = null, ve = null, ye = null, be = null, xe = null, Se = null, Ce = null, we = null, Te = null, Ee = null, De = null, Oe = void 0, ke = [];
+function Ae(e, t = null) {
 	let n = {
 		ln: [],
 		rn: [[], []],
@@ -190,262 +190,262 @@ function je(e, t = null) {
 		un: !1,
 		I: null
 	};
-	return e || Ae.push(n), n;
+	return e || ke.push(n), n;
 }
-var Me = null, O = null, Ne = null;
-function Pe(e, t) {
-	if (N.Y && !t || O !== null) return Le(e);
-	Ne === null ? Ne = Ie(e) : Re(Ie(e), Ne), M();
+var je = null, k = null, Me = null;
+function Ne(e, t) {
+	if (P.Y && !t || k !== null) return Ie(e);
+	Me === null ? Me = Fe(e) : Le(Fe(e), Me), N();
 }
-function k(e) {
-	return e.T.Re = Ie(e.T.Re);
+function A(e) {
+	return e.T.Re = Fe(e.T.Re);
+}
+function Pe(e) {
+	return e = Fe(e), ke.indexOf(e) === -1 ? null : e;
 }
 function Fe(e) {
-	return e = Ie(e), Ae.indexOf(e) === -1 ? null : e;
-}
-function Ie(e) {
 	for (; e.eo !== null;) e = e.eo;
 	return e;
 }
-function Le(e) {
-	let t = e && Fe(e), n = O;
-	n === null ? (e === null || t) && (O = t || je(!1)) : t && Re(t, n), N.Y || M();
+function Ie(e) {
+	let t = e && Pe(e), n = k;
+	n === null ? (e === null || t) && (k = t || Ae(!1)) : t && Le(t, n), P.Y || N();
 }
-function Re(e, t) {
-	e = Ie(e), t = Ie(t), e === t || e.P || t.P || (e.eo = t, t.tt += e.tt, t.nt ||= e.nt, dt(t.ln, e.ln), dt(t.rn[0], e.rn[0]), dt(t.rn[1], e.rn[1]), dt(t.fn, e.fn), e.I !== null && dt(t.I ??= [], e.I), Ae.splice(Ae.indexOf(e), 1));
+function Le(e, t) {
+	e = Fe(e), t = Fe(t), e === t || e.P || t.P || (e.eo = t, t.tt += e.tt, t.nt ||= e.nt, ut(t.ln, e.ln), ut(t.rn[0], e.rn[0]), ut(t.rn[1], e.rn[1]), ut(t.fn, e.fn), e.I !== null && ut(t.I ??= [], e.I), ke.splice(ke.indexOf(e), 1));
 }
-function ze(e) {
-	return e.tt !== 0 || Ve(e.ln, e) || !!pe?.(e);
+function Re(e) {
+	return e.tt !== 0 || Be(e.ln, e) || !!fe?.(e);
 }
-var Be = null;
-function Ve(e, t, n) {
+var ze = null;
+function Be(e, t, n) {
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
-		if (!(!(i.m & 1) || i.R & 64 || i.l & 8192 || i.T.Re !== null && k(i) !== t || n && !n(i, t))) {
+		if (!(!(i.m & 1) || i.R & 64 || i.l & 8192 || i.T.Re !== null && A(i) !== t || n && !n(i, t))) {
 			if (i.i === 1) {
-				if (He(i, Be ?? t)) return !0;
+				if (Ve(i, ze ?? t)) return !0;
 			} else for (let e = i.o; e !== null; e = e.t) {
 				let n = e.u;
-				if ((n.i === 1 && n.m & 1 || n.R & 2048 || n.l & 16384 && n.m === 1) && (e.Ne === n.de || n.T?.U != null) && !(n.R & 64) && He(n, Be ?? t)) return !0;
+				if ((n.i === 1 && n.m & 1 || n.R & 2048 || n.l & 16384 && n.m === 1) && (e.Ne === n.de || n.T?.U != null) && !(n.R & 64) && Ve(n, ze ?? t)) return !0;
 			}
 		}
 	}
 	return !1;
 }
+function Ve(e, t) {
+	return !_e?.(e) && !(e.R & 32 && He(e, t));
+}
 function He(e, t) {
-	return !ve?.(e) && !(e.R & 32 && Ue(e, t));
-}
-function Ue(e, t) {
 	for (; e?.R & 32;) e = e._parent;
-	return e?.l & 256 && e.T?.Re != null && k(e) === Ie(t);
+	return e?.l & 256 && e.T?.Re != null && A(e) === Fe(t);
 }
-var We = [];
-function Ge(e) {
-	We.push(e);
+var Ue = [];
+function We(e) {
+	Ue.push(e);
 }
-var Ke = [];
-function qe(e) {
-	kt(e, A), e.R &= -4, Ke.push(e);
+var Ge = [];
+function Ke(e) {
+	Ot(e, j), e.R &= -4, Ge.push(e);
+}
+function qe(e, t) {
+	e.l |= 256, Je(e, t);
 }
 function Je(e, t) {
-	e.l |= 256, Ye(e, t);
-}
-function Ye(e, t) {
 	let n = I(e);
 	n.Re !== t && (n.Re = t, t.ln.push(e));
 }
-function Xe(e, t) {
-	for (let n = e.pe; n !== null; n = n.Ge) n.T?.Re?.P || (n.X !== void 0 && (n.l & 256 || Je(n, t), n.l |= p), Xe(n, t));
+function Ye(e, t) {
+	for (let n = e.pe; n !== null; n = n.Ge) n.T?.Re?.P || (n.X !== void 0 && (n.l & 256 || qe(n, t), n.l |= p), Ye(n, t));
 }
-var A = {
+var j = {
 	et: Array(2e3).fill(void 0),
 	p: !1,
 	Fe: 0,
 	Et: 0
-}, j = 0, Ze = !1, Qe = !1, $e = !1, et = 0, tt = 0, nt = 0;
-function M() {
-	Qe ? ot() : Ze || (Ze = !0, !et && !N.Y && queueMicrotask(Ct));
+}, M = 0, Xe = !1, Ze = !1, Qe = !1, $e = 0, et = 0, tt = 0;
+function N() {
+	Ze ? at() : Xe || (Xe = !0, !$e && !P.Y && queueMicrotask(St));
 }
-var rt = Symbol.for("solid-js/root-error-hook"), it = "[REACTIVITY_HALTED]";
-function at(e) {
-	if (Qe) return;
-	Qe = !0, C(!0);
-	let t = it, n = e !== void 0 && globalThis.reportError;
+var nt = Symbol.for("solid-js/root-error-hook"), rt = "[REACTIVITY_HALTED]";
+function it(e) {
+	if (Ze) return;
+	Ze = !0, w(!0);
+	let t = rt, n = e !== void 0 && globalThis.reportError;
 	n || e === void 0 ? console.error(t) : console.error(t, e), n && n(e);
 }
-function ot() {
-	$e || ($e = !0, console.error(it));
+function at() {
+	Qe || (Qe = !0, console.error(rt));
 }
-var st = class e {
+var ot = class e {
 	rn = [[], []];
 	Y = !1;
 	flush() {
 		if (!this.Y) {
-			this.Y = !0, Hn(), Me = null, Ne = null;
+			this.Y = !0, Hn(), je = null, Me = null;
 			try {
-				Ut(), Mt(A, e._e), this.settle(), j++, Ze = A.Et >= A.Fe || ft.length !== 0, this.run(1), this.run(2);
+				Ht(), jt(j, e._e), this.settle(), M++, Xe = j.Et >= j.Fe || dt.length !== 0, this.run(1), this.run(2);
 			} finally {
-				this.Y = !1, Ne = null;
+				this.Y = !1, Me = null;
 			}
 		}
 	}
 	settle() {
-		de?.() && Mt(A, e._e);
-		let t = O;
-		O = null, ue?.(t);
-		let n = t !== null && !t.P ? Ie(t) : null;
+		ue?.() && jt(j, e._e);
+		let t = k;
+		k = null, le?.(t);
+		let n = t !== null && !t.P ? Fe(t) : null;
 		if (n !== null) {
-			let e = ft.length;
+			let e = dt.length;
 			for (let t = 0; t < e; t++) {
-				let e = ft[t];
+				let e = dt[t];
 				if (!(e.l & 2304) && (e.T === null || e.T.Re === null || !e.T.Re.P)) {
 					if (e.ue === _ && e.m & 4 && e.i !== 1) continue;
 					if (e.ue !== _ && !(e.m & 5) && e.T?.me == null && e.T?.Le == null && !e.T?.Te && Zn(e, e.le, e.ue)) {
 						e.ue = _, e.l &= -129;
 						continue;
 					}
-					Je(e, n);
+					qe(e, n);
 				}
-				e.l & 128 && Xe(e, n);
+				e.l & 128 && Ye(e, n);
 			}
-			ft.length = 0, xe?.(n), Ke.splice(0);
+			dt.length = 0, be?.(n), Ge.splice(0);
 		} else {
-			St();
-			for (let e = 0; e < We.length; e++) {
-				let t = We[e];
-				t.T?.U == null && !t.Ae && Lt(t);
+			xt();
+			for (let e = 0; e < Ue.length; e++) {
+				let t = Ue[e];
+				t.T?.U == null && !t.Ae && It(t);
 			}
 		}
-		We.length &&= 0;
+		Ue.length &&= 0;
 		let r = this.rn;
 		this.rn = [[], []];
-		for (let e = Ae.length - 1; e >= 0; e--) {
-			let t = Ae[e];
-			ze(t) || (O && Ie(O) === t && (O = null), Ae.splice(e, 1), fe?.(t), lt(t), e = Ae.length);
+		for (let e = ke.length - 1; e >= 0; e--) {
+			let t = ke[e];
+			Re(t) || (k && Fe(k) === t && (k = null), ke.splice(e, 1), de?.(t), ct(t), e = ke.length);
 		}
-		Se?.();
-		let i = n && Fe(n);
-		Ce?.(i);
+		xe?.();
+		let i = n && Pe(n);
+		Se?.(i);
 		let a = i !== null;
-		for (let e = 0; e < 2; e++) a && dt(i.rn[e], r[e]), this.rn[e] = a || this.rn[e].length ? [].concat(a ? [] : r[e], this.rn[e]) : r[e];
-		if (Ke.length !== 0) {
-			let e = Ke.splice(0).sort((e, t) => e.he - t.he);
+		for (let e = 0; e < 2; e++) a && ut(i.rn[e], r[e]), this.rn[e] = a || this.rn[e].length ? [].concat(a ? [] : r[e], this.rn[e]) : r[e];
+		if (Ge.length !== 0) {
+			let e = Ge.splice(0).sort((e, t) => e.he - t.he);
 			for (let t = 0; t < e.length; t++) e[t].R & 64 || mn(e[t]);
 		}
-		ye?.();
+		ve?.();
 	}
 	run(e) {
 		let t = this.rn[e - 1];
-		t.length && (this.rn[e - 1] = [], wt(t, e));
+		t.length && (this.rn[e - 1] = [], Ct(t, e));
 	}
-	enqueue(e, t, n = Me) {
-		e && (n?.P ? n : this).rn[e - 1].push(t), M();
+	enqueue(e, t, n = je) {
+		e && (n?.P ? n : this).rn[e - 1].push(t), N();
 	}
 	notify(e, t, n, r) {
-		return ge?.(e, n & t, r) ? !0 : t & 1 ? (n & 1 && Me === null && Le(null), !0) : !1;
+		return he?.(e, n & t, r) ? !0 : t & 1 ? (n & 1 && je === null && Ie(null), !0) : !1;
 	}
 };
-function ct(e) {
+function st(e) {
 	let t;
 	for (let n = 0; n < e.fn.length; n++) {
 		let r = e.fn[n], a = r.T?.U?.source;
 		if (!(r.R & 64 || r.m & 2 && (r.i || !(r.l & 8388608)) && a !== r && (a?.m ?? 2) & 2) && r.R & 2048) {
 			t = 1, e.P || (r.R &= ~i), r.Ae = !1;
 			for (let e = r.pe; e !== null; e = e.Ge) e.i && (e.Ae = !1);
-			me?.(r), Tt(r);
+			pe?.(r), wt(r);
 		}
 	}
 	return e.fn.length = 0, t;
 }
-function lt(e) {
-	let t = ct(e);
+function ct(e) {
+	let t = st(e);
 	for (let t = 0; t < e.ln.length; t++) {
 		let n = e.ln[t];
-		n.T.Re !== null && k(n) === e && (n.T.Re = null, xt(n));
+		n.T.Re !== null && A(n) === e && (n.T.Re = null, bt(n));
 	}
-	t ? N.rn[1].push(() => ut(e)) : ut(e);
+	t ? P.rn[1].push(() => lt(e)) : lt(e);
 }
-function ut(e) {
-	for (let t = 0; t < 2; t++) dt(N.rn[t], e.rn[t]), e.rn[t] = [];
+function lt(e) {
+	for (let t = 0; t < 2; t++) ut(P.rn[t], e.rn[t]), e.rn[t] = [];
 }
-function dt(e, t) {
+function ut(e, t) {
 	for (let n = 0; n < t.length; n++) e.push(t[n]);
 }
-var ft = [];
-function pt(e, t) {
+var dt = [];
+function ft(e, t) {
 	t.fn.push(e), e.R |= i;
 }
-function mt(e) {
-	ft.push(e), N.Y || Ln();
+function pt(e) {
+	dt.push(e), P.Y || Ln();
 }
-var ht = 0;
-function gt() {
-	ht++;
+var mt = 0;
+function ht() {
+	mt++;
 }
-function _t(e) {
-	e.we = ht;
+function gt(e) {
+	e.we = mt;
 	let t = !!(e.l & 512) && e.T?.De !== void 0;
 	for (let n = e.o; n !== null; n = n.t) {
 		let r = n.u;
-		r.R & 4 && n.Ne === r.de && (n !== r._ || !e.X) && (r.R |= a), t && r.l & 8 ? r.R |= 256 : (Tt(r), r.R & 8388608 && jt(r._parent, 1));
+		r.R & 4 && n.Ne === r.de && (n !== r._ || !e.X) && (r.R |= a), t && r.l & 8 ? r.R |= 256 : (wt(r), r.R & 8388608 && At(r._parent, 1));
 	}
+}
+function _t(e) {
+	e.Ae = !0, P.enqueue(e.i, e.W ??= ot.q.bind(null, e));
 }
 function vt(e) {
-	e.Ae = !0, N.enqueue(e.i, e.W ??= st.q.bind(null, e));
-}
-function yt(e) {
 	return e.ue !== _ && (e.le = e.ue, e.ue = _);
 }
-function bt(e) {
+function yt(e) {
 	return !(e.m & 4) && !!e.T?.Ee && !e.T.Ve && (e.ue = _, !0);
 }
-function xt(e) {
+function bt(e) {
 	if (!e.X) {
-		e.l &= -385, yt(e);
+		e.l &= -385, vt(e);
 		return;
 	}
-	let t = !!(e.m & 1) && (e.ue === _ || bt(e)), n = e.l & h;
+	let t = !!(e.m & 1) && (e.ue === _ || yt(e)), n = e.l & h;
 	if (!t && e.T && (e.T.Te = null), e.l = t ? e.l & -1048833 | m : e.l & -3147137, n) {
 		let t = e.ue;
-		e.ue = _, e.ie = j + 1, dn(e, 2, t);
-	} else yt(e) && (e.m &= -5, e.T != null && (e.T.Ve = !1, e.T.je = _), e.i && e.i !== 3 && vt(e));
-	e.Ie = !1, e.R &= ~r, e.T?.U ?? Lt(e), e.m & 1 || (e.m &= -5), t || e.T == null || e.T.me === null && e.T.Le === null || st.Ce(e, !1, !0);
+		e.ue = _, e.ie = M + 1, un(e, 2, t);
+	} else vt(e) && (e.m &= -5, e.T != null && (e.T.Ve = !1, e.T.je = _), e.i && e.i !== 3 && _t(e));
+	e.Ie = !1, e.R &= ~r, e.T?.U ?? It(e), e.m & 1 || (e.m &= -5), t || e.T == null || e.T.me === null && e.T.Le === null || ot.Ce(e, !1, !0);
 }
-function St() {
-	for (let e = 0; e < ft.length; e++) {
-		let t = ft[e];
-		t.l & 2304 || xt(t);
+function xt() {
+	for (let e = 0; e < dt.length; e++) {
+		let t = dt[e];
+		t.l & 2304 || bt(t);
 	}
-	ft.length = 0;
+	dt.length = 0;
 }
-var N = new st();
-function Ct(e) {
-	if (tt > 0) return e ? e() : void 0;
+var P = new ot();
+function St(e) {
+	if (et > 0) return e ? e() : void 0;
 	if (e) {
-		et++;
+		$e++;
 		try {
 			return e();
 		} finally {
 			try {
-				Ct();
+				St();
 			} finally {
-				et--;
+				$e--;
 			}
 		}
 	}
-	if (!N.Y && !Qe) {
-		for (; Ze;) N.flush();
-		C();
+	if (!P.Y && !Ze) {
+		for (; Xe;) P.flush();
+		w();
 	}
 }
-function wt(e, t) {
+function Ct(e, t) {
 	for (let n = 0; n < e.length; n++) e[n](t);
 }
 // node_modules/@solidjs/signals/dist/prod/core/heap.js
-function Tt(e) {
-	A.Fe > e.he && (A.Fe = e.he), Dt(e, A);
+function wt(e) {
+	j.Fe > e.he && (j.Fe = e.he), Et(e, j);
 }
-function Et(e, t) {
+function Tt(e, t) {
 	let n = (e._parent?.Qe ? e._parent.Ke?.he : e._parent?.he) ?? -1;
 	n >= e.he && (e.he = n + 1);
 	let r = e.he, i = t.et[r];
@@ -456,15 +456,15 @@ function Et(e, t) {
 	}
 	r > t.Et && (t.Et = r);
 }
+function Et(e, t) {
+	let n = e.R;
+	n & 12 || (n & 1 ? e.R = n & -4 | 10 : (e.R = n | 8, t.p && At(e)), n & 16 || Tt(e, t));
+}
 function Dt(e, t) {
 	let n = e.R;
-	n & 12 || (n & 1 ? e.R = n & -4 | 10 : (e.R = n | 8, t.p && jt(e)), n & 16 || Et(e, t));
+	n & 28 || (e.R = n | 16, Tt(e, t));
 }
 function Ot(e, t) {
-	let n = e.R;
-	n & 28 || (e.R = n | 16, Et(e, t));
-}
-function kt(e, t) {
 	let n = e.R;
 	if (!(n & 24)) return;
 	e.R = n & -25;
@@ -476,75 +476,75 @@ function kt(e, t) {
 	}
 	e.We = e, e.ve = void 0;
 }
-function At(e) {
+function kt(e) {
 	if (!e.p) {
 		e.p = !0;
-		for (let t = 0; t <= e.Et; t++) for (let n = e.et[t]; n !== void 0; n = n.ve) n.R & 8 && jt(n);
+		for (let t = 0; t <= e.Et; t++) for (let n = e.et[t]; n !== void 0; n = n.ve) n.R & 8 && At(n);
 	}
 }
-function jt(e, t = 2) {
+function At(e, t = 2) {
 	let n = e.R;
 	if (!((n & 3) >= t)) {
 		e.R = n & -4 | t;
-		for (let t = e.o; t !== null; t = t.t) jt(t.u, 1);
+		for (let t = e.o; t !== null; t = t.t) At(t.u, 1);
 	}
 }
-function Mt(e, t) {
+function jt(e, t) {
 	for (e.p = !1, e.Fe = 0; e.Fe <= e.Et; e.Fe++) {
 		let n = e.et[e.Fe];
-		for (; n !== void 0;) n.R & 8 ? t(n) : Nt(n, e), n = e.et[e.Fe];
+		for (; n !== void 0;) n.R & 8 ? t(n) : Mt(n, e), n = e.et[e.Fe];
 	}
 	e.Et = 0;
 }
-function Nt(e, t) {
-	kt(e, t);
+function Mt(e, t) {
+	Ot(e, t);
 	let n = e.he;
 	for (let t = e.C; t; t = t.G) {
 		let e = t.S;
 		e.X && e.he >= n && (n = e.he + 1);
 	}
 	if (e.he !== n) {
-		e.he = n, Pt(e, n);
-		for (let n = e.o; n !== null; n = n.t) n.u !== e._parent && Ot(n.u, t);
+		e.he = n, Nt(e, n);
+		for (let n = e.o; n !== null; n = n.t) n.u !== e._parent && Dt(n.u, t);
 	}
 }
-function Pt(e, t) {
-	for (let n = e.pe; n; n = n.Ge) if (n.Qe) Pt(n, t);
+function Nt(e, t) {
+	for (let n = e.pe; n; n = n.Ge) if (n.Qe) Nt(n, t);
 	else if (n.he <= t) {
 		let e = n.R & 24;
-		kt(n, A), n.he = t + 1, e && (e & 8 ? Dt : Ot)(n, A), Pt(n, t + 1);
+		Ot(n, j), n.he = t + 1, e && (e & 8 ? Et : Dt)(n, j), Nt(n, t + 1);
 	}
 }
 // node_modules/@solidjs/signals/dist/prod/core/graph.js
-var Ft;
-function It(e) {
+var Pt;
+function Ft(e) {
 	let t = e.S, n = e.G, r = e.t, i = e.en;
-	return r === null ? t.Ze = i : r.en = i, i === null ? (t.o = r, r === null && (t.l & 4096 ? Ft(t) : t.T?.Ye && S(t.T.Ye), t.X && t.l & 32 && !(t.R & 32) && !(t.m & 1) && (zt ? zt.push(t) : Vt(t)))) : i.t = r, n;
+	return r === null ? t.Ze = i : r.en = i, i === null ? (t.o = r, r === null && (t.l & 4096 ? Pt(t) : t.T?.Ye && C(t.T.Ye), t.X && t.l & 32 && !(t.R & 32) && !(t.m & 1) && (Rt ? Rt.push(t) : Bt(t)))) : i.t = r, n;
 }
-function Lt(e) {
+function It(e) {
 	let t = e._, n = t === null ? e.C : t.G;
 	if (n !== null) {
 		do
-			n = It(n);
+			n = Ft(n);
 		while (n !== null);
 		t === null ? e.C = null : t.G = null;
 	}
 }
-function Rt(e) {
-	e.C && (e._ = null, Lt(e));
+function Lt(e) {
+	e.C && (e._ = null, It(e));
 }
-var zt = null, Bt = (e) => zt = e;
-function Vt(e) {
-	kt(e, A), Rt(e), w(e, !0);
+var Rt = null, zt = (e) => Rt = e;
+function Bt(e) {
+	Ot(e, j), Lt(e), T(e, !0);
 }
-var Ht = new b();
-function Ut() {
-	if (Ht.size !== 0) {
-		for (let e of Ht) !e.o && e.l & 32 && !(e.m & 1) && !(e.R & 96) && Vt(e);
-		Ht.clear();
+var Vt = new b();
+function Ht() {
+	if (Vt.size !== 0) {
+		for (let e of Vt) !e.o && e.l & 32 && !(e.m & 1) && !(e.R & 96) && Bt(e);
+		Vt.clear();
 	}
 }
-function Wt(e, t) {
+function Ut(e, t) {
 	let n = t._;
 	if (n !== null && n.S === e) return;
 	let r = null, i = t.R & 4;
@@ -559,33 +559,33 @@ function Wt(e, t) {
 		t: null,
 		Ne: t.de
 	};
-	n === null ? t.C = o : n.G = o, a === null ? e.o = o : a.t = o, gt();
+	n === null ? t.C = o : n.G = o, a === null ? e.o = o : a.t = o, ht();
 }
 // node_modules/@solidjs/signals/dist/prod/core/async.js
-function Gt(e, t) {
+function Wt(e, t) {
 	return !e.T?.se?.has(t) && ((I(e).se ??= new b()).add(t), !0);
 }
-function Kt(e, t) {
+function Gt(e, t) {
 	let n = e.T?.se;
 	return n?.delete(t) ? (n.size || (e.T.se = void 0), !0) : !1;
 }
-function qt(e) {
+function Kt(e) {
 	e.T !== null && (e.T.Ee = null);
 }
-function Jt(e) {
+function qt(e) {
 	e.T !== null && (e.T.se = void 0);
 }
-function Yt(e, t) {
+function Jt(e, t) {
 	for (let n = e.C; n; n = n.G) {
 		let e = n.S;
 		if (!(e.R & 64) && (e === t ? e.m & 1 : e.T?.se?.has(t))) return !0;
 	}
 	return !1;
 }
-function Xt(e, t) {
-	I(e).fe = !0, t.source && Gt(e, t.source), e.m & 2 || Zt(e, t.source, t);
+function Yt(e, t) {
+	I(e).fe = !0, t.source && Wt(e, t.source), e.m & 2 || Xt(e, t.source, t);
 }
-function Zt(t, n, r) {
+function Xt(t, n, r) {
 	if (!n) {
 		t.T !== null && (t.T.U = null);
 		return;
@@ -593,80 +593,80 @@ function Zt(t, n, r) {
 	let i = r instanceof e && r.source === n ? r : t.T?.U;
 	I(t).U = i instanceof e && i.source === n ? i : new e(n);
 }
-function Qt(e, t) {
+function Zt(e, t) {
 	for (let n = e.o; n !== null; n = n.t) t(n.u, n);
 }
-function $t(e, t) {
+function Qt(e, t) {
 	let n = new b(), r = (e) => {
 		let i = n.has(e);
-		t(e, i) !== !1 && !i && (n.add(e), Qt(e, r));
+		t(e, i) !== !1 && !i && (n.add(e), Zt(e, r));
 	};
-	Qt(e, r);
+	Zt(e, r);
+}
+function $t(e) {
+	e.X && e.l & 32 && !e.o && !(e.R & 32) && !(e.m & 1) && (e.R & 8 ? e.R |= d : Bt(e));
 }
 function en(e) {
-	e.X && e.l & 32 && !e.o && !(e.R & 32) && !(e.m & 1) && (e.R & 8 ? e.R |= d : Vt(e));
-}
-function tn(e) {
 	let t;
-	if ($t(e, (e, n) => {
+	if (Qt(e, (e, n) => {
 		!n && !e.o && e.l & 32 && (t ??= []).push(e);
-	}), t) for (let e of t) en(e);
+	}), t) for (let e of t) $t(e);
 }
-function nn(e, n, r) {
-	return !(e.l & 256 || r && e.R & 16384 && N.Y && !e.rr) || Me ? !1 : (Jt(e), e.T && (e.T.fe = !1), (e.m &= 6) & 2 || Zt(e), e.ue = n instanceof t ? n : new t(e, n), e.l |= 128 | h, an(e), M(), !0);
+function tn(e, n, r) {
+	return !(e.l & 256 || r && e.R & 16384 && P.Y && !e.rr) || je ? !1 : (qt(e), e.T && (e.T.fe = !1), (e.m &= 6) & 2 || Xt(e), e.ue = n instanceof t ? n : new t(e, n), e.l |= 128 | h, rn(e), N(), !0);
 }
-function rn(e, t) {
+function nn(e, t) {
 	let n = !1;
-	$t(e, (e, r) => {
-		!r && e.T?.U === t && (Tt(e), n = !0);
-	}), n && M();
+	Qt(e, (e, r) => {
+		!r && e.T?.U === t && (wt(e), n = !0);
+	}), n && N();
 }
-function an(e, t = e) {
-	Kt(e, t);
+function rn(e, t = e) {
+	Gt(e, t);
 	let n = !1, r;
-	if ($t(e, (i, a) => {
-		if (a || t !== e && Yt(i, t) || !Kt(i, t)) return !1;
-		i.ie = j;
+	if (Qt(e, (i, a) => {
+		if (a || t !== e && Jt(i, t) || !Gt(i, t)) return !1;
+		i.ie = M;
 		let o = i.T?.se?.values().next().value, s = i.m & 2;
-		o ? s || Zt(i, o) : (i.m &= -2, s || Zt(i), i.l & 256 && !(t.m & 1) && Le(k(i)), i.T?.fe && (Tt(i), n = !0), i.T !== null && (i.T.fe = !1), !i.o && i.l & 32 && (r ??= []).push(i), Ee?.(i, e));
-	}), r) for (let e of r) en(e);
-	n && M();
+		o ? s || Xt(i, o) : (i.m &= -2, s || Xt(i), i.l & 256 && !(t.m & 1) && Ie(A(i)), i.T?.fe && (wt(i), n = !0), i.T !== null && (i.T.fe = !1), !i.o && i.l & 32 && (r ??= []).push(i), Te?.(i, e));
+	}), r) for (let e of r) $t(e);
+	n && N();
 }
-function on(e) {
+function an(e) {
 	return typeof e == "object" && !!e && typeof e.then == "function";
 }
-function sn(e) {
+function on(e) {
 	let t = e.T?.Se;
 	t != null && (e.T.Se = null, t());
 }
-function cn(t, n, r, i) {
+function sn(t, n, r, i) {
 	let a = !1, o = !1;
 	if (typeof n == "object" && n && jn(() => {
-		a = n[Symbol.asyncIterator], o = !a && on(n);
+		a = n[Symbol.asyncIterator], o = !a && an(n);
 	}), !o && !a) return t.T !== null && (t.T.Ee = null), t.Ie = !1, n;
-	I(t).Ee = n, t.T.ce = nt || 0x7fffffff, t.T.se = void 0;
+	I(t).Ee = n, t.T.ce = tt || 0x7fffffff, t.T.se = void 0;
 	let s, c = (r) => {
 		if (t.T?.Ee !== n) return;
 		let a = r instanceof e;
-		a && t.Ie ? (qt(t), Xt(t, r), t.ie = j) : ((a || !nn(t, r)) && (dn(t, a ? 1 : 2, r), a || w(t, !1, !0)), a && an(t), t.ie = j, a || tn(t), i?.(r, a));
+		a && t.Ie ? (Kt(t), Yt(t, r), t.ie = M) : ((a || !tn(t, r)) && (un(t, a ? 1 : 2, r), a || T(t, !1, !0)), a && rn(t), t.ie = M, a || en(t), i?.(r, a));
 	}, l = (e, i) => {
 		if (t.T?.Ee !== n || t.R & 2) return;
-		let a = Te && ft.some((e) => e.ue !== _), o = t.m & 4;
-		if (un(t), r) {
+		let a = we && dt.some((e) => e.ue !== _), o = t.m & 4;
+		if (ln(t), r) {
 			if (!r(e, o, c)) return;
 		} else Qn(t, () => e);
-		t.ue === _ && (t.Ie = !1, Lt(t)), an(t), M(), (i || !a) && Ct(), i?.();
-	}, u = () => t.l & 32 && !t.o && !(t.m & 1) ? (Vt(t), !0) : !1, d = (e, r) => {
+		t.ue === _ && (t.Ie = !1, It(t)), rn(t), N(), (i || !a) && St(), i?.();
+	}, u = () => t.l & 32 && !t.o && !(t.m & 1) ? (Bt(t), !0) : !1, d = (e, r) => {
 		let i = e[Symbol.asyncIterator](), a = !1, o = !1, d = !r, f = () => {
 			if (!o) {
 				o = !0;
 				try {
 					let e = i.return?.();
-					on(e) && e.then(void 0, () => {});
+					an(e) && e.then(void 0, () => {});
 				} catch {}
 			}
 		};
-		ae(f, r), I(t).Se = f;
+		ie(f, r), I(t).Se = f;
 		let p = () => {
 			try {
 				u() || m();
@@ -675,10 +675,10 @@ function cn(t, n, r, i) {
 			}
 		}, m = () => {
 			let e, r, f = !1, h = !1, g = !0, _ = i.next();
-			if ((on(_) ? _ : { then: (e) => void e(_) }).then((r) => {
+			if ((an(_) ? _ : { then: (e) => void e(_) }).then((r) => {
 				if (g && d) e = r, f = !0, r.done && (o = !0);
 				else if (t.T?.Ee !== n) return;
-				else r.done ? (o = !0, a ? (M(), Ct()) : l(void 0), u()) : (a = !0, l(r.value, p));
+				else r.done ? (o = !0, a ? (N(), St()) : l(void 0), u()) : (a = !0, l(r.value, p));
 			}, (e) => {
 				g && d ? (r = e, h = !0) : t.T?.Ee === n && (o = !0, c(e), u());
 			}), g = !1, h) {
@@ -724,86 +724,86 @@ function cn(t, n, r, i) {
 	}
 	return s;
 }
-function ln(e, t = !1) {
-	e.T?.se && Jt(e), e.T?.fe && (e.T.fe = !1), e.m = t ? 0 : e.m & 4, e.T?.U && Zt(e);
+function cn(e, t = !1) {
+	e.T?.se && qt(e), e.T?.fe && (e.T.fe = !1), e.m = t ? 0 : e.m & 4, e.T?.U && Xt(e);
 	let n = Tn(e);
 	n && n.call(e);
 }
-function un(e, t = !1) {
+function ln(e, t = !1) {
 	let n = e.T?.se;
-	n && (n.delete(e), n.size) ? (e.T.fe = !1, t && (e.m = 1), Zt(e, n.values().next().value)) : ln(e, t);
+	n && (n.delete(e), n.size) ? (e.T.fe = !1, t && (e.m = 1), Xt(e, n.values().next().value)) : cn(e, t);
 }
-function dn(n, r, i) {
+function un(n, r, i) {
 	r === 2 && !(i instanceof t) && !(i instanceof e) && (i = new t(n, i));
 	let a = r === 1 && i instanceof e && i.source;
-	a ? (n.m & 2 && (n.T.Te = n.T.U), Gt(n, a)) : Jt(n), n.m = r | (r === 2 ? n.m & 12 ? 8 : 0 : r === 1 && n.m & 8 ? 4 : n.m & 4), a ? Zt(n, a, i) : I(n).U = i;
+	a ? (n.m & 2 && (n.T.Te = n.T.U), Wt(n, a)) : qt(n), n.m = r | (r === 2 ? n.m & 12 ? 8 : 0 : r === 1 && n.m & 8 ? 4 : n.m & 4), a ? Xt(n, a, i) : I(n).U = i;
 	let o = Tn(n);
-	o ? o.call(n) : fn(n, r, i);
+	o ? o.call(n) : dn(n, r, i);
 }
-function fn(t, n, r) {
+function dn(t, n, r) {
 	let i = n === 1 && r instanceof e && r.source;
-	Qt(t, (e, a) => {
-		e.ie = j, e.l & 16384 || n === 1 && a.Ne !== e.de ? (n !== 1 && Kt(e, t) && an(e, t), Tt(e), M()) : i && e.T?.se?.has(i) ? Me === null && (e.l & 2304) == 256 && N.Y && !_e?.(e, i.ie === j) && Le(k(e)) : (i || n !== 1 && (e.T?.U !== r || e.T?.se)) && (mt(e), n !== 1 || (e.l & 2304) != 256 || e.i || Le(k(e)), dn(e, n, r), e.rr?.st(n, r));
+	Zt(t, (e, a) => {
+		e.ie = M, e.l & 16384 || n === 1 && a.Ne !== e.de ? (n !== 1 && Gt(e, t) && rn(e, t), wt(e), N()) : i && e.T?.se?.has(i) ? je === null && (e.l & 2304) == 256 && P.Y && !ge?.(e, i.ie === M) && Ie(A(e)) : (i || n !== 1 && (e.T?.U !== r || e.T?.se)) && (pt(e), n !== 1 || (e.l & 2304) != 256 || e.i || Ie(A(e)), un(e, n, r), e.rr?.st(n, r));
 	});
 }
-st._e = (e) => {
-	e.i === 3 ? (kt(e, A), e.Ae = !0, N.enqueue(2, e.Z)) : e.R & 32 && !(e.R & 65536) ? qe(e) : mn(e);
-}, st.Ce = w;
-var P = !1, F = null, pn;
+ot._e = (e) => {
+	e.i === 3 ? (Ot(e, j), e.Ae = !0, P.enqueue(2, e.Z)) : e.R & 32 && !(e.R & 65536) ? Ke(e) : mn(e);
+}, ot.Ce = T;
+var fn = !1, F = null, pn;
 function mn(t, n = !1) {
-	gt();
-	let r = t.i, f, p = Me, m = le && (pn = n && (p || pn)), g = t.l & h;
+	ht();
+	let r = t.i, f, p = je, m = ce && (pn = n && (p || pn)), g = t.l & h;
 	if (!n) {
-		if (kt(t, A), t.T !== null && (t.T.Ee = null, sn(t)), t.l & 256) {
-			let e = k(t);
-			e.P || t.l & 524288 || (t.l & 8421376 ? e !== O && !(t.m & 4 || t.l & 1048576) && (t.ue !== _ && _t(t), t.ue = _, t.l &= -257) : Pe(e, _e?.(t, t.m & 4)));
+		if (Ot(t, j), t.T !== null && (t.T.Ee = null, on(t)), t.l & 256) {
+			let e = A(t);
+			e.P || t.l & 524288 || (t.l & 8421376 ? e !== k && !(t.m & 4 || t.l & 1048576) && (t.ue !== _ && gt(t), t.ue = _, t.l &= -257) : Ne(e, ge?.(t, t.m & 4)));
 		}
 		if (r === 3 || t.l & 128) {
-			let e = zt;
-			Bt(f = []), w(t), Bt(e);
+			let e = Rt;
+			zt(f = []), T(t), zt(e);
 		} else (t.pe !== null || t.ke !== null) && xn(t);
 		t.l & 2097152 && (t.ue = _, t.l ^= h);
 	}
-	let v = t.m & 4, y = t.m & 2 && t.T?.U, b = !!(t.m & 1) && t.T?.se, x = t.T?.se?.has(t), ee = !1, S = !!(t.R & 8192) && !(t.T !== null && !t.T.Ve && (t.m & 1 || t.ue !== _ && !t.T.Ht && !(t.R & 1024))), C = F;
+	let v = t.m & 4, y = t.m & 2 && t.T?.U, b = !!(t.m & 1) && t.T?.se, x = t.T?.se?.has(t), S = !1, C = !!(t.R & 8192) && !(t.T !== null && !t.T.Ve && (t.m & 1 || t.ue !== _ && !t.T.Ht && !(t.R & 1024))), w = F;
 	F = t, t._ = null, t.de++;
-	let T = t.R & d;
-	t.R = 4 | t.R & (32 | o), t.ie = j;
-	let E = t.ue === _ ? t.le : t.ue, te = t.he, ne = !1, re = !1, ie = P;
-	P = !0;
+	let E = t.R & d;
+	t.R = 4 | t.R & (32 | o), t.ie = M;
+	let D = t.ue === _ ? t.le : t.ue, ee = t.he, te = !1, ne = !1, re = fn;
+	fn = !0;
 	try {
-		if (t.l & 64) E = t.X(E), t.T !== null && (t.T.Ee = null), t.Ie = !1;
+		if (t.l & 64) D = t.X(D), t.T !== null && (t.T.Ee = null), t.Ie = !1;
 		else {
-			let e = t.T?.Ee, n = t.X(E), r = typeof n == "object" && !!n, i = t.T?.Ee !== e;
-			E = i || !r ? n : cn(t, n), !i && !r && (t.T !== null && (t.T.Ee = null), t.Ie = !1);
+			let e = t.T?.Ee, n = t.X(D), r = typeof n == "object" && !!n, i = t.T?.Ee !== e;
+			D = i || !r ? n : sn(t, n), !i && !r && (t.T !== null && (t.T.Ee = null), t.Ie = !1);
 		}
-		t.m === 0 && t.T === null || ln(t, n);
+		t.m === 0 && t.T === null || cn(t, n);
 	} catch (n) {
 		let r = n instanceof e;
-		if (r && t.Ie) Xt(t, n);
-		else if ((r || !(ee = nn(t, n, !0))) && (r && (I(t).fe = !0), dn(t, r ? 1 : 2, n), r && x && !t.T?.Ee && an(t)), (r || ee) && b) for (let e of b) e !== t && (e.R & 64 || !(t.T?.se?.has(e) && (e.m & 1 || Yt(t, e)))) && an(t, e);
+		if (r && t.Ie) Yt(t, n);
+		else if ((r || !(S = tn(t, n, !0))) && (r && (I(t).fe = !0), un(t, r ? 1 : 2, n), r && x && !t.T?.Ee && rn(t)), (r || S) && b) for (let e of b) e !== t && (e.R & 64 || !(t.T?.se?.has(e) && (e.m & 1 || Jt(t, e)))) && rn(t, e);
 	} finally {
-		if (P = ie, ne = (t.R & a) !== 0, re = !!(t.R & (m ? p || r || !(t.m & 1) ? 128 | s : 0 : 128)), t.R = t.R & (96 | i | s | c | l | u) | (n ? t.R & 256 : 0), F = C, f) for (let e of f) en(e);
-		t.T !== null && (t.T.Ve = S && !!(t.m & 1));
+		if (fn = re, te = (t.R & a) !== 0, ne = !!(t.R & (m ? p || r || !(t.m & 1) ? 128 | s : 0 : 128)), t.R = t.R & (96 | i | s | c | l | u) | (n ? t.R & 256 : 0), F = w, f) for (let e of f) $t(e);
+		t.T !== null && (t.T.Ve = C && !!(t.m & 1));
 	}
 	if (t.R & 64) {
-		Rt(t), qt(t);
+		Lt(t), Kt(t);
 		return;
 	}
-	let D = !!t.T?.U || ee;
-	if (!D) {
-		let e = t.ue === _, i = e ? t.le : t.ue, a = O ?? Ne, o = e && v && !r || !!t.T?.Te || !!(y && a) || !!g || !Zn(t, i, E);
-		if (r && o && !(t.R & 262144 && !t.Ae && Object.is(t.ge, E)) && e && (t.Ae = !t.T?.U, n || N.enqueue(r, t.W ??= st.q.bind(null, t), null)), !D) {
-			if (o) (n ? !(a !== null && (re || bn(C)?.R & 128)) : r && t.ue === _) ? t.le = E : (t.ue = E, y && (t.T.Te = y), n && (Je(t, a), t.m |= 4, _e?.(t, !m && O))), t.o !== null && _t(t);
-			else if (t.he != te) for (let e = t.o; e !== null; e = e.t) Ot(e.u, A);
+	let O = !!t.T?.U || S;
+	if (!O) {
+		let e = t.ue === _, i = e ? t.le : t.ue, a = k ?? Me, o = e && v && !r || !!t.T?.Te || !!(y && a) || !!g || !Zn(t, i, D);
+		if (r && o && !(t.R & 262144 && !t.Ae && Object.is(t.ge, D)) && e && (t.Ae = !t.T?.U, n || P.enqueue(r, t.W ??= ot.q.bind(null, t), null)), !O) {
+			if (o) (n ? !(a !== null && (ne || bn(w)?.R & 128)) : r && t.ue === _) ? t.le = D : (t.ue = D, y && (t.T.Te = y), n && (qe(t, a), t.m |= 4, ge?.(t, !m && k))), t.o !== null && gt(t);
+			else if (t.he != ee) for (let e = t.o; e !== null; e = e.t) Dt(e.u, j);
 		}
-		if (!o && !t.T?.U && (y && rn(t, y), b)) for (let e of b) e !== t && an(t, e);
-		x && !(t.m & 5) && an(t);
+		if (!o && !t.T?.U && (y && nn(t, y), b)) for (let e of b) e !== t && rn(t, e);
+		x && !(t.m & 5) && rn(t);
 	}
-	if (n && re && t.m & 1) {
-		let e = O ?? Ne;
-		e && !e.P && (r && _e?.(t) === 2 || Je(t, e));
+	if (n && ne && t.m & 1) {
+		let e = k ?? Me;
+		e && !e.P && (r && ge?.(t) === 2 || qe(t, e));
 	}
-	t.T?.U || t.ue !== _ || r && t.Ae || (n || r === 3 ? Lt(t) : Ge(t)), (t.ue !== _ || t.T !== null && (t.T.me !== null || t.T.Le !== null) || t.m & 5 && (!n || t.m & 1)) && (t.l |= 128, mt(t)), ne && (Tt(t), M()), T && en(t);
+	t.T?.U || t.ue !== _ || r && t.Ae || (n || r === 3 ? It(t) : We(t)), (t.ue !== _ || t.T !== null && (t.T.me !== null || t.T.Le !== null) || t.m & 5 && (!n || t.m & 1)) && (t.l |= 128, pt(t)), te && (wt(t), N()), E && $t(t);
 }
 function hn(e) {
 	if (!(e.R & 68)) {
@@ -811,12 +811,12 @@ function hn(e) {
 			let n = t.S;
 			if (n.X && hn(n), e.R & 2) break;
 		}
-		(e.R & 2 || e.m & 1 && e.T?.U && e.ie < j && !e.T?.Ee) && mn(e), e.R &= 376 | r | i | s | c | l | u;
+		(e.R & 2 || e.m & 1 && e.T?.U && e.ie < M && !e.T?.Ee) && mn(e), e.R &= 376 | r | i | s | c | l | u;
 	}
 }
 function gn(e, t) {
 	let n = t?.transparent ?? !1, r = typeof t == "object" && !!t && "loadingValue" in t, i = {
-		id: re(t, n, F),
+		id: ne(t, n, F),
 		l: (n ? 4 : 0) | !!t?.ownedWrite | (!F || t?.lazy ? 32 : 0) | (t?.sync ? 64 : 0) | (t?.ae ? 2 : 0) | (t?.xe ?? 0),
 		ye: t?.equals ?? kn,
 		ke: null,
@@ -838,7 +838,7 @@ function gn(e, t) {
 		pe: null,
 		R: t?.lazy ? 512 : 0,
 		m: r ? 0 : 4,
-		ie: j,
+		ie: M,
 		ue: _,
 		we: -1,
 		Ie: r,
@@ -868,19 +868,19 @@ function I(e) {
 	};
 }
 function _n(e, t) {
-	e.R |= 128, (t.m & 4 || e.i !== 1) && Pe(k(t), !e.i && e.m & 4 || _e?.(e));
+	e.R |= 128, (t.m & 4 || e.i !== 1) && Ne(A(t), !e.i && e.m & 4 || ge?.(e));
 }
 function vn(e, t) {
-	let n = we && e.l & 32768, r = le && Me !== null;
-	if (!(n && Oe(e, t)) && !((!r || e.m & 4 && t.m & 1) && !n && (!(e.l & 1 << 23) || t.l & 1024))) {
-		let i = k(t);
-		if (r && Me.over && Ie(Me.over) === i && !n) return !1;
-		if (!(!r && i === O && !n || yn(e, i))) return pt(e, i), (r || n) && he(e, t), !0;
+	let n = Ce && e.l & 32768, r = ce && je !== null;
+	if (!(n && De(e, t)) && !((!r || e.m & 4 && t.m & 1) && !n && (!(e.l & 1 << 23) || t.l & 1024))) {
+		let i = A(t);
+		if (r && je.over && Fe(je.over) === i && !n) return !1;
+		if (!(!r && i === k && !n || yn(e, i))) return ft(e, i), (r || n) && me(e, t), !0;
 	}
 	return _n(e, t), !1;
 }
 function yn(e, t) {
-	return (e.m & 4 || e.l & 1048576) && e.l & 256 && k(e) === t;
+	return (e.m & 4 || e.l & 1048576) && e.l & 256 && A(e) === t;
 }
 function bn(e) {
 	return e !== null && e.Qe ? e.Ke : e;
@@ -892,7 +892,7 @@ function xn(e) {
 }
 function Sn(e, t, n, r, i) {
 	let a = i?.transparent ?? !1, o = {
-		id: re(i, a, F),
+		id: ne(i, a, F),
 		l: r << 23 | (a ? 4 : 0) | !!i?.ownedWrite | (i?.sync ? 64 : 0) | (i?.xe ?? 0),
 		ye: !1,
 		ke: null,
@@ -914,7 +914,7 @@ function Sn(e, t, n, r, i) {
 		pe: null,
 		R: 512,
 		m: 4,
-		ie: j,
+		ie: M,
 		ue: _,
 		we: -1,
 		Ie: !1,
@@ -939,7 +939,7 @@ var En = { lazy: !0 };
 function Dn(e, t) {
 	e.We = e;
 	let n = F?.Qe ? F.Ke : F;
-	F && T(F, e), n && (e.he = n.he + 1), ke?.(e), !t?.lazy && mn(e, !0);
+	F && E(F, e), n && (e.he = n.he + 1), Oe?.(e), !t?.lazy && mn(e, !0);
 }
 function On(e, t) {
 	let n = {
@@ -948,7 +948,7 @@ function On(e, t) {
 		le: e,
 		o: null,
 		Ze: null,
-		ie: j,
+		ie: M,
 		ue: _,
 		we: -1,
 		T: null
@@ -960,12 +960,12 @@ function kn(e, t) {
 }
 var An = null;
 function jn(e, t) {
-	let n = P;
-	P = !1;
+	let n = fn;
+	fn = !1;
 	try {
 		return e();
 	} finally {
-		P = n;
+		fn = n;
 	}
 }
 var Mn = 0;
@@ -987,7 +987,7 @@ function Pn(e, t) {
 				e.l &= -33;
 				return;
 			}
-			e.R & 32 || T(t, e);
+			e.R & 32 || E(t, e);
 		}
 		mn(e, !0);
 	}
@@ -1000,11 +1000,11 @@ function Ln() {
 	In = !0;
 }
 function Rn(e) {
-	return N.Y || e.ue === _ || e.l & 4194304 ? _ : e.l & 256 ? e.T.Be === j ? e.T.je : _ : e.le;
+	return P.Y || e.ue === _ || e.l & 4194304 ? _ : e.l & 256 ? e.T.Be === M ? e.T.je : _ : e.le;
 }
 function zn(e) {
 	let t = e.T;
-	t.Be !== j && (t.je = e.ue, t.Be = j, In = !0);
+	t.Be !== M && (t.je = e.ue, t.Be = M, In = !0);
 }
 var Bn = [];
 function Vn(e) {
@@ -1017,9 +1017,9 @@ function Hn() {
 	}
 }
 function Un(e, t) {
-	e.he >= A.Fe || e.R & 1 ? (jt(t), At(A), hn(e)) : t.l & 65536 && hn(e);
+	e.he >= j.Fe || e.R & 1 ? (At(t), kt(j), hn(e)) : t.l & 65536 && hn(e);
 	let n = e.he;
-	e._parent === t ? e.R |= f : n >= t.he && Pt(t, t.he = n + 1);
+	e._parent === t ? e.R |= f : n >= t.he && Nt(t, t.he = n + 1);
 }
 function Wn() {
 	return F.R & i;
@@ -1027,20 +1027,20 @@ function Wn() {
 function Gn(e) {
 	let t = F;
 	if (t?.Qe && (t = t.Ke), An !== null) return An(e, t);
-	if (typeof e.X == "function" && Pn(e), !e.X && e.T?.De === void 0 && (!In || e.ue === _) && !(e.l & 2048)) return t && (P && Wt(e, t), e.l & 256 && !(t.l & 16) && vn(t, e)) || !t || e.ue === _ || t.l & 16 || e.ue === e.le && Object.is(e.ue, e.le) ? e.le : (Jn(t), e.ue);
+	if (typeof e.X == "function" && Pn(e), !e.X && e.T?.De === void 0 && (!In || e.ue === _) && !(e.l & 2048)) return t && (fn && Ut(e, t), e.l & 256 && !(t.l & 16) && vn(t, e)) || !t || e.ue === _ || t.l & 16 || e.ue === e.le && Object.is(e.ue, e.le) ? e.le : (Jn(t), e.ue);
 	let n = !1, r;
-	if (t && (P && (r = Wt(e, t), e.X && Un(e, t)), e.l & 256 && !(e.l & 2048) && !(t.l & 16) && (e.m & 4 ? _n(t, e) : n = vn(t, e))), e.m & 1 && !n) {
+	if (t && (fn && (r = Ut(e, t), e.X && Un(e, t)), e.l & 256 && !(e.l & 2048) && !(t.l & 16) && (e.m & 4 ? _n(t, e) : n = vn(t, e))), e.m & 1 && !n) {
 		if (t) {
-			if (!(t.l & 16 || Mn !== 0 && !P) || e.m & 4) throw !P && e !== t && Wt(e, t), e.T?.U;
+			if (!(t.l & 16 || Mn !== 0 && !fn) || e.m & 4) throw !fn && e !== t && Ut(e, t), e.T?.U;
 		} else if (e.m & 4) throw e.T?.U;
 	}
 	if (e.X && e.m & 2) {
-		if (r && e.ie < j && !(e.R & 32)) return mn(e), Gn(e);
+		if (r && e.ie < M && !(e.R & 32)) return mn(e), Gn(e);
 		throw !n && e.l & 2097152 && qn(e, t), e.T?.U;
 	}
 	(n || !t) && Kn(e);
 	let i = qn(e, n ? null : t);
-	return !t && typeof e.X == "function" && e.l & 32 && !(e.m & 1) && !e.o && (Ht.add(e), M()), i;
+	return !t && typeof e.X == "function" && e.l & 32 && !(e.m & 1) && !e.o && (Vt.add(e), N()), i;
 }
 function Kn(e) {
 	if (e.T?.Te) throw e.T.Te;
@@ -1049,7 +1049,7 @@ function qn(t, n) {
 	if (t.ue !== _ && t.m & 4 && (!n || n.l & 16)) {
 		if (Mn !== 0) {
 			let e = bn(F);
-			if (e && t.l & 256 && yn(e, k(t))) return t.ue;
+			if (e && t.l & 256 && yn(e, A(t))) return t.ue;
 		}
 		throw new e(null);
 	}
@@ -1063,7 +1063,7 @@ function Jn(e, t) {
 	t?.m & 4 || (e.R |= s);
 }
 function Yn(e) {
-	N.Y || e.l & 4194304 || (e.l |= g, Bn.push(e));
+	P.Y || e.l & 4194304 || (e.l |= g, Bn.push(e));
 }
 var Xn = null;
 function Zn(t, n, r) {
@@ -1071,31 +1071,31 @@ function Zn(t, n, r) {
 	try {
 		return t.ye && t.ye(n, r);
 	} catch (n) {
-		if (!(n instanceof e)) return dn(t, 2, n), !0;
+		if (!(n instanceof e)) return un(t, 2, n), !0;
 	}
 }
 function Qn(e, t) {
 	Xn !== null && Xn(e);
 	let n = e.ue === _ ? e.le : e.ue;
-	if (typeof t == "function" && (t = t(n)), e.l & 256 && Le(k(e)), !(e.m & 4 || e.T?.Te || !Zn(e, n, t))) return t;
+	if (typeof t == "function" && (t = t(n)), e.l & 256 && Ie(A(e)), !(e.m & 4 || e.T?.Te || !Zn(e, n, t))) return t;
 	let r = e.ue !== _;
-	return r ? e.l & 256 && !N.Y && zn(e) : mt(e), e.ue = t, F !== null && Yn(e), e.X !== void 0 && (e.ie = j), r && e.we === ht || (_t(e), M()), t;
+	return r ? e.l & 256 && !P.Y && zn(e) : pt(e), e.ue = t, F !== null && Yn(e), e.X !== void 0 && (e.ie = M), r && e.we === mt || (gt(e), N()), t;
 }
 function $n(e, t) {
-	let n = e.l & 256 && !(e.R & 1024) && k(e) !== O;
+	let n = e.l & 256 && !(e.R & 1024) && A(e) !== k;
 	if (n && typeof t == "function") {
 		let n = t(e.le);
 		t = () => n;
 	}
-	return e.m & 2 && (e.T.Te = e.T.U, dn(e, 0)), t = Qn(e, t), e.l &= ~h, n ? (e.R = e.R & -2 | 2, Dt(e, A), M()) : e.ue !== _ && (e.R |= r), t;
+	return e.m & 2 && (e.T.Te = e.T.U, un(e, 0)), t = Qn(e, t), e.l &= ~h, n ? (e.R = e.R & -2 | 2, Et(e, j), N()) : e.ue !== _ && (e.R |= r), t;
 }
 function er(e, t, n) {
-	let r = F, i = P;
-	F = e, P = !1;
+	let r = F, i = fn;
+	F = e, fn = !1;
 	try {
 		return n === void 0 ? t() : t(n);
 	} finally {
-		F = r, P = i;
+		F = r, fn = i;
 	}
 }
 function tr(e, t = !0) {
@@ -1108,23 +1108,23 @@ var nr = null;
 // node_modules/@solidjs/signals/dist/prod/core/effect.js
 function rr(e, t, n, r) {
 	let i = Sn(e, t, n, r?.user ? 2 : 1, r);
-	mn(i, !0), r?.defer ? yt(i) : i.ue === _ && (i.T?.Re?.P || i.i === 2 || r?.schedule ? N.enqueue(i.i, or.bind(null, i), i.T?.Re) : or(i, 0));
+	mn(i, !0), r?.defer ? vt(i) : i.ue === _ && (i.T?.Re?.P || i.i === 2 || r?.schedule ? P.enqueue(i.i, or.bind(null, i), i.T?.Re) : or(i, 0));
 }
 function ir() {
 	let e = this.m, t = this.T?.U;
 	if (e & 2) {
-		if (N.notify(this, 1, 0), this.i === 2) {
-			this.m & 2 && vt(this);
+		if (P.notify(this, 1, 0), this.i === 2) {
+			this.m & 2 && _t(this);
 			return;
 		}
 		ar(this, n(t));
-	} else this.i === 2 ? e & 1 && this.Ae && !t?.source?.T?.Ve && (I(this).fe = !(this.Ae = !1)) : this.i === 1 && N.notify(this, 3, e, t);
+	} else this.i === 2 ? e & 1 && this.Ae && !t?.source?.T?.Ve && (I(this).fe = !(this.Ae = !1)) : this.i === 1 && P.notify(this, 3, e, t);
 }
 function ar(e, t, n) {
-	if (!N.notify(e, 2, 2)) throw at(t), t;
+	if (!P.notify(e, 2, 2)) throw it(t), t;
 }
 function or(e, r) {
-	if (!e.Ae || e.R & 64 || r && be?.(e) || r && De?.(e)) return;
+	if (!e.Ae || e.R & 64 || r && ye?.(e) || r && Ee?.(e)) return;
 	if (e.m & 2 && e.i === 2) {
 		let t = n(e.T?.U);
 		e.ge = e.le, e.Ae = !1;
@@ -1147,14 +1147,14 @@ function or(e, r) {
 	} catch (n) {
 		I(e).U = new t(e, n), e.m |= 2, ar(e, n);
 	} finally {
-		e.ge = e.le, e.Ae = !1, i && Lt(e);
+		e.ge = e.le, e.Ae = !1, i && It(e);
 	}
 }
-st.q = or;
+ot.q = or;
 function sr(e, t) {
 	let n = !1, r, i = () => {
-		if (!a.Ae || a.R & 64 || be?.(a)) return;
-		let e = ht;
+		if (!a.Ae || a.R & 64 || ye?.(a)) return;
+		let e = mt;
 		n = !1;
 		try {
 			a.Ae = !1, mn(a);
@@ -1162,11 +1162,11 @@ function sr(e, t) {
 		for (let t = a.C; t !== null; t = t.G) {
 			let o = t.S;
 			if (o.ue !== _ && !(o.l & 2048) && (o.ue !== o.le || !Object.is(o.ue, o.le))) {
-				if (o.l & 256) n || (n = !0, k(o).rn[1].push(r ||= () => {
+				if (o.l & 256) n || (n = !0, A(o).rn[1].push(r ||= () => {
 					n && (a.Ae = !0, i());
 				}));
 				else if (o.we <= e || o.X) {
-					Tt(a), M();
+					wt(a), N();
 					break;
 				}
 			}
@@ -1180,7 +1180,7 @@ function sr(e, t) {
 		...t,
 		lazy: !0
 	});
-	a.ze = void 0, a.l = a.l & -33 | 16, a.Ae = !0, a.i = 3, a.Z = i, Tt(a), M();
+	a.ze = void 0, a.l = a.l & -33 | 16, a.Ae = !0, a.i = 3, a.Z = i, wt(a), N();
 }
 wn(ir);
 // node_modules/@solidjs/signals/dist/prod/store/types.js
@@ -1205,16 +1205,16 @@ function pr(e, t, n) {
 	rr(e, t, void 0, n);
 }
 function mr(e) {
-	let t = D();
-	t && !(t.l & 16) ? sr(() => jn(e), void 0) : N.enqueue(2, function t() {
-		if (A.Et >= A.Fe) return N.enqueue(2, t);
+	let t = O();
+	t && !(t.l & 16) ? sr(() => jn(e), void 0) : P.enqueue(2, function t() {
+		if (j.Et >= j.Fe) return P.enqueue(2, t);
 		e();
 	});
 }
 // node_modules/@solidjs/signals/dist/prod/map.js
 function hr(e, t, n) {
 	let r = typeof n?.keyed == "function" ? n.keyed : void 0, i = t.length > 1, a = t, o = {
-		H: se(),
+		H: oe(),
 		it: 0,
 		st: e,
 		ot: [],
@@ -1322,7 +1322,7 @@ function br(e, t, n, r, i, a, o, s, c) {
 }
 var xr = (e, t) => e.le === t && e.ue === _ || Qn(e, t);
 function Sr() {
-	this.H.Ke = D();
+	this.H.Ke = O();
 	let e = this.st() || [];
 	e[cr];
 	let t = e.length;
@@ -1336,12 +1336,12 @@ function Cr(e, t) {
 		let e = n[i];
 		return this.ft(e);
 	};
-	if (t === 0) this.it !== 0 && (this.H.dispose(!1), this.ln = [], this.ot = [], this.ht = [], this.it = 0, this.ct &&= [], this.lt &&= []), this.L && !this.ht.length && (this.ln[0]?.dispose(), this.ht[0] = er(this.ln[0] = se(), this.L));
+	if (t === 0) this.it !== 0 && (this.H.dispose(!1), this.ln = [], this.ot = [], this.ht = [], this.it = 0, this.ct &&= [], this.lt &&= []), this.L && !this.ht.length && (this.ln[0]?.dispose(), this.ht[0] = er(this.ln[0] = oe(), this.L));
 	else if (this.it === 0) {
 		let e = Array(t), l = Array(t);
 		o = this.ct && Array(t), s = this.lt && Array(t);
 		try {
-			for (i = 0; i < t; i++) a = i, e[i] = er(l[i] = se(), c);
+			for (i = 0; i < t; i++) a = i, e[i] = er(l[i] = oe(), c);
 		} catch (e) {
 			for (r = 0; r <= i; r++) l[r]?.dispose();
 			throw e;
@@ -1368,7 +1368,7 @@ function Cr(e, t) {
 			for (p = /* @__PURE__ */ new Map(), m = Array(v), i = u; i >= e; i--) d = n[i], f = this.Xe ? this.Xe(d) : d, r = p.get(f), m[i - e] = r === void 0 ? -1 : r, p.set(f, i);
 			for (r = e; r <= l; r++) d = this.ot[r], f = this.Xe ? this.Xe(d) : d, i = p.get(f), i !== void 0 && i !== -1 ? (y[i] = this.ht[r], b[i - e] = this.ln[r], o && (o[i - e] = this.ct[r]), s && (s[i - e] = this.lt[r]), i = m[i - e], p.set(f, i)) : (h ??= []).push(this.ln[r]);
 			try {
-				for (i = e; i <= u; i++) b[i - e] === void 0 && ((g ??= []).push(b[i - e] = se()), a = i - e, y[i] = er(b[i - e], c));
+				for (i = e; i <= u; i++) b[i - e] === void 0 && ((g ??= []).push(b[i - e] = oe()), a = i - e, y[i] = er(b[i - e], c));
 			} catch (e) {
 				if (g) for (r = 0; r < g.length; r++) g[r].dispose();
 				throw e;
@@ -1430,7 +1430,7 @@ var Dr = !1, Or = {
 	hydrating: !1,
 	registry: void 0,
 	done: !1
-}, kr = (...e) => fr(...e), L = dr, Ar = ce, jr = pr;
+}, kr = (...e) => fr(...e), L = dr, Ar = se, jr = pr;
 function R(e, t, n, r) {
 	return jn(() => e(t || {}));
 }
@@ -1471,7 +1471,7 @@ function B(e, t, n) {
 	} : Rr);
 }
 function V(e) {
-	return D() ? kr(() => e(), zr) : e;
+	return O() ? kr(() => e(), zr) : e;
 }
 function Br(e, t, n, r) {
 	let i = n.length, a = t.length, o = i, s = 0, c = 0, l, u, d, f;
@@ -1519,13 +1519,13 @@ function qr(e, t, n, r = {}) {
 	Xr(t);
 	try {
 		Ar((a) => {
-			i = a, r.onError && (D()[rt] = r.onError);
+			i = a, r.onError && (O()[nt] = r.onError);
 			let o = e();
 			t === document ? B(() => Tr(o), () => {}) : W(t, () => o, t.firstChild ? null : void 0, n, {
 				...r.insertOptions,
 				schedule: !0
 			});
-		}, { id: r.renderId }), Ct();
+		}, { id: r.renderId }), St();
 	} catch (e) {
 		throw i && i(), Zr(t), e;
 	}
@@ -1967,7 +1967,7 @@ function oa(e) {
 	})), i;
 }
 // icons/t3.png
-var sa = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgEAYAAAAj6qa3AAABY2lDQ1BrQ0dDb2xvclNwYWNlRGlzcGxheVAzAAAokX2QsUvDUBDGv1aloHUQHRwcMolDlJIKuji0FURxCFXB6pS+pqmQxkeSIgU3/4GC/4EKzm4Whzo6OAiik+jm5KTgouV5L4mkInqP435877vjOCA5bnBu9wOoO75bXMorm6UtJfWMBL0gDObxnK6vSv6uP+P9PvTeTstZv///jcGK6TGqn5QZxl0fSKjE+p7PJe8Tj7m0FHFLshXyieRyyOeBZ71YIL4mVljNqBC/EKvlHt3q4brdYNEOcvu06WysyTmUE1jEDjxw2DDQhAId2T/8s4G/gF1yN+FSn4UafOrJkSInmMTLcMAwA5VYQ4ZSk3eO7ncX3U+NtYMnYKEjhLiItZUOcDZHJ2vH2tQ8MDIEXLW54RqB1EeZrFaB11NguASM3lDPtlfNauH26Tww8CjE2ySQOgS6LSE+joToHlPzA3DpfAEDp2ITpJYOWwAAAARjSUNQDA0AAW4D4+8AAAA4ZVhJZk1NACoAAAAIAAGHaQAEAAAAAQAAABoAAAAAAAKgAgAEAAAAAQAAACCgAwAEAAAAAQAAACAAAAAAj05AyQAAFCFJREFUaAW9WXuQZFV5/+6ju2d2ZnfvsCw7ECIHBHchUNugpRujcEBSjgmPZovStQJ6SYJOYgoaE60lsWrPVlDWUKntRcusD+QAIa4VWBoUGSl1z2I0IwFp1MiGh3tWQUb21fuY6b6vc/P77iBJpUzlj8ScW9O/+33n9X2/853HPePR/5Bm/rR3/fEXT+rW3lpfW7vq2t7BC+efzC68YtP8vem/lU+cZdPfLj5Bn15h3ee9Zf5MLXaX0hH/RM+S9W2AtkvlCYrxIkroiArpKDBEzpSmkmMnCmTnOhcs53FuC0WU7U4lSlDWzESO/CQaLur3ZgeL3ylFenB4ZTaW6XR9ckb6iYMi/btkJD/8nMhPSZakpz60Of2z4WP5ifc0d/7ux5eft/BKC038yuT9V+2XB499eH/g3bDi5Yk9S865ef33P/zC7OGbPrZ3b2v//cnm0TgwoQgVUU01bD0mCuM61SyR3w4NOxbI0IYCci8gXwJbPgWaiGJP+AqO9+E6ZN96wotBEDkCNZQbuKkgR6UkCaKi3DjIeS9HHrCTCgd9TkmcaxDTS00GObOJzVjuJzqzQBCVQu+ey87LPzDQ9Dq3Jv/2LacPr5v/aXrqrTsf/ui2x9/8fHk7vZpeI6By/GveDfXnGi/WDn/26a8te+J7vzjlepOQU1yoLhuyoeFw1DB1yY43bA16X4bEDocmtBURHRBgYYAtJI9oCfd4JOE4pAolO8wEEJLrFqYEFhZxYCE3SwGRSonyLEeu0qMVyeVymcjCAG1mc+RnEg7HRKkZUkWETralCvp4qBIupxOVEQbmTeWT2aWfl8GTpSh2fnDtI1s/9bO3bC1v95FXpRPeHJ0/+sDN67+67HufnIPjA5vFZDDSnTrVNRyU9UXHO3XDjgbNmmACQlWnEQWDexhhUxkmHGMvF+xy3suohFx0cmK5ULmFSxip1DDmMhNMSB7lssJeWpUPoCsF6zNZlROZqQhVmFzQj3fGbE0SeSqQdUU01h6L6zFRo9O4kWWPAtsgJOWL0GAK3ZcHwReuN+F47epw883rOYuT9/CFT15/5JGTuk/p5/+x/2V7+Jn1Lz4wOG00rvdH7YghGtVjghscFWO2YWF4h2wNGGCkmRjXLiQbWkb4I8hUaCauVIsj5lpMB+R2GVcOtBdl6rAWKcYUAOQWU8CCcAphPAyTaAty0SpiTxANO4lFC4sRQdyek56AbBbbC9BfJuFodyASIppvH9s9VGjXpFEWw+4W9AYE/UuQ5LcMdP6h9OPFb4oJP3h9cCwcubb3/A9eqhz3Ma4c0mOtRcdJBJodDTqB5REPYqCBAQhpJ6DoIjgBJTtqYXgXZrK+w+YjxU5yPkUFMVFwSVbl5KLjGGnBhNVNELPjSTsRPPdLAQclZJsQO15qRyy/1h5eqx46CGkDR/sl8RpTGo9C4ARFF41oQvLbAWQSvg0BxUfKD/r5aOzdHNwZfvXann9g11GRyis2eTKQgUDxfkC1mGikvzjHG6YhAlSsGrbIjwimAQ2PMTeP9V0wQZjtQK8FQoC+5Tqs94QngKqiBUZ6trTI7y/KhEWPCQqbPhVcrgkagFm06HjQR3kJPQENsOVZzg+6VJULY488yCHsIKSGGjE1CUL7deLQL3tlmweMrAfP2D5fsewOuvt8/4pN4RF//i+Kb5xlfRkQCBBF17M+Cg7amWBGR1o1wRFxvD/QvHqXHScq7IF/iYYkzLLAlhOM1HK2ym/CbA19v6gIchrlJOq3FkfeQx7n1zCVWF80saTFCPV2EnNQY/HT7BLTyY6jHUlIYZNXByx6nazqr+zCDmgQjxWxXhO1NIjo1TBIKIi8QCJ/tozCGPKk30ENcktoKvibs2zoveyv8p9ZYZe+byyvHyQxH+cUaqJVu5YLzyAEH0zs8RgNdn3FhmDs+Adz3xlP4KXH7kImZ3gkSwPHDbANRzWQYDCjYPeQ+s5Wzvc9ySP7i/4hww4vb47FGFtEXo28uCqv2VCEvmYnSoQ6IQXSEwDKVCA5kpzEBAByDa4PooWDdFTPG1IcSakGVeRt8Nqh5Aiglm9R+obyK06ssN5tLz209OA17rR9v7//B8k7PJsoZ5i5bVv/SK1ChVEFGoC/rnT9g5+2L6P929f+iT455sU2UK9S9b/q8l6xi44Konu8mYv3oyWsLbqmQLAJOog1Gr5r4cT0K6Xwi88VR+nbPM8wy5FxrHVUHEeF/6+UtBKRKYysCv5PicY5QbGjg+4g4tgpe67N/lXxGhPRI5R7Bz0bNuK6DSCPbxuVgSB6RR8ijDk9/v4XqlBerkZ1NSLCQymEUPXLI9Wo3t5AK2KyaNiUmhv3pBdzCP/EHrAkiPaLo9VcLxWORvQfaZVZRdxvsnkY89TaZX6oeLVfYhvKE1U/+OWphbmPt5ywlhgoTGkLS3QRnWPYzsDgEdArTDSJtUoNZA75mw8+IY4Ag7sCNa6wxuzIm6khoo2YUpA943W4vfCYnaccL0d788Iho9YeVcsl0WfO76qfChhgcFjVwL7TFYOERZAwZztLVKmI7rzyxvh0yGjQeAIvsqKLdtrvxH0Dx7Y9cVNfgaAmNkxkl8b1ql1gwu8zmb4KxXJLtHX3P0zslVDI8qZq7upcMrHOFE/z7lBuh3Ux0ZWxjFcqokvseSaCTKZ6KLVZ7CBvntDyZah/0vvptqEFAVPYDyTqr3ERE1n1j3zsXjGAwuImMGyQYbEUWXTYLWIfsk81WiaJyFbLEHnKCR8y9n/BhIz1llh2hK7kWtBLPHjDpoQH7VhXOeBH4dpxDbmFQEQ+tX3pQcY7qIVeuCMcovVmo7XUICJkUhnq61CwPo9T29dEb7fnr11pUX3vVSKCHu1rWMz1ifvdQvfSzxXRk/bH247FaI9G1DLo8w2ZdYRyk3mnQhN0Kzt7XtsT8DMzmWFF3swFY2FyA0ooV6hoWE5VZajJ4wJyrnLpBFZXm4n/HNI4BRAbjNGLmdBEJTaNUd8WT7PjhShUhTLrVYZEOajECLVIMaJ0k0e66OedCk1GXG51TxweM0S3lNfZCSAGRJYahhs8EO80D8dzElN637cnjijY1y9oHLKPfajQaG+GNSBg2lUElJQbbtfrl1VEhrmAQ1BgfzfsaNkt4mqkNBZGyzI2Fta3y2ouksLMMWiwnVvW0/KqNFUEWFYgCezT1+HoqVGvWUQNyBjvFn6JutRGbBBCW7NYxr4oBeR+1uL+UC7CLxXtQftQTLThokv2vl6j3FNYYyz0Fo8AcRIP5GvonXQi8JTTJm4ExfQl+U09QP7PdsyZYQwi9pStpZCLDSAEMg5elGvolVf1E2Z9MG1RoJcRN5A3M+ujAGY0+QKGgXF2sdpdGQlrALAQ+G4npL2LI47jSuUIxkdyvrsLp3TBjuFrAYh6FTF4M0yc6y0ekfE53eX2wyjoMLElFTFKkouDmNeYYldeZhL2SM+OArHk6UBzucWI44/xmiV6l32bPRV44fsvsEz8R6771PJ9RPRD84Lltc21M8V+usmgwrLvKyyb5Ke9lHIUSKMU3AJVcjHL2J6edgZyO72YK+I4cX6FlF7FDqb9TFYNSyfZYJzYLIfmLw3L27nk9rJu0uNyuLpoMWGpTHUBuewV2mlsU9GgXxiiheZxyhmjBc3yfPO4ZTvuuGvnNiuJ/nxzJ34W+o79kt0XEz1Mj8UvIX9eLtAAWPVrsYuYUVEXRH+893LLa9hw9nh0iNBvB2dHAzumh7qA3ovRP2Q/1YlgQ7HYyMrBfqLY0Ho3XMuhjDDTJDESUdplR3Fk7VQjK3KqRspiOYL+tQhgUyyY7ufaxcCZos8R4HRumYhyY66qdqZwB0QwyGDuA0Ph6xLlilbWYTmwYX9pTLRv5pXeGPC7cz/YxvbsTMzmFPnq5M9OzFmiB/QuuR96TqVEP4YfrB3qNLkUurHuqPZj6LHm5Jw/V6gMepwsNdvhY+ThPAhoZTcxFs2sMgzf7dflFrLBIsIoiw5XwNEzyg3QZk+zA44fyK8RYBEJgjtAZFjkb88jdggdx0xE0S5aOdDNFsSELMij0WGDc0Ur6B+TMGjoOkchuy0FcaS4GdSPUW9L0a36nwLxFvrposnt/VwfMBnyOQIXp+riVKx2B0J7I2XfIb+YSQ33W4xkxHZTv9QcCWGqBg/mGgR00j47kneSNnd8LHY93q5w4aBCS0Tx4uLkZtllNDRdWG7YbXUxy79MpeIH+jYcjIFREXF7pcGct4xljzi10CLkAgSxYfHqd+4dU0Rnvud1D0QGI7tv99p56J8ye8wxS/TS3Fw7hX5selz7RNTsrt3EkfEe+Q67DDI7zPYjiVIS/at43h4SOIhN7FfzCv02qdeAnG/JOiWQbBF5wBDbT5TgJW+nlkMsX5eqKmQmXbvUCEUK9YiqFiE0jY72QG+BLYQwowYFBvkGj0RHEo+APioEj1QxzHuMNONMCSg3LjpOI14HIp2+42SN5YguuejNcqWGg3IsHgOeY880noU9y/O1PGLzaxfuHAqM6F5YB1yiR9Uo9H6Mx6I/iYGIoXg1PXr6d8VxjSm2JTmSKtin/bYnYM+Uryo7pOuwHGZ3JSekrhS4mpIoZvOpNOaO/ZFC1lAA1w19Di2/GfbqBNliXYdcdApVKHR8I7gXICoOVUgVEZrrl3fBJIX8PZg8LLec4khBJAjOpx04igqiFSLaWtfYTOIX8QVHdJ5ZY8ehZ3fYIT5Yc/lxGiN2GElVv6/+VIRLEKTn1cDwifLu+EVNdF/0iPcy9Nh2o9EY7QncMEAupB9xv/4zdHd4XinCRhmG5UmZ9ruYFapO+6eSfo4KOIkpjgC3vehzhWAmlw6yJ8N+AHmhjVtD4Le2Pl4dRHBAIpZ9gRKWaI727x5oOLwm74xCz8eQivkYv8j3+lj0YnxzrPvRZkKaNU9FLyqit118vuxLogvEalEHnhhHwhNEp9pVgh0ZMQ0TAF8xhwQ7/KyxlFkE2L5/Ov8I5Kcnf7ztiMZ2LyLiRfTQloPNAfLdbC4yAgEbcO6A3v++N9/450x7b191zaPfOvvnewdfT9/tPnOywCVzO0AFX/lRTQO31FQIXErjthFj24qTjm9giBypyi10j3WOShA0GXR4xFJMKSZuxOKjRvG2l7fHkc/HoIqApusTkh95EU+lsfZo24+JjjSPVhFVEu6FIedrkpgdwQh3nQJhM17kA8OYrUO7G5IO691kETmB/HbQXmIgb8RXIOMeJ9MY9xhzdcv2zK871uYBGdnTGJIiOvsPz5ydeN/L1nvLe67+4tcndpfpaH53ccOFNFyT9jyCgcOQakCct1TNAnu1NhNR9onvcGj59mXEhLghVYsSTS6e9HAzpNix0bkRxALRgXUHKAOW21kLFFhDYrRnfM3yyt6JIoTcbx/pseE46jbxS+UQU8YCd5R9rompF7E+6GIJVCDI5qo0GNEuxx7ylVOZ5RHG2VawjMVVgjD4UUA++Kb9cgE4ck0j4oFY9403hpMPPUZ+cUd2YfKdhzbnvaSdajSwI+umKOhmM5ladERZhzGZXBA8h5zIVaIxAq1hNBSIiOHx/gLkwYb5iMulUwnlkHETExcG7UlsWxL1mnmXDXNTRc+xfl0uCuhTk6icgL2BYUMTOehkFrhj2C6gh0yM6fSQcujn9xzvJsCBwJyXOOjoBV3ZEc83h5CTeKGdCOTvGJhhzH7ksATIn0UEnHRbWJ549/Lr6pc/tNl74xVXTHV/fFI3ezT5ZHauPTw/O1xFL2C2GW9PgAoBpkBNIyK248MVMnWwMQqEHCEkDdD6LY4Q0p7yNOQpagcx5DUU8UhR0+t7AovY3HhVD/f8VBoYumbY4dBF3FQRk+/JIoohN3GZZoG6aFb5cnF7K6dKVUCPXWXaaeRvLGzG2HdzXK7Yji9+hf4/Vmp2tPx7N8KE17fXjQcMpnztiOh1l5/8+JK/HejVZ7/hvJVniwmO9iq9cd9lV93/1r80BzcdPjx86eMXeRrfAhYNbvTXhQbY8/eEAkWnMdsUCGn5KpCQUa4ipOv3KgJmqcXElTMkSeOlV2pfYNtSox0uX8SuRxYR0kujRQJe/fjZiJMjipeRU4UGynKKCUHEbGfHcbBqcXn3jWKmki9zgiOjPICjksQL/ooY+TtyXZiqnWmOKHep62XACTWxowb8vY9ecusZl//V7q2f++v3vu2rn5AhvZqKle6H+Tdv3Tm6qnGBf6bYNK/mz8nE9Yau9rawYd4BfyS3QOlpnrOu7U/5XHeDpwMNvaA5lj1JO5g4Up5kx2mWTcPBans6wttZOVPuKWMQ2PT3MGFYE6BFe9h22SF3ppshAf3V5brK4XGcAWPIny4nS+TTNL5DAbg1nnMS+rnCsMM4AE/ziOPaZSPXwwFcMTFLtoxUdr71vjcNf+NHn5dHD8z/QXr81rUoWaXXIuCXiuY73rlhxzbvBu8XdBs9c/P6oUwbxW0f25ufm3+ALsM/FCJ/TWB5kfSmPQOH8QQCtddg32D9Rq/jsYwLB18Dt6OMBUZlB798c4EaXM6v5HLWtVmNA1XMRLsuzhUxHEMklBZI5SQ7VE67EabKrUNESMjSRZzvevg6IeA0CIvxci42bsAZ7xUHlq0e6LVT5947+egtp8/L+Xry9Vt3fiHb+uClq3/FP0dR51em35q6uL/jgpO6tB6d/uTaXvHRwjl7xaZyOZXB2rNs+WG62ztjhaVnaLX3xVpMU+UpnvVs0A8injJBD5+5jFOB4EjB5+wiAXP8wQ0i+p5A1BDHE68NIAuxA5zGlYWFvqIZ8jq+k0L9Ld6zIFOEJ4R3+CszXb+/drt3xkGx7J6lz4a7nhMnyGjpaPDQZvc1d2d5/z3N7fq2qy760H//7/F/Bzk+xxvyr2coAAAAAElFTkSuQmCC", ca = "data:image/svg+xml,%3csvg%20width='240'%20height='300'%20viewBox='0%200%20240%20300'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M180%20240H60V120H180V240Z'%20fill='%23EEEEEE'%20fill-opacity='0.28'/%3e%3cpath%20d='M180%2060H60V240H180V60ZM240%20300H0V0H240V300Z'%20fill='%23EEEEEE'/%3e%3c/svg%3e", la = "data:image/svg+xml,%3c!--%20https://openai.com/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='28%2028%20124%20124'%20fill='white'%3e%3cpath%20d='M75.91%2073.628V62.232c0-.96.36-1.68%201.199-2.16l22.912-13.194c3.119-1.8%206.838-2.639%2010.676-2.639%2014.394%200%2023.511%2011.157%2023.511%2023.032%200%20.839%200%201.799-.12%202.758l-23.752-13.914c-1.439-.84-2.879-.84-4.318%200L75.91%2073.627Zm53.499%2044.383v-27.23c0-1.68-.72-2.88-2.159-3.719L97.142%2069.55l9.836-5.638c.839-.48%201.559-.48%202.399%200l22.912%2013.195c6.598%203.839%2011.035%2011.995%2011.035%2019.912%200%209.116-5.397%2017.513-13.915%2020.992v.001Zm-60.577-23.99-9.836-5.758c-.84-.48-1.2-1.2-1.2-2.16v-26.39c0-12.834%209.837-22.55%2023.152-22.55%205.039%200%209.716%201.679%2013.676%204.678L70.993%2055.516c-1.44.84-2.16%202.039-2.16%203.719v34.787-.002Zm21.173%2012.234L75.91%2098.339V81.546l14.095-7.917%2014.094%207.917v16.793l-14.094%207.916Zm9.056%2036.467c-5.038%200-9.716-1.68-13.675-4.678l23.631-13.676c1.439-.839%202.159-2.038%202.159-3.718V85.863l9.956%205.757c.84.48%201.2%201.2%201.2%202.16v26.389c0%2012.835-9.957%2022.552-23.27%2022.552v.001Zm-28.43-26.75L47.72%20102.778c-6.599-3.84-11.036-11.996-11.036-19.913%200-9.236%205.518-17.513%2014.034-20.992v27.35c0%201.68.72%202.879%202.16%203.718l29.989%2017.393-9.837%205.638c-.84.48-1.56.48-2.399%200Zm-1.318%2019.673c-13.555%200-23.512-10.196-23.512-22.792%200-.959.12-1.919.24-2.879l23.63%2013.675c1.44.84%202.88.84%204.32%200l30.108-17.392v11.395c0%20.96-.361%201.68-1.2%202.16l-22.912%2013.194c-3.119%201.8-6.837%202.639-10.675%202.639Zm29.748%2014.274c14.515%200%2026.63-10.316%2029.39-23.991%2013.434-3.479%2022.071-16.074%2022.071-28.91%200-8.396-3.598-16.553-10.076-22.43.6-2.52.96-5.039.96-7.557%200-17.153-13.915-29.99-29.989-29.99-3.239%200-6.358.48-9.477%201.56-5.398-5.278-12.835-8.637-20.992-8.637-14.515%200-26.63%2010.316-29.39%2023.991-13.434%203.48-22.07%2016.074-22.07%2028.91%200%208.396%203.598%2016.553%2010.075%2022.431-.6%202.519-.96%205.038-.96%207.556%200%2017.154%2013.915%2029.989%2029.99%2029.989%203.238%200%206.357-.479%209.476-1.559%205.397%205.278%2012.835%208.637%2020.992%208.637Z'/%3e%3c/svg%3e", ua = "data:image/svg+xml,%3c!--%20https://claude.com/icon.svg%20--%3e%3csvg%20width='248'%20height='248'%20viewBox='0%200%20248%20248'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M52.4285%20162.873L98.7844%20136.879L99.5485%20134.602L98.7844%20133.334H96.4921L88.7237%20132.862L62.2346%20132.153L39.3113%20131.207L17.0249%20130.026L11.4214%20128.844L6.2%20121.873L6.7094%20118.447L11.4214%20115.257L18.171%20115.847L33.0711%20116.911L55.485%20118.447L71.6586%20119.392L95.728%20121.873H99.5485L100.058%20120.337L98.7844%20119.392L97.7656%20118.447L74.5877%20102.732L49.4995%2086.1905L36.3823%2076.62L29.3779%2071.7757L25.8121%2067.2858L24.2839%2057.3608L30.6515%2050.2716L39.3113%2050.8623L41.4763%2051.4531L50.2636%2058.1879L68.9842%2072.7209L93.4357%2090.6804L97.0015%2093.6343L98.4374%2092.6652L98.6571%2091.9801L97.0015%2089.2625L83.757%2065.2772L69.621%2040.8192L63.2534%2030.6579L61.5978%2024.632C60.9565%2022.1032%2060.579%2020.0111%2060.579%2017.4246L67.8381%207.49965L71.9133%206.19995L81.7193%207.49965L85.7946%2011.0443L91.9074%2024.9865L101.714%2046.8451L116.996%2076.62L121.453%2085.4816L123.873%2093.6343L124.764%2096.1155H126.292V94.6976L127.566%2077.9197L129.858%2057.3608L132.15%2030.8942L132.915%2023.4505L136.608%2014.4708L143.994%209.62643L149.725%2012.344L154.437%2019.0788L153.8%2023.4505L150.998%2041.6463L145.522%2070.1215L141.957%2089.2625H143.994L146.414%2086.7813L156.093%2074.0206L172.266%2053.698L179.398%2045.6635L187.803%2036.802L193.152%2032.5484H203.34L210.726%2043.6549L207.415%2055.1159L196.972%2068.3492L188.312%2079.5739L175.896%2096.2095L168.191%20109.585L168.882%20110.689L170.738%20110.53L198.755%20104.504L213.91%20101.787L231.994%2098.7149L240.144%20102.496L241.036%20106.395L237.852%20114.311L218.495%20119.037L195.826%20123.645L162.07%20131.592L161.696%20131.893L162.137%20132.547L177.36%20133.925L183.855%20134.279H199.774L229.447%20136.524L237.215%20141.605L241.8%20147.867L241.036%20152.711L229.065%20158.737L213.019%20154.956L175.45%20145.977L162.587%20142.787H160.805V143.85L171.502%20154.366L191.242%20172.089L215.82%20195.011L217.094%20200.682L213.91%20205.172L210.599%20204.699L188.949%20188.394L180.544%20181.069L161.696%20165.118H160.422V166.772L164.752%20173.152L187.803%20207.771L188.949%20218.405L187.294%20221.832L181.308%20223.959L174.813%20222.777L161.187%20203.754L147.305%20182.486L136.098%20163.345L134.745%20164.2L128.075%20235.42L125.019%20239.082L117.887%20241.8L111.902%20237.31L108.718%20229.984L111.902%20215.452L115.722%20196.547L118.779%20181.541L121.58%20162.873L123.291%20156.636L123.14%20156.219L121.773%20156.449L107.699%20175.752L86.304%20204.699L69.3663%20222.777L65.291%20224.431L58.2867%20220.768L58.9235%20214.27L62.8713%20208.48L86.304%20178.705L100.44%20160.155L109.551%20149.507L109.462%20147.967L108.959%20147.924L46.6977%20188.512L35.6182%20189.93L30.7788%20185.44L31.4156%20178.115L33.7079%20175.752L52.4285%20162.873Z'%20fill='%23D97757'/%3e%3c/svg%3e", da = "data:image/svg+xml,%3c?xml%20version='1.0'%20encoding='UTF-8'?%3e%3csvg%20id='Ebene_1'%20xmlns='http://www.w3.org/2000/svg'%20version='1.1'%20viewBox='0%200%20466.73%20532.09'%3e%3c!--%20Generator:%20Adobe%20Illustrator%2029.6.1,%20SVG%20Export%20Plug-In%20.%20SVG%20Version:%202.1.1%20Build%209)%20--%3e%3cdefs%3e%3cstyle%3e%20.st0%20{%20fill:%20%23edecec;%20}%20%3c/style%3e%3c/defs%3e%3cpath%20class='st0'%20d='M457.43,125.94L244.42,2.96c-6.84-3.95-15.28-3.95-22.12,0L9.3,125.94c-5.75,3.32-9.3,9.46-9.3,16.11v247.99c0,6.65,3.55,12.79,9.3,16.11l213.01,122.98c6.84,3.95,15.28,3.95,22.12,0l213.01-122.98c5.75-3.32,9.3-9.46,9.3-16.11v-247.99c0-6.65-3.55-12.79-9.3-16.11h-.01ZM444.05,151.99l-205.63,356.16c-1.39,2.4-5.06,1.42-5.06-1.36v-233.21c0-4.66-2.49-8.97-6.53-11.31L24.87,145.67c-2.4-1.39-1.42-5.06,1.36-5.06h411.26c5.84,0,9.49,6.33,6.57,11.39h-.01Z'/%3e%3c/svg%3e", fa = "data:image/svg+xml,%3c!--%20https://grok.com/images/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='52%2052%20408%20408'%20fill='white'%3e%3cpath%20d='M210.484%20312.759L343.465%20210.383C349.984%20205.364%20359.302%20207.322%20362.408%20215.117C378.758%20256.231%20371.454%20305.64%20338.925%20339.563C306.397%20373.487%20261.137%20380.927%20219.768%20363.983L174.577%20385.803C239.394%20432.008%20318.104%20420.581%20367.289%20369.251C406.303%20328.564%20418.386%20273.104%20407.088%20223.091L407.19%20223.198C390.807%20149.726%20411.218%20120.359%20453.03%2060.3072C454.02%2058.8833%20455.01%2057.4595%20456%2056L400.978%20113.382V113.204L210.45%20312.794'/%3e%3cpath%20d='M183.042%20337.641C136.519%20291.294%20144.54%20219.567%20184.236%20178.203C213.59%20147.59%20261.683%20135.096%20303.666%20153.464L348.755%20131.75C340.632%20125.627%20330.221%20119.042%20318.275%20114.414C264.277%2091.2407%20199.63%20102.774%20155.735%20148.516C113.513%20192.549%20100.236%20260.254%20123.036%20318.027C140.069%20361.206%20112.148%20391.748%2084.0229%20422.575C74.0561%20433.503%2064.0553%20444.431%2056%20456L183.007%20337.677'/%3e%3c/svg%3e", pa = "data:image/svg+xml,%3c!--%20https://antigravity.google/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='24%2023%2088%2088'%20fill='none'%3e%3cg%20transform='translate(12%2010)'%3e%3cpath%20d='M89.6992%2093.695C94.3659%2097.195%20101.366%2094.8617%2094.9492%2088.445C75.6992%2069.7783%2079.7825%2018.445%2055.8659%2018.445C31.9492%2018.445%2036.0325%2069.7783%2016.7825%2088.445C9.78251%2095.445%2017.3658%2097.195%2022.0325%2093.695C40.1159%2081.445%2038.9492%2059.8617%2055.8659%2059.8617C72.7825%2059.8617%2071.6159%2081.445%2089.6992%2093.695Z'%20fill='%233186FF'/%3e%3cmask%20id='ag_fav_m'%20style='mask-type:alpha'%20maskUnits='userSpaceOnUse'%20x='13'%20y='18'%20width='85'%20height='78'%3e%3cpath%20d='M89.6992%2093.695C94.3659%2097.195%20101.366%2094.8617%2094.9492%2088.445C75.6992%2069.7783%2079.7825%2018.445%2055.8659%2018.445C31.9492%2018.445%2036.0325%2069.7783%2016.7825%2088.445C9.78251%2095.445%2017.3658%2097.195%2022.0325%2093.695C40.1159%2081.445%2038.9492%2059.8617%2055.8659%2059.8617C72.7825%2059.8617%2071.6159%2081.445%2089.6992%2093.695Z'%20fill='black'/%3e%3c/mask%3e%3cg%20mask='url(%23ag_fav_m)'%3e%3cg%20filter='url(%23ag_fav_f0)'%3e%3cellipse%20cx='22.7873'%20cy='26.8098'%20rx='22.7873'%20ry='26.8098'%20transform='matrix(-0.112784%200.99362%20-0.99362%20-0.112781%2066.2473%20-15.5344)'%20fill='%23FFE432'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f1)'%3e%3cellipse%20cx='96.491'%20cy='35.1231'%20rx='29.5007'%20ry='30.1492'%20transform='rotate(76.9243%2096.491%2035.1231)'%20fill='%23FC413D'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f2)'%3e%3cellipse%20cx='9.02988'%20cy='41.6647'%20rx='30.832'%20ry='39.9417'%20transform='rotate(74.1257%209.02988%2041.6647)'%20fill='%2300B95C'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f3)'%3e%3cellipse%20cx='11.2212'%20cy='42.8915'%20rx='30.22'%20ry='33.2695'%20transform='rotate(45.6065%2011.2212%2042.8915)'%20fill='%2300B95C'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f4)'%3e%3cellipse%20cx='75.7546'%20cy='104.822'%20rx='29.0177'%20ry='27.943'%20transform='rotate(76.9243%2075.7546%20104.822)'%20fill='%233186FF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f5)'%3e%3cellipse%20cx='33.5661'%20cy='35.4043'%20rx='33.5661'%20ry='35.4043'%20transform='matrix(-0.409539%200.912293%20-0.912294%20-0.409537%20101.25%20-15.1674)'%20fill='%23FBBC04'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f6)'%3e%3cpath%20d='M2.56802%20149.695C-15.8116%20142.48%2015.5987%2083.1163%2023.4093%2063.2203C31.22%2043.3244%2052.4514%2033.0447%2070.831%2040.26C89.2107%2047.4753%20110.996%2087.2162%20103.185%20107.112C95.3742%20127.008%2020.9477%20156.91%202.56802%20149.695Z'%20fill='%233186FF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f7)'%3e%3cpath%20d='M113.934%2075.8079C109.013%2081.5509%2096.1724%2078.6224%2085.253%2069.2667C74.3335%2059.911%2069.4704%2047.6711%2074.391%2041.928C79.3116%2036.185%2092.1525%2039.1136%20103.072%2048.4692C113.991%2057.8249%20118.855%2070.0648%20113.934%2075.8079Z'%20fill='%23749BFF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f8)'%3e%3cellipse%20cx='92.611'%20cy='23.7962'%20rx='44.2411'%20ry='27.5016'%20transform='rotate(34.0763%2092.611%2023.7962)'%20fill='%23FC413D'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f9)'%3e%3cellipse%20cx='23.4949'%20cy='29.5887'%20rx='23.7071'%20ry='13.7869'%20transform='rotate(112.516%2023.4949%2029.5887)'%20fill='%23FFEE48'/%3e%3c/g%3e%3c/g%3e%3c/g%3e%3cdefs%3e%3cfilter%20id='ag_fav_f0'%20x='2.49348'%20y='-26.5423'%20width='69.0899'%20height='61.2525'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='3.89034'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f1'%20x='28.7524'%20y='-32.0333'%20width='135.477'%20height='134.313'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='18.8078'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f2'%20x='-62.2884'%20y='-21.9253'%20width='142.637'%20height='127.18'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.9884'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f3'%20x='-52.5697'%20y='-20.8346'%20width='127.582'%20height='127.452'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.9884'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f4'%20x='17.3619'%20y='45.4646'%20width='116.786'%20height='118.715'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.1937'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f5'%20x='-7.44765'%20y='-60.4737'%20width='125.303'%20height='122.858'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='13.7698'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f6'%20x='-27.7086'%20y='13.3597'%20width='157.119'%20height='162.029'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='12.297'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f7'%20x='50.4638'%20y='16.981'%20width='87.3973'%20height='83.7738'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='11.0036'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f8'%20x='34.2604'%20y='-28.457'%20width='116.701'%20height='104.506'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='9.29385'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f9'%20x='-15.1522'%20y='-15.9493'%20width='77.2941'%20height='91.076'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='11.5027'/%3e%3c/filter%3e%3c/defs%3e%3c/svg%3e", ma = "data:image/svg+xml,%3c!--%20https://www.gstatic.com/lamda/images/gemini_sparkle_v002_d4735304ff6292a690345.svg%20--%3e%3csvg%20width='28'%20height='28'%20viewBox='0%200%2028%2028'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M14%2028C14%2026.0633%2013.6267%2024.2433%2012.88%2022.54C12.1567%2020.8367%2011.165%2019.355%209.905%2018.095C8.645%2016.835%207.16333%2015.8433%205.46%2015.12C3.75667%2014.3733%201.93667%2014%200%2014C1.93667%2014%203.75667%2013.6383%205.46%2012.915C7.16333%2012.1683%208.645%2011.165%209.905%209.905C11.165%208.645%2012.1567%207.16333%2012.88%205.46C13.6267%203.75667%2014%201.93667%2014%200C14%201.93667%2014.3617%203.75667%2015.085%205.46C15.8317%207.16333%2016.835%208.645%2018.095%209.905C19.355%2011.165%2020.8367%2012.1683%2022.54%2012.915C24.2433%2013.6383%2026.0633%2014%2028%2014C26.0633%2014%2024.2433%2014.3733%2022.54%2015.12C20.8367%2015.8433%2019.355%2016.835%2018.095%2018.095C16.835%2019.355%2015.8317%2020.8367%2015.085%2022.54C14.3617%2024.2433%2014%2026.0633%2014%2028Z'%20fill='url(%23paint0_radial_16771_53212)'/%3e%3cdefs%3e%3cradialGradient%20id='paint0_radial_16771_53212'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(2.77876%2011.3795)%20rotate(18.6832)%20scale(29.8025%20238.737)'%3e%3cstop%20offset='0.0671246'%20stop-color='%239168C0'/%3e%3cstop%20offset='0.342551'%20stop-color='%235684D1'/%3e%3cstop%20offset='0.672076'%20stop-color='%231BA1E3'/%3e%3c/radialGradient%3e%3c/defs%3e%3c/svg%3e", ha = /* @__PURE__ */ H("<aside class=repositories aria-label=Repositories><div>Repositories<button title=\"Open repository\"aria-label=\"Add repository\">"), ga = /* @__PURE__ */ H("<button><b><!><!></b><span>"), _a = /* @__PURE__ */ H("<small><i></i> · <em>"), va = /* @__PURE__ */ H("<svg width=16 height=16 viewBox=\"0 0 24 24\"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true>"), ya = /* @__PURE__ */ H("<ul class=setting-options role=listbox>"), ba = /* @__PURE__ */ H("<li role=option><span></span><!>"), xa = /* @__PURE__ */ H("<img alt width=16 height=16>"), Sa = /* @__PURE__ */ H("<button type=button class=setting-dropdown role=combobox><span>"), Ca = /* @__PURE__ */ H("<div class=\"setting provider-setting\"><img width=21 height=21 alt><div></div><input type=checkbox role=switch>"), wa = /* @__PURE__ */ H("<section class=settings aria-label=Settings><aside><button class=back>Back to Looper</button><div role=navigation aria-label=\"Settings sections\"></div></aside><div class=preferences><h1></h1><!><!><!><!>"), Ta = /* @__PURE__ */ H("<button><!><!>"), Ea = /* @__PURE__ */ H("<p>Defaults for new objectives on this device."), Da = /* @__PURE__ */ H("<div class=setting>Default provider"), Oa = /* @__PURE__ */ H("<label class=setting>Iterations<input aria-label=\"Default iterations\"type=number min=1 required>"), ka = /* @__PURE__ */ H("<p>Choose which providers appear in the model picker and set their preferred models. Sign in through each provider’s CLI."), Aa = /* @__PURE__ */ H("<p>Customize the start screen and detail views."), ja = /* @__PURE__ */ H("<label class=setting>Animate logo<input type=checkbox role=switch>"), Ma = /* @__PURE__ */ H("<label class=setting>Wrap long lines in previews<input type=checkbox role=switch>"), Na = /* @__PURE__ */ H("<p role=alert>Storage unavailable. Changes apply only to this session."), Pa = /* @__PURE__ */ H("<div class=provider><input type=hidden name=provider><input type=hidden name=model><button id=model-trigger type=button class=trigger aria-haspopup=dialog aria-controls=model-menu><img alt width=17 height=17><span></span></button><div id=model-menu role=dialog aria-label=\"Select model\"><div class=sources role=group aria-label=Providers></div><div class=model-content><div class=search><input id=model-search role=combobox aria-label=\"Search models\"placeholder=\"Search models…\"autocomplete=off aria-controls=model-list></div><ul role=listbox id=model-list aria-label=Models><!><!>"), Fa = /* @__PURE__ */ H("<button type=button><img width=21 height=21 alt>"), Ia = /* @__PURE__ */ H("<li role=option><img width=17 height=17 alt><span>"), La = /* @__PURE__ */ H("<li class=hint>"), Ra = /* @__PURE__ */ H("<form class=setup><h1>What are we looping?</h1><div class=composer><div class=repo-tag><!><!></div><textarea name=objective aria-label=Objective required rows=3 placeholder=\"What should change, and what must stay the same?\"></textarea><div class=tools><button class=primary title=\"Draft plan (Cmd or Ctrl + Enter)\"><!><!></button></div></div><div class=starters>"), za = /* @__PURE__ */ H("<small> + Enter to draft"), Ba = /* @__PURE__ */ H("<button type=button><!><!>"), Va = /* @__PURE__ */ H("<div class=plot>"), Ha = /* @__PURE__ */ H("<div class=curve><svg viewBox=\"0 0 100 100\"preserveAspectRatio=none aria-hidden=true><path d=\"M0 10H100 M0 50H100 M0 90H100\"stroke=#262626 vector-effect=non-scaling-stroke></path><polyline fill=none stroke=var(--accent) stroke-width=2 vector-effect=non-scaling-stroke stroke-linejoin=round></polyline></svg><svg role=img aria-label=\"Measured score by iteration\"></svg><div class=axis><small>"), Ua = /* @__PURE__ */ H("<div class=ticks><small>Baseline"), Wa = /* @__PURE__ */ H("<small>"), Ga = /* @__PURE__ */ H("<svg><circle stroke=var(--accent) stroke-width=2><title> · <!></svg>", 2), Ka = /* @__PURE__ */ H("<div class=crosshair><small> · <!> <!>"), qa = /* @__PURE__ */ H("<small>Iteration "), Ja = /* @__PURE__ */ H("<article class=run-view><section class=heading><div><div class=run-state><i></i><b></b><!><span></span></div><h1></h1></div><button><!><!></button></section><section class=telemetry><div class=stats><div><small>Best result</small><div class=score><strong></strong><span></span></div></div><div class=benchmark><small>Baseline</small><b> <!></b></div><!></div></section><nav><button>Archive</button></nav><div class=iteration-head><h2>Iterations</h2><small> / <!></small><progress aria-label=\"Iterations completed\"></progress></div><!><!>"), Ya = /* @__PURE__ */ H("<img>"), Xa = /* @__PURE__ */ H("<i>"), Za = /* @__PURE__ */ H("<p>"), Qa = /* @__PURE__ */ H("<div class=gain><!> gain"), $a = /* @__PURE__ */ H("<div class=benchmark><small>Target</small><b> <!>"), eo = /* @__PURE__ */ H("<div class=active-work><div><!><!></div><b>"), to = /* @__PURE__ */ H("<p>No completed iterations yet."), no = /* @__PURE__ */ H("<button class=row><span>#</span><b></b><span></span><em> <!>"), ro = /* @__PURE__ */ H("<section class=review><h3></h3><dl><dt>Model</dt><dd> · <!></dd><dt>Goal</dt><dd> <!><!></dd><dt>Budget</dt><dd> · <!></dd><dt>Sampling</dt><dd> · <!></dd><dt>Metric</dt><dd><code></code></dd><dt>Checks</dt><dd></dd><dt>Protected</dt><dd></dd></dl><details><summary>Full plan</summary><pre>"), io = /* @__PURE__ */ H("<dt>Setup"), ao = /* @__PURE__ */ H("<dd><code>"), oo = /* @__PURE__ */ H("<code>"), so = /* @__PURE__ */ H("<div class=changes><header><button aria-label=Close title=\"Back to run\"></button><div><small> / Changes · <!></small><h2></h2></div></header><div class=change-body><aside><div><b> changed</b><span class=added>+</span><span class=removed>−</span></div><progress></progress><small> of <!> viewed</small></aside><section><div class=patch-head><b></b><span class=added>+</span><span class=removed>−</span><button></button><label><input type=checkbox>Viewed</label></div><div class=patch-scroll>"), co = /* @__PURE__ */ H("<button class=primary title=\"Apply the complete patch to your working tree\">"), lo = /* @__PURE__ */ H("<b class=added>Applied to working tree"), uo = /* @__PURE__ */ H("<p role=alert>"), fo = /* @__PURE__ */ H("<button><span>"), po = /* @__PURE__ */ H("<div class=patch-code>"), mo = /* @__PURE__ */ H("<pre>"), ho = /* @__PURE__ */ H("<div><i></i><i></i><code>"), go = /* @__PURE__ */ H("<dialog> "), _o = /* @__PURE__ */ H("<header><h2></h2><button>Close"), vo = /* @__PURE__ */ H("<footer>"), yo = /* @__PURE__ */ H("<button>Revise"), bo = /* @__PURE__ */ H("<button class=primary>"), xo = /* @__PURE__ */ H("<header class=mast><b>Looper</b><div class=mast-actions data-tauri-drag-region=false><button class=settings-button aria-label=Settings title=Settings aria-keyshortcuts=\"Meta+, Control+,\">"), So = /* @__PURE__ */ H("<div><div class=content><!><!>"), Co = /* @__PURE__ */ H("<button class=settings-button title=\"Toggle repositories\"aria-label=\"Toggle repositories\">"), wo = /* @__PURE__ */ H("<button type=button class=\"context project\"data-tauri-drag-region=false title=\"Open repository\"aria-keyshortcuts=\"Meta+O Control+O\"><span></span><!>"), To = /* @__PURE__ */ H("<div class=context><span></span><div>"), Eo = /* @__PURE__ */ H("<section class=\"setup welcome\"><h1>Choose a repository</h1><button type=button class=primary>Open repository<kbd>"), Do = /* @__PURE__ */ H("<p>Connecting…"), Oo = (e) => e ? "true" : "false", ko = {
+var sa = "data:image/png;base64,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", ca = "data:image/svg+xml,%3csvg%20width='240'%20height='300'%20viewBox='0%200%20240%20300'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M180%20240H60V120H180V240Z'%20fill='%23EEEEEE'%20fill-opacity='0.28'/%3e%3cpath%20d='M180%2060H60V240H180V60ZM240%20300H0V0H240V300Z'%20fill='%23EEEEEE'/%3e%3c/svg%3e", la = "data:image/svg+xml,%3c!--%20https://openai.com/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='28%2028%20124%20124'%20fill='white'%3e%3cpath%20d='M75.91%2073.628V62.232c0-.96.36-1.68%201.199-2.16l22.912-13.194c3.119-1.8%206.838-2.639%2010.676-2.639%2014.394%200%2023.511%2011.157%2023.511%2023.032%200%20.839%200%201.799-.12%202.758l-23.752-13.914c-1.439-.84-2.879-.84-4.318%200L75.91%2073.627Zm53.499%2044.383v-27.23c0-1.68-.72-2.88-2.159-3.719L97.142%2069.55l9.836-5.638c.839-.48%201.559-.48%202.399%200l22.912%2013.195c6.598%203.839%2011.035%2011.995%2011.035%2019.912%200%209.116-5.397%2017.513-13.915%2020.992v.001Zm-60.577-23.99-9.836-5.758c-.84-.48-1.2-1.2-1.2-2.16v-26.39c0-12.834%209.837-22.55%2023.152-22.55%205.039%200%209.716%201.679%2013.676%204.678L70.993%2055.516c-1.44.84-2.16%202.039-2.16%203.719v34.787-.002Zm21.173%2012.234L75.91%2098.339V81.546l14.095-7.917%2014.094%207.917v16.793l-14.094%207.916Zm9.056%2036.467c-5.038%200-9.716-1.68-13.675-4.678l23.631-13.676c1.439-.839%202.159-2.038%202.159-3.718V85.863l9.956%205.757c.84.48%201.2%201.2%201.2%202.16v26.389c0%2012.835-9.957%2022.552-23.27%2022.552v.001Zm-28.43-26.75L47.72%20102.778c-6.599-3.84-11.036-11.996-11.036-19.913%200-9.236%205.518-17.513%2014.034-20.992v27.35c0%201.68.72%202.879%202.16%203.718l29.989%2017.393-9.837%205.638c-.84.48-1.56.48-2.399%200Zm-1.318%2019.673c-13.555%200-23.512-10.196-23.512-22.792%200-.959.12-1.919.24-2.879l23.63%2013.675c1.44.84%202.88.84%204.32%200l30.108-17.392v11.395c0%20.96-.361%201.68-1.2%202.16l-22.912%2013.194c-3.119%201.8-6.837%202.639-10.675%202.639Zm29.748%2014.274c14.515%200%2026.63-10.316%2029.39-23.991%2013.434-3.479%2022.071-16.074%2022.071-28.91%200-8.396-3.598-16.553-10.076-22.43.6-2.52.96-5.039.96-7.557%200-17.153-13.915-29.99-29.989-29.99-3.239%200-6.358.48-9.477%201.56-5.398-5.278-12.835-8.637-20.992-8.637-14.515%200-26.63%2010.316-29.39%2023.991-13.434%203.48-22.07%2016.074-22.07%2028.91%200%208.396%203.598%2016.553%2010.075%2022.431-.6%202.519-.96%205.038-.96%207.556%200%2017.154%2013.915%2029.989%2029.99%2029.989%203.238%200%206.357-.479%209.476-1.559%205.397%205.278%2012.835%208.637%2020.992%208.637Z'/%3e%3c/svg%3e", ua = "data:image/svg+xml,%3c!--%20https://claude.com/icon.svg%20--%3e%3csvg%20width='248'%20height='248'%20viewBox='0%200%20248%20248'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M52.4285%20162.873L98.7844%20136.879L99.5485%20134.602L98.7844%20133.334H96.4921L88.7237%20132.862L62.2346%20132.153L39.3113%20131.207L17.0249%20130.026L11.4214%20128.844L6.2%20121.873L6.7094%20118.447L11.4214%20115.257L18.171%20115.847L33.0711%20116.911L55.485%20118.447L71.6586%20119.392L95.728%20121.873H99.5485L100.058%20120.337L98.7844%20119.392L97.7656%20118.447L74.5877%20102.732L49.4995%2086.1905L36.3823%2076.62L29.3779%2071.7757L25.8121%2067.2858L24.2839%2057.3608L30.6515%2050.2716L39.3113%2050.8623L41.4763%2051.4531L50.2636%2058.1879L68.9842%2072.7209L93.4357%2090.6804L97.0015%2093.6343L98.4374%2092.6652L98.6571%2091.9801L97.0015%2089.2625L83.757%2065.2772L69.621%2040.8192L63.2534%2030.6579L61.5978%2024.632C60.9565%2022.1032%2060.579%2020.0111%2060.579%2017.4246L67.8381%207.49965L71.9133%206.19995L81.7193%207.49965L85.7946%2011.0443L91.9074%2024.9865L101.714%2046.8451L116.996%2076.62L121.453%2085.4816L123.873%2093.6343L124.764%2096.1155H126.292V94.6976L127.566%2077.9197L129.858%2057.3608L132.15%2030.8942L132.915%2023.4505L136.608%2014.4708L143.994%209.62643L149.725%2012.344L154.437%2019.0788L153.8%2023.4505L150.998%2041.6463L145.522%2070.1215L141.957%2089.2625H143.994L146.414%2086.7813L156.093%2074.0206L172.266%2053.698L179.398%2045.6635L187.803%2036.802L193.152%2032.5484H203.34L210.726%2043.6549L207.415%2055.1159L196.972%2068.3492L188.312%2079.5739L175.896%2096.2095L168.191%20109.585L168.882%20110.689L170.738%20110.53L198.755%20104.504L213.91%20101.787L231.994%2098.7149L240.144%20102.496L241.036%20106.395L237.852%20114.311L218.495%20119.037L195.826%20123.645L162.07%20131.592L161.696%20131.893L162.137%20132.547L177.36%20133.925L183.855%20134.279H199.774L229.447%20136.524L237.215%20141.605L241.8%20147.867L241.036%20152.711L229.065%20158.737L213.019%20154.956L175.45%20145.977L162.587%20142.787H160.805V143.85L171.502%20154.366L191.242%20172.089L215.82%20195.011L217.094%20200.682L213.91%20205.172L210.599%20204.699L188.949%20188.394L180.544%20181.069L161.696%20165.118H160.422V166.772L164.752%20173.152L187.803%20207.771L188.949%20218.405L187.294%20221.832L181.308%20223.959L174.813%20222.777L161.187%20203.754L147.305%20182.486L136.098%20163.345L134.745%20164.2L128.075%20235.42L125.019%20239.082L117.887%20241.8L111.902%20237.31L108.718%20229.984L111.902%20215.452L115.722%20196.547L118.779%20181.541L121.58%20162.873L123.291%20156.636L123.14%20156.219L121.773%20156.449L107.699%20175.752L86.304%20204.699L69.3663%20222.777L65.291%20224.431L58.2867%20220.768L58.9235%20214.27L62.8713%20208.48L86.304%20178.705L100.44%20160.155L109.551%20149.507L109.462%20147.967L108.959%20147.924L46.6977%20188.512L35.6182%20189.93L30.7788%20185.44L31.4156%20178.115L33.7079%20175.752L52.4285%20162.873Z'%20fill='%23D97757'/%3e%3c/svg%3e", da = "data:image/svg+xml,%3c?xml%20version='1.0'%20encoding='UTF-8'?%3e%3csvg%20id='Ebene_1'%20xmlns='http://www.w3.org/2000/svg'%20version='1.1'%20viewBox='0%200%20466.73%20532.09'%3e%3c!--%20Generator:%20Adobe%20Illustrator%2029.6.1,%20SVG%20Export%20Plug-In%20.%20SVG%20Version:%202.1.1%20Build%209)%20--%3e%3cdefs%3e%3cstyle%3e%20.st0%20{%20fill:%20%23edecec;%20}%20%3c/style%3e%3c/defs%3e%3cpath%20class='st0'%20d='M457.43,125.94L244.42,2.96c-6.84-3.95-15.28-3.95-22.12,0L9.3,125.94c-5.75,3.32-9.3,9.46-9.3,16.11v247.99c0,6.65,3.55,12.79,9.3,16.11l213.01,122.98c6.84,3.95,15.28,3.95,22.12,0l213.01-122.98c5.75-3.32,9.3-9.46,9.3-16.11v-247.99c0-6.65-3.55-12.79-9.3-16.11h-.01ZM444.05,151.99l-205.63,356.16c-1.39,2.4-5.06,1.42-5.06-1.36v-233.21c0-4.66-2.49-8.97-6.53-11.31L24.87,145.67c-2.4-1.39-1.42-5.06,1.36-5.06h411.26c5.84,0,9.49,6.33,6.57,11.39h-.01Z'/%3e%3c/svg%3e", fa = "data:image/svg+xml,%3c!--%20https://grok.com/images/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='52%2052%20408%20408'%20fill='white'%3e%3cpath%20d='M210.484%20312.759L343.465%20210.383C349.984%20205.364%20359.302%20207.322%20362.408%20215.117C378.758%20256.231%20371.454%20305.64%20338.925%20339.563C306.397%20373.487%20261.137%20380.927%20219.768%20363.983L174.577%20385.803C239.394%20432.008%20318.104%20420.581%20367.289%20369.251C406.303%20328.564%20418.386%20273.104%20407.088%20223.091L407.19%20223.198C390.807%20149.726%20411.218%20120.359%20453.03%2060.3072C454.02%2058.8833%20455.01%2057.4595%20456%2056L400.978%20113.382V113.204L210.45%20312.794'/%3e%3cpath%20d='M183.042%20337.641C136.519%20291.294%20144.54%20219.567%20184.236%20178.203C213.59%20147.59%20261.683%20135.096%20303.666%20153.464L348.755%20131.75C340.632%20125.627%20330.221%20119.042%20318.275%20114.414C264.277%2091.2407%20199.63%20102.774%20155.735%20148.516C113.513%20192.549%20100.236%20260.254%20123.036%20318.027C140.069%20361.206%20112.148%20391.748%2084.0229%20422.575C74.0561%20433.503%2064.0553%20444.431%2056%20456L183.007%20337.677'/%3e%3c/svg%3e", pa = "data:image/svg+xml,%3c!--%20https://antigravity.google/favicon.svg%20--%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='24%2023%2088%2088'%20fill='none'%3e%3cg%20transform='translate(12%2010)'%3e%3cpath%20d='M89.6992%2093.695C94.3659%2097.195%20101.366%2094.8617%2094.9492%2088.445C75.6992%2069.7783%2079.7825%2018.445%2055.8659%2018.445C31.9492%2018.445%2036.0325%2069.7783%2016.7825%2088.445C9.78251%2095.445%2017.3658%2097.195%2022.0325%2093.695C40.1159%2081.445%2038.9492%2059.8617%2055.8659%2059.8617C72.7825%2059.8617%2071.6159%2081.445%2089.6992%2093.695Z'%20fill='%233186FF'/%3e%3cmask%20id='ag_fav_m'%20style='mask-type:alpha'%20maskUnits='userSpaceOnUse'%20x='13'%20y='18'%20width='85'%20height='78'%3e%3cpath%20d='M89.6992%2093.695C94.3659%2097.195%20101.366%2094.8617%2094.9492%2088.445C75.6992%2069.7783%2079.7825%2018.445%2055.8659%2018.445C31.9492%2018.445%2036.0325%2069.7783%2016.7825%2088.445C9.78251%2095.445%2017.3658%2097.195%2022.0325%2093.695C40.1159%2081.445%2038.9492%2059.8617%2055.8659%2059.8617C72.7825%2059.8617%2071.6159%2081.445%2089.6992%2093.695Z'%20fill='black'/%3e%3c/mask%3e%3cg%20mask='url(%23ag_fav_m)'%3e%3cg%20filter='url(%23ag_fav_f0)'%3e%3cellipse%20cx='22.7873'%20cy='26.8098'%20rx='22.7873'%20ry='26.8098'%20transform='matrix(-0.112784%200.99362%20-0.99362%20-0.112781%2066.2473%20-15.5344)'%20fill='%23FFE432'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f1)'%3e%3cellipse%20cx='96.491'%20cy='35.1231'%20rx='29.5007'%20ry='30.1492'%20transform='rotate(76.9243%2096.491%2035.1231)'%20fill='%23FC413D'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f2)'%3e%3cellipse%20cx='9.02988'%20cy='41.6647'%20rx='30.832'%20ry='39.9417'%20transform='rotate(74.1257%209.02988%2041.6647)'%20fill='%2300B95C'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f3)'%3e%3cellipse%20cx='11.2212'%20cy='42.8915'%20rx='30.22'%20ry='33.2695'%20transform='rotate(45.6065%2011.2212%2042.8915)'%20fill='%2300B95C'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f4)'%3e%3cellipse%20cx='75.7546'%20cy='104.822'%20rx='29.0177'%20ry='27.943'%20transform='rotate(76.9243%2075.7546%20104.822)'%20fill='%233186FF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f5)'%3e%3cellipse%20cx='33.5661'%20cy='35.4043'%20rx='33.5661'%20ry='35.4043'%20transform='matrix(-0.409539%200.912293%20-0.912294%20-0.409537%20101.25%20-15.1674)'%20fill='%23FBBC04'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f6)'%3e%3cpath%20d='M2.56802%20149.695C-15.8116%20142.48%2015.5987%2083.1163%2023.4093%2063.2203C31.22%2043.3244%2052.4514%2033.0447%2070.831%2040.26C89.2107%2047.4753%20110.996%2087.2162%20103.185%20107.112C95.3742%20127.008%2020.9477%20156.91%202.56802%20149.695Z'%20fill='%233186FF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f7)'%3e%3cpath%20d='M113.934%2075.8079C109.013%2081.5509%2096.1724%2078.6224%2085.253%2069.2667C74.3335%2059.911%2069.4704%2047.6711%2074.391%2041.928C79.3116%2036.185%2092.1525%2039.1136%20103.072%2048.4692C113.991%2057.8249%20118.855%2070.0648%20113.934%2075.8079Z'%20fill='%23749BFF'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f8)'%3e%3cellipse%20cx='92.611'%20cy='23.7962'%20rx='44.2411'%20ry='27.5016'%20transform='rotate(34.0763%2092.611%2023.7962)'%20fill='%23FC413D'/%3e%3c/g%3e%3cg%20filter='url(%23ag_fav_f9)'%3e%3cellipse%20cx='23.4949'%20cy='29.5887'%20rx='23.7071'%20ry='13.7869'%20transform='rotate(112.516%2023.4949%2029.5887)'%20fill='%23FFEE48'/%3e%3c/g%3e%3c/g%3e%3c/g%3e%3cdefs%3e%3cfilter%20id='ag_fav_f0'%20x='2.49348'%20y='-26.5423'%20width='69.0899'%20height='61.2525'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='3.89034'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f1'%20x='28.7524'%20y='-32.0333'%20width='135.477'%20height='134.313'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='18.8078'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f2'%20x='-62.2884'%20y='-21.9253'%20width='142.637'%20height='127.18'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.9884'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f3'%20x='-52.5697'%20y='-20.8346'%20width='127.582'%20height='127.452'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.9884'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f4'%20x='17.3619'%20y='45.4646'%20width='116.786'%20height='118.715'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='15.1937'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f5'%20x='-7.44765'%20y='-60.4737'%20width='125.303'%20height='122.858'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='13.7698'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f6'%20x='-27.7086'%20y='13.3597'%20width='157.119'%20height='162.029'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='12.297'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f7'%20x='50.4638'%20y='16.981'%20width='87.3973'%20height='83.7738'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='11.0036'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f8'%20x='34.2604'%20y='-28.457'%20width='116.701'%20height='104.506'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='9.29385'/%3e%3c/filter%3e%3cfilter%20id='ag_fav_f9'%20x='-15.1522'%20y='-15.9493'%20width='77.2941'%20height='91.076'%20filterUnits='userSpaceOnUse'%20color-interpolation-filters='sRGB'%3e%3cfeGaussianBlur%20stdDeviation='11.5027'/%3e%3c/filter%3e%3c/defs%3e%3c/svg%3e", ma = "data:image/svg+xml,%3c!--%20https://www.gstatic.com/lamda/images/gemini_sparkle_v002_d4735304ff6292a690345.svg%20--%3e%3csvg%20width='28'%20height='28'%20viewBox='0%200%2028%2028'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M14%2028C14%2026.0633%2013.6267%2024.2433%2012.88%2022.54C12.1567%2020.8367%2011.165%2019.355%209.905%2018.095C8.645%2016.835%207.16333%2015.8433%205.46%2015.12C3.75667%2014.3733%201.93667%2014%200%2014C1.93667%2014%203.75667%2013.6383%205.46%2012.915C7.16333%2012.1683%208.645%2011.165%209.905%209.905C11.165%208.645%2012.1567%207.16333%2012.88%205.46C13.6267%203.75667%2014%201.93667%2014%200C14%201.93667%2014.3617%203.75667%2015.085%205.46C15.8317%207.16333%2016.835%208.645%2018.095%209.905C19.355%2011.165%2020.8367%2012.1683%2022.54%2012.915C24.2433%2013.6383%2026.0633%2014%2028%2014C26.0633%2014%2024.2433%2014.3733%2022.54%2015.12C20.8367%2015.8433%2019.355%2016.835%2018.095%2018.095C16.835%2019.355%2015.8317%2020.8367%2015.085%2022.54C14.3617%2024.2433%2014%2026.0633%2014%2028Z'%20fill='url(%23paint0_radial_16771_53212)'/%3e%3cdefs%3e%3cradialGradient%20id='paint0_radial_16771_53212'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(2.77876%2011.3795)%20rotate(18.6832)%20scale(29.8025%20238.737)'%3e%3cstop%20offset='0.0671246'%20stop-color='%239168C0'/%3e%3cstop%20offset='0.342551'%20stop-color='%235684D1'/%3e%3cstop%20offset='0.672076'%20stop-color='%231BA1E3'/%3e%3c/radialGradient%3e%3c/defs%3e%3c/svg%3e", ha = /* @__PURE__ */ H("<aside class=repositories aria-label=Repositories><div>Repositories<button title=\"Open repository\"aria-label=\"Add repository\">"), ga = /* @__PURE__ */ H("<button><b><!><!></b><span>"), _a = /* @__PURE__ */ H("<small><i></i> · <em>"), va = /* @__PURE__ */ H("<svg width=16 height=16 viewBox=\"0 0 24 24\"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true>"), ya = /* @__PURE__ */ H("<ul class=setting-options role=listbox>"), ba = /* @__PURE__ */ H("<li role=option><span></span><!>"), xa = /* @__PURE__ */ H("<img alt width=16 height=16>"), Sa = /* @__PURE__ */ H("<button type=button class=setting-dropdown role=combobox><span>"), Ca = /* @__PURE__ */ H("<div class=\"setting provider-setting\"><img width=21 height=21 alt><div></div><input type=checkbox role=switch>"), wa = /* @__PURE__ */ H("<section class=settings aria-label=Settings><aside><button class=back>Back to Looper</button><div role=navigation aria-label=\"Settings sections\"></div></aside><div class=preferences><h1></h1><!><!><!><!>"), Ta = /* @__PURE__ */ H("<button><!><!>"), Ea = /* @__PURE__ */ H("<p>Defaults for new objectives on this device."), Da = /* @__PURE__ */ H("<div class=setting>Default provider"), Oa = /* @__PURE__ */ H("<label class=setting>Iterations<input aria-label=\"Default iterations\"type=number min=1 required>"), ka = /* @__PURE__ */ H("<p>Choose which providers appear in the model picker and set their preferred models. Sign in through each provider’s CLI."), Aa = /* @__PURE__ */ H("<p>Customize the start screen and detail views."), ja = /* @__PURE__ */ H("<label class=setting>Animate logo<input type=checkbox role=switch>"), Ma = /* @__PURE__ */ H("<label class=setting>Wrap long lines in previews<input type=checkbox role=switch>"), Na = /* @__PURE__ */ H("<p role=alert>Storage unavailable. Changes apply only to this session."), Pa = /* @__PURE__ */ H("<div class=provider><input type=hidden name=provider><input type=hidden name=model><button id=model-trigger type=button class=trigger aria-haspopup=dialog aria-controls=model-menu><img alt width=17 height=17><span></span></button><div id=model-menu role=dialog aria-label=\"Select model\"><div class=sources role=group aria-label=Providers></div><div class=model-content><div class=search><input id=model-search role=combobox aria-label=\"Search models\"placeholder=\"Search models…\"autocomplete=off aria-controls=model-list></div><ul role=listbox id=model-list aria-label=Models><!><!>"), Fa = /* @__PURE__ */ H("<button type=button><img width=21 height=21 alt>"), Ia = /* @__PURE__ */ H("<li role=option><img width=17 height=17 alt><span>"), La = /* @__PURE__ */ H("<li class=hint>"), Ra = /* @__PURE__ */ H("<form class=setup><h1>What are we looping?</h1><div class=composer><div class=repo-tag><!><!></div><textarea name=objective aria-label=Objective required rows=3 placeholder=\"What should change, and what must stay the same?\"></textarea><div class=tools><button class=primary title=\"Draft plan (Cmd or Ctrl + Enter)\"><!><!></button></div></div><div class=starters>"), za = /* @__PURE__ */ H("<small> + Enter to draft"), Ba = /* @__PURE__ */ H("<button type=button><!><!>"), Va = /* @__PURE__ */ H("<div class=plot>"), Ha = /* @__PURE__ */ H("<div class=curve><svg viewBox=\"0 0 100 100\"preserveAspectRatio=none aria-hidden=true><path d=\"M0 10H100 M0 50H100 M0 90H100\"stroke=var(--line) vector-effect=non-scaling-stroke></path><polyline fill=none stroke=var(--accent) stroke-width=2 vector-effect=non-scaling-stroke stroke-linejoin=round></polyline></svg><svg role=img aria-label=\"Measured score by iteration\"></svg><div class=axis><small>"), Ua = /* @__PURE__ */ H("<div class=ticks><small>Baseline"), Wa = /* @__PURE__ */ H("<small>"), Ga = /* @__PURE__ */ H("<svg><circle stroke=var(--accent) stroke-width=2><title> · <!></svg>", 2), Ka = /* @__PURE__ */ H("<div class=crosshair><small> · <!> <!>"), qa = /* @__PURE__ */ H("<small>Iteration "), Ja = /* @__PURE__ */ H("<article class=run-view><section class=heading><div><div class=run-state><i></i><b></b><!><span></span></div><h1></h1></div><button><!><!></button></section><section class=telemetry><div class=stats><div><small class=metric-label>Best result</small><div class=score><strong></strong><span></span></div></div><div class=benchmark><small>Baseline</small><b> <!></b></div><!></div></section><nav><button title=\"Archive objective\"aria-label=Archive></button></nav><div class=iteration-head><h2>Iterations</h2><small> / <!></small><progress aria-label=\"Iterations completed\"></progress></div><!><!>"), Ya = /* @__PURE__ */ H("<img>"), Xa = /* @__PURE__ */ H("<i>"), Za = /* @__PURE__ */ H("<p>"), Qa = /* @__PURE__ */ H("<div class=gain title=\"Improvement over baseline\"><!><!>"), $a = /* @__PURE__ */ H("<div class=benchmark><small>Target</small><b> <!>"), eo = /* @__PURE__ */ H("<div class=active-work><div><!><!></div><b>"), to = /* @__PURE__ */ H("<p>No completed iterations yet."), no = /* @__PURE__ */ H("<button class=row><span>#</span><b></b><span></span><em> <!>"), ro = /* @__PURE__ */ H("<section class=review><h3></h3><dl><dt>Model</dt><dd> · <!></dd><dt>Goal</dt><dd> <!><!></dd><dt>Budget</dt><dd> · <!></dd><dt>Sampling</dt><dd> · <!></dd><dt>Metric</dt><dd><code></code></dd><dt>Checks</dt><dd></dd><dt>Protected</dt><dd></dd></dl><details><summary>Full plan</summary><pre>"), io = /* @__PURE__ */ H("<dt>Setup"), ao = /* @__PURE__ */ H("<dd><code>"), oo = /* @__PURE__ */ H("<code>"), so = /* @__PURE__ */ H("<div class=changes><header><button aria-label=Close title=\"Back to run\"></button><div><small> / Changes · <!></small><h2></h2></div></header><div class=change-body><aside><div><b> changed</b><span class=added>+</span><span class=removed>−</span></div><progress></progress><small> of <!> viewed</small></aside><section><div class=patch-head><b></b><span class=added>+</span><span class=removed>−</span><button></button><label><input type=checkbox>Viewed</label></div><div class=patch-scroll>"), co = /* @__PURE__ */ H("<button class=primary title=\"Apply the complete patch to your working tree\">"), lo = /* @__PURE__ */ H("<b class=added>Applied to working tree"), uo = /* @__PURE__ */ H("<p role=alert>"), fo = /* @__PURE__ */ H("<button><span>"), po = /* @__PURE__ */ H("<div class=patch-code>"), mo = /* @__PURE__ */ H("<pre>"), ho = /* @__PURE__ */ H("<div><i></i><i></i><code>"), go = /* @__PURE__ */ H("<dialog> "), _o = /* @__PURE__ */ H("<header><h2></h2><button>Close"), vo = /* @__PURE__ */ H("<footer>"), yo = /* @__PURE__ */ H("<button>Revise"), bo = /* @__PURE__ */ H("<button class=primary>"), xo = /* @__PURE__ */ H("<header class=mast><b>Looper</b><div class=mast-actions data-tauri-drag-region=false><button class=settings-button aria-label=Settings title=Settings aria-keyshortcuts=\"Meta+, Control+,\">"), So = /* @__PURE__ */ H("<div><div class=content><!><!>"), Co = /* @__PURE__ */ H("<button class=settings-button title=\"Toggle repositories\"aria-label=\"Toggle repositories\">"), wo = /* @__PURE__ */ H("<button type=button class=\"context project\"data-tauri-drag-region=false title=\"Open repository\"aria-keyshortcuts=\"Meta+O Control+O\"><span></span><!>"), To = /* @__PURE__ */ H("<div class=context><span></span><div>"), Eo = /* @__PURE__ */ H("<section class=\"setup welcome\"><h1>Choose a repository</h1><button type=button class=primary>Open repository<kbd>"), Do = /* @__PURE__ */ H("<p>Connecting…"), Oo = (e) => e ? "true" : "false", ko = {
 	init: "Draft plan",
 	run: "Start run",
 	stop: "Stop",
@@ -2533,7 +2533,7 @@ function js() {
 			provider: r(),
 			model: e.id
 		}), v(!0);
-	}, ee = (e) => {
+	}, S = (e) => {
 		if (e.key === "Escape") {
 			e.preventDefault(), v(!0);
 			return;
@@ -2563,12 +2563,12 @@ function js() {
 		}, { signal: e.signal });
 		return () => e.abort();
 	});
-	var S = Pa(), C = S.firstChild, w = C.nextSibling, T = w.nextSibling, E = T.firstChild, te = E.nextSibling, ne = T.nextSibling, re = ne.firstChild, ie = re.nextSibling.firstChild, D = ie.firstChild, ae = ie.nextSibling, oe = ae.firstChild, se = oe.nextSibling;
-	return T._$$click = () => {
+	var C = Pa(), w = C.firstChild, T = w.nextSibling, E = T.nextSibling, D = E.firstChild, ee = D.nextSibling, te = E.nextSibling, ne = te.firstChild, re = ne.nextSibling.firstChild, O = re.firstChild, ie = re.nextSibling, ae = ie.firstChild, oe = ae.nextSibling;
+	return E._$$click = () => {
 		s() ? v(!0) : (c(!0), b(d()));
-	}, W(te, () => Os(n())), W(T, R(Z, { name: "down" }), null), ne._$$keydown = (e) => {
+	}, W(ee, () => Os(n())), W(E, R(Z, { name: "down" }), null), te._$$keydown = (e) => {
 		e.key === "Escape" && v(!0);
-	}, W(re, R(z, {
+	}, W(ne, R(z, {
 		get each() {
 			return fs();
 		},
@@ -2583,9 +2583,9 @@ function js() {
 				e !== o?.e && U(t, "title", e), r !== o?.t && U(t, "aria-label", r), i !== o?.a && U(t, "aria-pressed", i), a !== o?.o && U(n, "src", a);
 			}), t;
 		})()
-	})), W(ie, R(Z, { name: "search" }), D), D._$$keydown = ee, D._$$input = (e) => {
+	})), W(re, R(Z, { name: "search" }), O), O._$$keydown = S, O._$$input = (e) => {
 		o(e.currentTarget.value), u(0), document.getElementById("model-list").scrollTop = 0;
-	}, W(ae, R(z, {
+	}, W(ie, R(z, {
 		get each() {
 			return f();
 		},
@@ -2604,7 +2604,7 @@ function js() {
 				e !== s?.e && U(i, "id", e), t !== s?.t && U(i, "aria-selected", t), ci(i, n, s?.a), r !== s?.o && U(i, "title", r), o !== s?.i && U(a, "src", o);
 			}), i;
 		})()
-	}), oe), W(ae, (() => {
+	}), ae), W(ie, (() => {
 		var e = V(() => !(xs()[r()] && xs()[r()].length && f().length));
 		return () => e() ? (() => {
 			var e = La();
@@ -2613,7 +2613,7 @@ function js() {
 				return () => e() ? "Loading models…" : V(() => !xs()[r()].length)() ? r() === "t3" || r() === "opencode" ? "Enter a provider/model ID above." : "No catalog available. Enter a model ID above." : "No matching models";
 			})()), e;
 		})() : void 0;
-	})(), se), B(() => ({
+	})(), oe), B(() => ({
 		e: n().provider,
 		t: n().model || (n().provider === "t3" ? Ds("t3")?.id : "") || "",
 		a: Oo(s()),
@@ -2626,8 +2626,8 @@ function js() {
 		d: a(),
 		l: Pr()
 	}), ({ e, t, a: n, o: r, i, n: a, s: o, h: s, r: c, d: l, l: u }, d) => {
-		e === d?.e && u || (C.value = e ?? ""), t === d?.t && u || (w.value = t ?? ""), n !== d?.a && U(T, "aria-expanded", n), r !== d?.o && U(T, "aria-label", r), i !== d?.i && U(T, "title", i), a !== d?.n && U(E, "src", a), o !== d?.s && U(ne, "hidden", o), s !== d?.h && U(D, "aria-expanded", s), c !== d?.r && U(D, "aria-activedescendant", c), l === d?.d && u || (D.value = l ?? "");
-	}), S;
+		e === d?.e && u || (w.value = e ?? ""), t === d?.t && u || (T.value = t ?? ""), n !== d?.a && U(E, "aria-expanded", n), r !== d?.o && U(E, "aria-label", r), i !== d?.i && U(E, "title", i), a !== d?.n && U(D, "src", a), o !== d?.s && U(te, "hidden", o), s !== d?.h && U(O, "aria-expanded", s), c !== d?.r && U(O, "aria-activedescendant", c), l === d?.d && u || (O.value = l ?? "");
+	}), C;
 }
 var Ms = [
 	{
@@ -2730,7 +2730,7 @@ function Is() {
 						e: t.x + "%",
 						t: t.y + "%",
 						a: t.index === e() ? 5 : 3.5,
-						o: t.value === J().score?.mean ? "var(--accent)" : "#111"
+						o: t.value === J().score?.mean ? "var(--accent)" : "var(--bg)"
 					}), ({ e, t, a: r, o: i }, a) => {
 						e !== a?.e && U(n, "cx", e), t !== a?.t && U(n, "cy", t), r !== a?.a && U(n, "r", r), i !== a?.o && U(n, "fill", i);
 					}), n;
@@ -2794,11 +2794,11 @@ var Ls = [
 	}
 ];
 function Rs() {
-	let e = () => G().action, t = () => J().status === "running", n = () => is.find((e) => e.id === Y().agents.experiment.provider);
-	var r = Ja(), i = r.firstChild, a = i.firstChild, o = a.firstChild, s = o.firstChild, c = s.nextSibling, l = c.nextSibling, u = l.nextSibling, d = o.nextSibling, f = a.nextSibling, p = f.firstChild, m = p.nextSibling, h = i.nextSibling, g = h.firstChild, _ = g.firstChild, v = _.firstChild.nextSibling.firstChild, y = v.nextSibling, b = _.nextSibling, x = b.firstChild.nextSibling, ee = x.firstChild, S = ee.nextSibling, C = b.nextSibling, w = h.nextSibling, T = w.firstChild, E = T.firstChild, te = w.nextSibling, ne = te.firstChild.nextSibling, re = ne.firstChild, ie = re.nextSibling, D = ne.nextSibling, ae = te.nextSibling, oe = ae.nextSibling;
-	return W(c, () => J().status || "Draft"), W(o, R(Nr, {
+	let e = () => G().action, t = () => J().status === "running", n = () => J().phase === "orchestrator" ? Y().agents.orchestrator ?? Y().agents.experiment : Y().agents.experiment, r = () => is.find((e) => e.id === n().provider);
+	var i = Ja(), a = i.firstChild, o = a.firstChild, s = o.firstChild, c = s.firstChild, l = c.nextSibling, u = l.nextSibling, d = u.nextSibling, f = s.nextSibling, p = o.nextSibling, m = p.firstChild, h = m.nextSibling, g = a.nextSibling, _ = g.firstChild, v = _.firstChild, y = v.firstChild.nextSibling.firstChild, b = y.nextSibling, x = v.nextSibling, S = x.firstChild.nextSibling, C = S.firstChild, w = C.nextSibling, T = x.nextSibling, E = g.nextSibling, D = E.firstChild, ee = E.nextSibling, te = ee.firstChild.nextSibling, ne = te.firstChild, re = ne.nextSibling, O = te.nextSibling, ie = ee.nextSibling, ae = ie.nextSibling;
+	return W(l, () => J().status || "Draft"), W(s, R(Nr, {
 		get when() {
-			return n();
+			return r();
 		},
 		children: (e) => (() => {
 			var t = Ya();
@@ -2809,16 +2809,16 @@ function Rs() {
 				e !== r?.e && U(t, "src", e), n !== r?.t && U(t, "alt", n);
 			}), t;
 		})()
-	}), l), W(o, () => Os(Y().agents.experiment), u), W(u, () => G().elapsed), W(d, () => Y().objective), f._$$click = () => Zo(ko[e()], e()), W(f, (() => {
+	}), u), W(s, () => Os(n()), d), W(d, () => G().elapsed), W(f, () => Y().objective), p._$$click = () => Zo(ko[e()], e()), W(p, (() => {
 		var e = V(() => !!t());
 		return () => e() ? Xa() : void 0;
-	})(), p), W(f, () => K() || ko[e()], m), W(r, (() => {
+	})(), m), W(p, () => K() || ko[e()], h), W(i, (() => {
 		var e = V(() => !!J().message);
 		return () => e() ? (() => {
 			var e = Za();
 			return W(e, () => J().message), e;
 		})() : void 0;
-	})(), h), W(v, () => Ao(J().score?.mean)), W(y, () => Y().method.unit), W(g, (() => {
+	})(), g), W(y, () => Ao(J().score?.mean)), W(b, () => Y().method.unit), W(_, (() => {
 		var e = V(() => G().gain !== "—");
 		return () => e() ? (() => {
 			var e = Qa(), t = e.firstChild, n = t.nextSibling;
@@ -2826,13 +2826,13 @@ function Rs() {
 				return Y().method.direction === "minimize" ? "fall" : "rise";
 			} }), t), W(e, () => G().gain, n), e;
 		})() : void 0;
-	})(), b), W(x, () => Ao(J().initial?.mean), ee), W(x, () => Y().method.unit, S), W(g, (() => {
+	})(), x), W(S, () => Ao(J().initial?.mean), C), W(S, () => Y().method.unit, w), W(_, (() => {
 		var e = V(() => Y().method.target != null);
 		return () => e() ? (() => {
 			var e = $a(), t = e.firstChild.nextSibling, n = t.firstChild, r = n.nextSibling;
 			return W(t, () => Ao(Y().method.target), n), W(t, () => Y().method.unit, r), e;
 		})() : void 0;
-	})(), C), W(h, R(Is, {}), null), W(w, R(z, {
+	})(), T), W(g, R(Is, {}), null), W(E, R(z, {
 		each: Ls,
 		children: (e) => (() => {
 			var t = Ta(), n = t.firstChild, r = n.nextSibling;
@@ -2842,18 +2842,18 @@ function Rs() {
 				U(t, "disabled", e);
 			}), t;
 		})()
-	}), T), T._$$click = () => {
+	}), D), D._$$click = () => {
 		confirm("Archive this objective and keep its history?") && Zo("Archive", "archive");
-	}, W(T, R(Z, { name: "archive" }), E), W(ne, () => J().count, re), W(ne, () => Y().budget.experiments, ie), W(r, (() => {
+	}, W(D, R(Z, { name: "archive" })), W(te, () => J().count, ne), W(te, () => Y().budget.experiments, re), W(i, (() => {
 		var e = V(() => !!(t() || J().pending));
 		return () => e() ? (() => {
 			var e = eo(), n = e.firstChild, r = n.firstChild, i = r.nextSibling, a = n.nextSibling;
 			return W(n, R(Z, { name: "activity" }), r), W(n, (() => {
 				var e = V(() => !!t());
 				return () => e() ? J().phase || "Running" : "Pending";
-			})(), i), W(a, () => J().pending?.idea.hypothesis || "Preparing the next measurement"), e;
+			})(), i), W(a, () => J().pending?.idea.hypothesis || (J().phase === "orchestrator" ? "Choosing the next change" : J().initial ? "Preparing the next measurement" : "Establishing the baseline")), e;
 		})() : void 0;
-	})(), ae), W(r, R(z, {
+	})(), ie), W(i, R(z, {
 		get each() {
 			return Ro();
 		},
@@ -2873,21 +2873,22 @@ function Rs() {
 				e !== r?.e && U(t, "disabled", e), ci(i, n, r?.t);
 			}), t;
 		})()
-	}), oe), B(() => ({
-		e: li(J().status),
-		t: li(t() ? "stop" : "primary"),
-		a: !!K(),
-		o: !!K() || t(),
-		i: J().count,
-		n: Y().budget.experiments
-	}), ({ e, t, a: n, o: r, i, n: a }, o) => {
-		ci(s, e, o?.e), ci(f, t, o?.t), n !== o?.a && U(f, "disabled", n), r !== o?.o && U(T, "disabled", r), i !== o?.i && U(D, "value", i), a !== o?.n && U(D, "max", a);
-	}), r;
+	}), ae), B(() => ({
+		e: Oo(t()),
+		t: li(J().status),
+		a: li(t() ? "stop" : "primary"),
+		o: !!K(),
+		i: !!K() || t(),
+		n: J().count,
+		s: Y().budget.experiments
+	}), ({ e, t, a: n, o: r, i: a, n: o, s }, l) => {
+		e !== l?.e && U(i, "data-running", e), ci(c, t, l?.t), ci(p, n, l?.a), r !== l?.o && U(p, "disabled", r), a !== l?.i && U(D, "disabled", a), o !== l?.n && U(O, "value", o), s !== l?.s && U(O, "max", s);
+	}), i;
 }
 var zs = (e, t) => Ao(e) + " " + t + (e === 1 ? "" : "s");
 function Bs(e) {
 	let t = () => e.plan.method;
-	var n = ro(), r = n.firstChild, i = r.nextSibling, a = i.firstChild.nextSibling, o = a.firstChild, s = o.nextSibling, c = a.nextSibling.nextSibling, l = c.firstChild, u = l.nextSibling, d = u.nextSibling, f = c.nextSibling.nextSibling, p = f.firstChild, m = p.nextSibling, h = f.nextSibling.nextSibling, g = h.firstChild, _ = g.nextSibling, v = h.nextSibling, y = v.nextSibling, b = y.firstChild, x = y.nextSibling.nextSibling, ee = x.nextSibling.nextSibling, S = i.nextSibling, C = S.firstChild, w = C.nextSibling;
+	var n = ro(), r = n.firstChild, i = r.nextSibling, a = i.firstChild.nextSibling, o = a.firstChild, s = o.nextSibling, c = a.nextSibling.nextSibling, l = c.firstChild, u = l.nextSibling, d = u.nextSibling, f = c.nextSibling.nextSibling, p = f.firstChild, m = p.nextSibling, h = f.nextSibling.nextSibling, g = h.firstChild, _ = g.nextSibling, v = h.nextSibling, y = v.nextSibling, b = y.firstChild, x = y.nextSibling.nextSibling, S = x.nextSibling.nextSibling, C = i.nextSibling, w = C.firstChild, T = w.nextSibling;
 	return W(r, () => e.plan.objective), W(a, () => is.find((t) => t.id === e.plan.agents.experiment.provider)?.name, o), W(a, () => Os(e.plan.agents.experiment), s), W(c, () => t().direction === "maximize" ? "Maximize" : "Minimize", l), W(c, () => t().unit, u), W(c, (() => {
 		var e = V(() => t().target != null);
 		return () => e() ? " · target " + Ao(t().target) : "";
@@ -2906,7 +2907,7 @@ function Bs(e) {
 			var t = oo();
 			return W(t, e), t;
 		})()
-	})), W(ee, R(z, {
+	})), W(S, R(z, {
 		get each() {
 			return t().protect;
 		},
@@ -2921,7 +2922,7 @@ function Bs(e) {
 			var e = Za();
 			return W(e, () => t().rationale), e;
 		})() : void 0;
-	})(), S), W(C, R(Z, { name: "down" }), null), W(w, () => JSON.stringify(e.plan, null, 2)), n;
+	})(), C), W(w, R(Z, { name: "down" }), null), W(T, () => JSON.stringify(e.plan, null, 2)), n;
 }
 function Vs() {
 	let e = kr(() => Fi(q()?.text ?? "")), [t, n] = L(0), [r, i] = L(/* @__PURE__ */ new Set()), [a, o] = L(!1), s = () => e().at(t()), c = kr(() => e().reduce((e, t) => ({
@@ -2931,7 +2932,7 @@ function Vs() {
 		added: 0,
 		removed: 0
 	}));
-	var l = so(), u = l.firstChild, d = u.firstChild, f = d.nextSibling.firstChild, p = f.firstChild, m = p.nextSibling, h = f.nextSibling, g = u.nextSibling, _ = g.firstChild, v = _.firstChild, y = v.firstChild, b = y.firstChild, x = y.nextSibling, ee = x.nextSibling, S = v.nextSibling, C = S.nextSibling, w = C.firstChild, T = w.nextSibling, E = _.nextSibling.firstChild, te = E.firstChild, ne = te.nextSibling, re = ne.nextSibling, ie = re.nextSibling, D = ie.nextSibling.firstChild, ae = E.nextSibling;
+	var l = so(), u = l.firstChild, d = u.firstChild, f = d.nextSibling.firstChild, p = f.firstChild, m = p.nextSibling, h = f.nextSibling, g = u.nextSibling, _ = g.firstChild, v = _.firstChild, y = v.firstChild, b = y.firstChild, x = y.nextSibling, S = x.nextSibling, C = v.nextSibling, w = C.nextSibling, T = w.firstChild, E = T.nextSibling, D = _.nextSibling.firstChild, ee = D.firstChild, te = ee.nextSibling, ne = te.nextSibling, re = ne.nextSibling, O = re.nextSibling.firstChild, ie = D.nextSibling;
 	return d._$$click = () => {
 		Po(""), Lo();
 	}, W(d, R(Z, { name: "back" })), W(f, () => G()?.project, p), W(f, () => q()?.apply?.toString().slice(0, 8), m), W(h, () => Y().objective), W(u, (() => {
@@ -2951,7 +2952,7 @@ function Vs() {
 			var e = uo();
 			return W(e, No), e;
 		})() : void 0;
-	})(), g), W(y, () => zs(e().length, "file"), b), W(x, () => c().added, null), W(ee, () => c().removed, null), W(C, () => r().size, w), W(C, () => e().length, T), W(_, R(z, {
+	})(), g), W(y, () => zs(e().length, "file"), b), W(x, () => c().added, null), W(S, () => c().removed, null), W(w, () => r().size, T), W(w, () => e().length, E), W(_, R(z, {
 		get each() {
 			return e();
 		},
@@ -2968,10 +2969,10 @@ function Vs() {
 				e !== n?.e && U(a, "aria-current", e), t !== n?.t && U(a, "title", t);
 			}), a;
 		})()
-	}), null), W(te, () => s().path), W(ne, () => s().added, null), W(re, () => s().removed, null), ie._$$click = () => o(!a()), W(ie, () => a() ? "Diff" : "Raw"), D.addEventListener("change", (e) => {
+	}), null), W(ee, () => s().path), W(te, () => s().added, null), W(ne, () => s().removed, null), re._$$click = () => o(!a()), W(re, () => a() ? "Diff" : "Raw"), O.addEventListener("change", (e) => {
 		let n = new Set(r());
 		e.currentTarget.checked ? n.add(t()) : n.delete(t()), i(n);
-	}), W(ae, (() => {
+	}), W(ie, (() => {
 		var e = V(() => !a() && s().rows.length < 5e3);
 		return () => e() ? (() => {
 			var e = po();
@@ -2998,7 +2999,7 @@ function Vs() {
 		i: r().has(t()),
 		n: Pr()
 	}), ({ e, t, a: n, o: r, i, n: a }, o) => {
-		e !== o?.e && U(S, "max", e), t !== o?.t && U(S, "value", t), n !== o?.a && U(te, "title", n), r !== o?.o && U(ie, "aria-pressed", r), i === o?.i && a || (D.checked = i);
+		e !== o?.e && U(C, "max", e), t !== o?.t && U(C, "value", t), n !== o?.a && U(ee, "title", n), r !== o?.o && U(re, "aria-pressed", r), i === o?.i && a || (O.checked = i);
 	}), l;
 }
 function Hs() {
