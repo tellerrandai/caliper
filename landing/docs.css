@@ -44,6 +44,7 @@
   margin-top: 28px;
 }
 .docs small {
+  font-family: inherit;
   font-size: 12px;
   letter-spacing: 0.02em;
   font-weight: 500;
@@ -117,6 +118,7 @@
   margin: 18px 0;
 }
 .snippet pre {
+  font-family: inherit;
   margin: 0;
   border: 1px solid var(--line);
   background: #0d0f0f;
@@ -126,8 +128,9 @@
 }
 .snippet code {
   font:
-    13px/1.75 ui-monospace,
-    monospace;
+    14px/1.65 Geist,
+    system-ui,
+    sans-serif;
   color: #c0e8dc;
   padding: 0;
   user-select: text;
