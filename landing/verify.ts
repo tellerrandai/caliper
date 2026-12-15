@@ -82,6 +82,11 @@ try {
     const loop = page.locator(".art");
     await loop.locator("animate").first().waitFor({ state: "attached" });
     assert(
+      (await loop
+        .locator('use animate[attributeName="stroke-dashoffset"]')
+        .count()) > 0,
+    );
+    assert(
       await loop.evaluate((element) => {
         if (!(element instanceof SVGSVGElement)) {
           return false;

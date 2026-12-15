@@ -113,6 +113,32 @@ a .icon {
   width: 15px;
   height: 15px;
 }
+main:has(.hero) {
+  position: relative;
+  isolation: isolate;
+}
+main:has(.hero)::before,
+main:has(.hero)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -130px calc(-1 * clamp(20px, 5vw, 80px)) 0;
+}
+main:has(.hero)::before {
+  background:
+    radial-gradient(ellipse 42% 320px at 73% 290px, #ff310d1c, transparent),
+    radial-gradient(ellipse 62% 380px at 30% 100%, #e326080a, transparent);
+}
+main:has(.hero)::after {
+  background: radial-gradient(circle, #ff9a6944 0.75px, transparent 1px) center
+    top / 18px 18px;
+  mask-image: radial-gradient(
+    ellipse 49% 370px at 75% 290px,
+    #0009,
+    transparent
+  );
+}
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -137,6 +163,25 @@ a .icon {
   .hero .actions {
     justify-content: center;
   }
+  main:has(.hero)::before,
+  main:has(.hero)::after {
+    inset-block-start: -100px;
+    background-position: center top;
+  }
+  main:has(.hero)::before {
+    background: radial-gradient(
+      ellipse 70% 250px at 50% 230px,
+      #ff310d20,
+      transparent
+    );
+  }
+  main:has(.hero)::after {
+    mask-image: radial-gradient(
+      ellipse 74% 280px at 50% 230px,
+      #0009,
+      transparent
+    );
+  }
   .hero .art {
     grid-row: 1;
     width: min(100%, 480px);
@@ -150,7 +195,10 @@ a .icon {
   }
 }
 .art {
-  background: radial-gradient(ellipse at center, #ed25100d, transparent 62%);
+  background: radial-gradient(ellipse at center, #ff270d12, transparent 65%);
+  filter: drop-shadow(0 0 7px #ff260940) drop-shadow(0 0 26px #ff250a2b);
+  overflow: visible;
+  transform: scale(1.09);
   display: block;
   width: min(100%, 760px);
   margin: 12px auto 0;
