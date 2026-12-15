@@ -1,8 +1,60 @@
+import { readFile } from "node:fs/promises";
+import { origin, pages } from "./resources.ts";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
+  const crawler = await browser.newPage({ javaScriptEnabled: false });
+  const sitemap = await readFile("dist/sitemap.xml", "utf8");
+  const index = await readFile("dist/llms.txt", "utf8");
+  const full = await readFile("dist/llms-full.txt", "utf8");
+  const robots = await readFile("dist/robots.txt", "utf8");
+  assert(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+  for (const entry of pages) {
+    const isHome = entry.path === "/";
+    const url = origin + entry.path;
+    assert(sitemap.includes("<loc>" + url + "</loc>"));
+    await crawler.goto(
+      new URL(
+        "./dist" + (isHome ? "/index.html" : entry.path + ".html"),
+        import.meta.url,
+      ).href,
+    );
+    assert.equal(await crawler.title(), entry.title);
+    assert.equal(
+      await crawler.locator('link[rel="canonical"]').getAttribute("href"),
+      url,
+    );
+    assert.equal(
+      await crawler.locator('meta[name="description"]').getAttribute("content"),
+      entry.summary,
+    );
+    assert.equal(
+      JSON.parse(
+        await crawler.locator('script[type="application/ld+json"]').innerText(),
+      ).url,
+      url,
+    );
+    const heading = await crawler.locator("h1").innerText();
+    assert(heading.length > 0);
+    const path = isHome ? "/index.md" : entry.path + ".md";
+    assert.equal(
+      await crawler.locator('link[type="text/markdown"]').getAttribute("href"),
+      origin + path,
+    );
+    const markdown = await readFile("dist" + path, "utf8");
+    assert(full.includes(markdown));
+    if (!isHome) {
+      assert(index.includes(url + ".md"));
+      assert(markdown.startsWith("# " + heading + "\n"));
+      assert.equal(
+        await crawler.locator("article section").count(),
+        markdown.split("\n## ").length - 1,
+      );
+    }
+  }
+  await crawler.close();
   const page = await browser.newPage();
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));

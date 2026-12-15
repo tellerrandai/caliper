@@ -1,3 +1,4 @@
+import { resources } from "./resources.ts";
 import { defineConfig } from "vite";
 import solid from "@solidjs/vite-plugin";
 import { viteSingleFile } from "vite-plugin-singlefile";
@@ -7,6 +8,30 @@ const notices = ["solid-js", "lucide-static", "@fontsource-variable/geist"]
   .map((name) => readFileSync("node_modules/" + name + "/LICENSE", "utf8"))
   .join("\n");
 export default defineConfig({
-  plugins: [solid(), viteSingleFile()],
+  plugins: [
+    solid(),
+    viteSingleFile(),
+    {
+      name: "documentation-resources",
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const path = new URL(request.url ?? "/", "http://localhost").pathname;
+          const maybeText = resources.get(path);
+          if (!maybeText) {
+            return next();
+          }
+          response.setHeader(
+            "Content-Type",
+            (path.endsWith(".xml")
+              ? "application/xml"
+              : path.endsWith(".md")
+                ? "text/markdown"
+                : "text/plain") + "; charset=utf-8",
+          );
+          response.end(maybeText);
+        });
+      },
+    },
+  ],
   build: { rolldownOptions: { output: { banner: "/*! " + notices + " */" } } },
 });

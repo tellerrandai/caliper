@@ -67,7 +67,15 @@
 .docs article {
   outline: none;
 }
-.docs article > small {
+.guide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.guide-bar a {
+  font-size: 12px;
+}
+.docs .guide-bar small {
   color: var(--mint);
 }
 .docs h1 {

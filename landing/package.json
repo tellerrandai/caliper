@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node generate.ts",
     "test": "bun run build && node verify.ts",
     "check": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit"
   },

@@ -1,3 +1,4 @@
+import { home, link, getRoute } from "./routes";
 import { Docs } from "./docs";
 import { installCommand } from "./guides";
 import githubMark from "./github-mark-white.svg";
@@ -38,7 +39,7 @@ const builds = [
 ];
 function Brand() {
   return (
-    <a class="brand" href="#/" aria-label="Looper home">
+    <a class="brand" href={home} aria-label="Looper home">
       <svg
         width="35"
         height="26"
@@ -401,10 +402,10 @@ function Install() {
   );
 }
 function App() {
-  const [route, setRoute] = createSignal(location.hash);
+  const [route, setRoute] = createSignal(getRoute());
   onSettled(() => {
     const navigate = () => {
-      setRoute(location.hash);
+      setRoute(getRoute());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", navigate);
@@ -416,7 +417,7 @@ function App() {
       <header>
         <Brand />
         <nav>
-          <a href="#/docs/quickstart">Docs</a>
+          <a href={link("quickstart")}>Docs</a>
           <a
             aria-label="GitHub (opens in a new tab)"
             href={repo}
@@ -428,7 +429,7 @@ function App() {
         </nav>
       </header>
       <Show
-        when={route().startsWith("#/docs")}
+        when={route().startsWith(home + "docs")}
         fallback={
           <main>
             <section class="hero">
@@ -489,5 +490,6 @@ function App() {
 }
 const root = document.getElementById("app");
 if (root) {
+  root.replaceChildren();
   render(App, root);
 }
