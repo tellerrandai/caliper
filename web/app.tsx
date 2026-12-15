@@ -1709,11 +1709,24 @@ function Changes() {
           <Icon name="back" />
         </button>
         <div>
-          <small>
-            {snapshot()?.project} / Changes ·{" "}
-            {panel()?.apply?.toString().slice(0, 8)}
-          </small>
-          <h2>{plan().objective}</h2>
+          <h2 title={panel()?.apply?.toString()}>{plan().objective}</h2>
+          <Show
+            when={run().best === panel()?.apply}
+            fallback={
+              <small>
+                A newer result is available. Reopen the diff to review it.
+              </small>
+            }
+          >
+            <small class="evidence">
+              {format(run().initial?.mean)} → {format(run().score?.mean)}{" "}
+              {plan().method.unit}
+              <Show when={snapshot()?.gain !== "—"}>
+                {" "}
+                · {snapshot()?.gain} improvement
+              </Show>
+            </small>
+          </Show>
         </div>
         <Show
           when={!panel()?.applied}
@@ -1721,7 +1734,7 @@ function Changes() {
         >
           <button
             class="primary"
-            disabled={!!busy()}
+            disabled={!!busy() || run().best !== panel()?.apply}
             title="Apply the complete patch to your working tree"
             onClick={() => {
               const maybeRevision = panel()?.apply;
@@ -1738,32 +1751,34 @@ function Changes() {
         <p role="alert">{failure()}</p>
       </Show>
       <div class="change-body">
-        <aside>
-          <div>
-            <b>{countLabel(files().length, "file")} changed</b>
-            <span class="added">+{stats().added}</span>
-            <span class="removed">−{stats().removed}</span>
-          </div>
-          <progress max={files().length} value={viewed().size} />
-          <small>
-            {viewed().size} of {files().length} viewed
-          </small>
-          <For each={files()}>
-            {(entry, index) => (
-              <button
-                aria-current={ariaBoolean(index() === selected())}
-                onClick={() => {
-                  setSelected(index());
-                  document.querySelector(".patch-scroll")?.scrollTo(0, 0);
-                }}
-                title={entry.path}
-              >
-                <Icon name={viewed().has(index()) ? "check" : "file"} />
-                <span>{entry.path}</span>
-              </button>
-            )}
-          </For>
-        </aside>
+        <Show when={files().length > 1}>
+          <aside>
+            <div>
+              <b>{countLabel(files().length, "file")} changed</b>
+              <span class="added">+{stats().added}</span>
+              <span class="removed">−{stats().removed}</span>
+            </div>
+
+            <small>
+              {viewed().size} of {files().length} viewed
+            </small>
+            <For each={files()}>
+              {(entry, index) => (
+                <button
+                  aria-current={ariaBoolean(index() === selected())}
+                  onClick={() => {
+                    setSelected(index());
+                    document.querySelector(".patch-scroll")?.scrollTo(0, 0);
+                  }}
+                  title={entry.path}
+                >
+                  <Icon name={viewed().has(index()) ? "check" : "file"} />
+                  <span>{entry.path}</span>
+                </button>
+              )}
+            </For>
+          </aside>
+        </Show>
         <section>
           <div class="patch-head">
             <b title={file().path}>{file().path}</b>

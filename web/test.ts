@@ -472,9 +472,10 @@ try {
     .waitFor();
   await click("Close");
   await click("Review changes");
-  await page.getByText("1 file changed").waitFor();
+  await page.locator(".evidence").getByText(/40 ms/).waitFor();
+  assert.equal(await page.locator(".change-body aside").count(), 0);
   await page.getByLabel("Viewed").check();
-  await page.getByText("1 of 1 viewed").waitFor();
+  assert(await page.getByLabel("Viewed").isChecked());
   await click("Raw");
   assert.match(
     await page.locator(".patch-scroll pre").innerText(),

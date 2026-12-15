@@ -72,6 +72,7 @@ export interface Dashboard {
   elapsed: string;
   action: "init" | "run" | "stop" | "resume" | "diff" | "plan";
   run: {
+    best?: string;
     initial?: Reading | null;
     score?: Reading | null;
     status: string;
