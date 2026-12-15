@@ -7,6 +7,10 @@ import githubMark from "./github-mark-white.svg";
 import { render } from "@solidjs/web";
 import { createSignal, For, Show, onSettled } from "solid-js";
 import download from "lucide-static/icons/download.svg";
+import timer from "lucide-static/icons/timer.svg";
+import hammer from "lucide-static/icons/hammer.svg";
+import memoryStick from "lucide-static/icons/memory-stick.svg";
+import gauge from "lucide-static/icons/gauge.svg";
 import terminal from "lucide-static/icons/terminal.svg";
 import arrow from "lucide-static/icons/arrow-up-right.svg";
 import copy from "lucide-static/icons/copy.svg";
@@ -188,6 +192,7 @@ const examples = [
     name: "Latency",
     title: "Reduce search latency",
     unit: "ms",
+    icon: timer,
     scores: [96, 81, 88, 69, 74, 57, 46],
     change:
       "Search the shortest posting lists first to skip unnecessary comparisons.",
@@ -196,6 +201,7 @@ const examples = [
     name: "Build time",
     title: "Speed up incremental builds",
     unit: "s",
+    icon: hammer,
     scores: [62, 59, 46, 48, 41, 38, 39, 34, 32],
     change:
       "Cache compiled dependencies and rebuild only the affected packages.",
@@ -204,6 +210,7 @@ const examples = [
     name: "Memory",
     title: "Reduce peak memory during CSV imports",
     unit: "MB",
+    icon: memoryStick,
     scores: [860, 892, 704, 591, 624, 423, 376, 312],
     change:
       "Parse rows in batches instead of loading the entire file into memory.",
@@ -212,6 +219,7 @@ const examples = [
     name: "Throughput",
     title: "Process more events per second",
     unit: "k/s",
+    icon: gauge,
     scores: [14, 21, 19, 24, 28, 26, 34, 39, 38, 42],
     change: "Group writes into transactions to reduce database round trips.",
     maximize: true,
@@ -224,7 +232,12 @@ const examples = [
   const iterations = example.scores.length - 1;
   const points = example.scores.map((score, index) => ({
     x: (index * 600) / iterations,
-    y: 14 + (100 * (high - score)) / (high - low),
+    improved:
+      index === 0 ||
+      (example.maximize
+        ? score > Math.max(...example.scores.slice(0, index))
+        : score < Math.min(...example.scores.slice(0, index))),
+    y: 14 + (160 * (high - score)) / (high - low),
     score,
   }));
   return {
@@ -249,82 +262,145 @@ function Example() {
               aria-pressed={selected() === example ? "true" : "false"}
               onClick={() => select(example)}
             >
+              <Icon src={example.icon} />
               {example.name}
             </button>
           )}
         </For>
       </div>
-      <div class="demo" aria-live="polite">
-        <div class="bar">
-          <strong>{selected().title}</strong>
-          <small>Example run</small>
+      <div class="experiment" aria-live="polite">
+        <div class="findings">
+          <span>Example run · {selected().iterations} iterations</span>
+          <h2>{selected().title}</h2>
+          <div class="delta">
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 32 32"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2.5"
+              aria-hidden="true"
+              style={{ transform: selected().maximize ? "scaleY(-1)" : "none" }}
+            >
+              <path d="M5 5L26 26M7 26H26V7" />
+            </svg>
+            {selected().gain}%
+          </div>
+          <p>{selected().change}</p>
         </div>
-        <div class="metrics">
-          <div>
-            Baseline
-            <strong>
-              {selected().baseline} {selected().unit}
-            </strong>
+        <div class="plot">
+          <div class="endpoints">
+            <span>
+              Baseline{" "}
+              <strong>
+                {selected().baseline} {selected().unit}
+              </strong>
+            </span>
+            <span>
+              Best{" "}
+              <strong>
+                {selected().best} {selected().unit}
+              </strong>
+            </span>
           </div>
-          <div>
-            Best
-            <strong>
-              {selected().best} {selected().unit}
-            </strong>
+          <svg
+            class="chart"
+            viewBox="-12 -5 624 221"
+            role="img"
+            aria-label={
+              selected().title +
+              " · " +
+              selected().scores.join(", ") +
+              " " +
+              selected().unit
+            }
+          >
+            <defs>
+              <pattern
+                id="stripes"
+                patternUnits="userSpaceOnUse"
+                width="6"
+                height="6"
+                patternTransform="rotate(32)"
+              >
+                <path
+                  d="M0 0V6"
+                  stroke="var(--brand)"
+                  stroke-opacity=".48"
+                  stroke-width="1.5"
+                />
+              </pattern>
+              <linearGradient id="fade" x2="0" y2="1">
+                <stop stop-color="white" />
+                <stop offset="1" stop-color="white" stop-opacity=".04" />
+              </linearGradient>
+              <mask id="fill-mask">
+                <rect x="0" y="0" width="600" height="210" fill="url(#fade)" />
+              </mask>
+            </defs>
+            <path
+              d="M0 14H600 M0 54H600 M0 94H600 M0 134H600 M0 174H600"
+              stroke="#333"
+              stroke-dasharray="3 5"
+            />
+            <polygon
+              points={"0,210 " + selected().line + " 600,210"}
+              fill="url(#stripes)"
+              mask="url(#fill-mask)"
+            />
+            <polyline
+              points={selected().line}
+              stroke="var(--brand)"
+              fill="none"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+            <For each={selected().points}>
+              {(point) => (
+                <g>
+                  <line
+                    x1={point.x}
+                    x2={point.x}
+                    y1={point.y}
+                    y2="210"
+                    stroke="#ffffff16"
+                  />
+                  <Show when={point.score === selected().best}>
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r="12"
+                      fill="var(--brand)"
+                      opacity=".23"
+                    />
+                  </Show>
+                  <circle
+                    cx={point.x}
+                    cy={point.y}
+                    r={point.score === selected().best ? 6 : 4.5}
+                    stroke={point.improved ? "var(--brand)" : "#888"}
+                    stroke-width="2"
+                    fill={point.improved ? "var(--brand)" : "#101010"}
+                  >
+                    <title>
+                      {point.score} {selected().unit}
+                    </title>
+                  </circle>
+                </g>
+              )}
+            </For>
+          </svg>
+          <div class="ticks" aria-hidden="true">
+            <For each={selected().points}>
+              {(_, index) => <span>{index()}</span>}
+            </For>
           </div>
-          <div>
-            Gain<strong class="accent">{selected().gain}%</strong>
-          </div>
-          <div>
-            Iterations<strong>{selected().iterations}</strong>
+          <div class="legend">
+            <span>Improved</span>
+            <span>Regressed</span>
           </div>
         </div>
-        <svg
-          class="chart"
-          viewBox="-6 0 612 134"
-          role="img"
-          aria-label={
-            selected().title +
-            " · " +
-            selected().scores.join(", ") +
-            " " +
-            selected().unit
-          }
-        >
-          <defs>
-            <linearGradient id="shade" x2="0" y2="1">
-              <stop stop-color="var(--brand)" stop-opacity=".16" />
-              <stop offset="1" stop-color="var(--brand)" stop-opacity=".01" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M0 14H600 M0 64H600 M0 114H600"
-            stroke="#363636"
-            stroke-dasharray="3 5"
-          />
-          <polygon
-            points={"0,133 " + selected().line + " 600,133"}
-            fill="url(#shade)"
-          />
-          <polyline
-            points={selected().line}
-            stroke="currentColor"
-            fill="none"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <For each={selected().points}>
-            {(point) => (
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r={point.score === selected().best ? 5 : 3.5}
-                fill="currentColor"
-              />
-            )}
-          </For>
-        </svg>
-        <p class="change">{selected().change}</p>
       </div>
     </section>
   );
