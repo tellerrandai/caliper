@@ -463,6 +463,8 @@ try {
   await page.locator(".row").waitFor();
   assert.equal(await page.locator(".plot circle").count(), 2);
   assert.equal(await page.locator(".stats strong").first().innerText(), "40");
+  await page.locator(".curve").hover();
+  await page.locator(".crosshair").waitFor();
   await page.locator(".row").click();
   await page
     .getByRole("dialog")
@@ -648,11 +650,19 @@ try {
   await click("Back to Looper");
   await page.keyboard.press("Control+o");
   await page.locator(".project").getByText("native-test").waitFor();
+  await page.getByLabel("Objective").fill("Native draft");
   await page
     .locator(".repositories")
     .getByText("other", { exact: true })
     .click();
   await page.locator(".project").getByText("other").waitFor();
+  assert.equal(await page.getByLabel("Objective").inputValue(), "");
+  await page
+    .locator(".repositories")
+    .getByText("native-test", { exact: true })
+    .click();
+  await page.locator(".project").getByText("native-test").waitFor();
+  assert.equal(await page.getByLabel("Objective").inputValue(), "Native draft");
   await click("Toggle repositories");
   assert.equal(
     await page.evaluate(
