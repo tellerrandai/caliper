@@ -24,6 +24,7 @@ import grok from "../web/icons/cursor.svg";
 import agy from "../web/icons/antigravity.svg";
 import t3 from "../web/icons/t3.png";
 import openCode from "../web/icons/opencode.svg";
+import { Workflow } from "./workflow";
 import { HeroLoop } from "./hero";
 import "./style.css";
 
@@ -101,6 +102,10 @@ function Brand() {
 function Icon(props: { src: string }) {
   return <img class="icon" alt="" width="17" height="17" src={props.src} />;
 }
+const plotWidth = 600;
+const tooltipInset = 47;
+const tooltipOffset = 32;
+const tooltipTopThreshold = 52;
 const examples = [
   {
     name: "Latency",
@@ -145,7 +150,7 @@ const examples = [
   const best = example.maximize ? high : low;
   const iterations = example.scores.length - 1;
   const points = example.scores.map((score, index) => ({
-    x: (index * 600) / iterations,
+    x: (index * plotWidth) / iterations,
     improved:
       index === 0 ||
       (example.maximize
@@ -169,23 +174,25 @@ function Example() {
   const [selected, select] = createSignal(initialExample);
   return (
     <section class="examples" aria-label="Example runs">
-      <div role="group" aria-label="Use case" class="cases">
-        <For each={examples}>
-          {(example) => (
-            <button
-              aria-pressed={selected() === example ? "true" : "false"}
-              onClick={() => select(example)}
-            >
-              <Icon src={example.icon} />
-              {example.name}
-            </button>
-          )}
-        </For>
+      <div class="example-header">
+        <h2>Example runs</h2>
+        <div role="group" aria-label="Use case" class="cases">
+          <For each={examples}>
+            {(example) => (
+              <button
+                aria-pressed={selected() === example ? "true" : "false"}
+                onClick={() => select(example)}
+              >
+                <Icon src={example.icon} />
+                {example.name}
+              </button>
+            )}
+          </For>
+        </div>
       </div>
       <div class="experiment" aria-live="polite">
         <div class="findings">
-          <span>Example run · {selected().iterations} iterations</span>
-          <h2>{selected().title}</h2>
+          <h3>{selected().title}</h3>
           <div class="delta">
             <svg
               width="40"
@@ -272,7 +279,14 @@ function Example() {
             />
             <For each={selected().points}>
               {(point) => (
-                <g>
+                <g class="measurement">
+                  <rect
+                    fill="transparent"
+                    x={point.x - plotWidth / 2 / selected().iterations}
+                    y="0"
+                    height="210"
+                    width={plotWidth / selected().iterations}
+                  />
                   <line
                     x1={point.x}
                     x2={point.x}
@@ -296,11 +310,16 @@ function Example() {
                     stroke={point.improved ? "var(--brand)" : "#888"}
                     stroke-width="2"
                     fill={point.improved ? "var(--brand)" : "#101010"}
+                  ></circle>
+                  <g
+                    class="reading"
+                    transform={`translate(${Math.min(plotWidth - tooltipInset, Math.max(tooltipInset, point.x))} ${point.y < tooltipTopThreshold ? point.y + tooltipOffset : point.y - tooltipOffset})`}
                   >
-                    <title>
+                    <rect x="-46" y="-17" width="92" height="34" rx="7" />
+                    <text text-anchor="middle" y="6">
                       {point.score} {selected().unit}
-                    </title>
-                  </circle>
+                    </text>
+                  </g>
                 </g>
               )}
             </For>
@@ -311,6 +330,7 @@ function Example() {
             </For>
           </div>
           <div class="legend">
+            <span>{selected().iterations} iterations</span>
             <span>Improved</span>
             <span>Regressed</span>
           </div>
@@ -414,6 +434,11 @@ function Install() {
     </>
   );
 }
+const threadCount = 22;
+const threadPaths = Array.from({ length: threadCount }, (_, index) => {
+  const depth = index / (threadCount - 1);
+  return `M-12 ${214 - 156 * depth} C110 ${264 - 114 * depth} 192 ${-34 + 130 * depth} 420 ${84 + 98 * depth} S 887 ${312 - 110 * depth} 1132 ${55 + 106 * depth}`;
+});
 function App() {
   const [route, setRoute] = createSignal(getRoute());
   onSettled(() => {
@@ -447,7 +472,7 @@ function App() {
           route().startsWith(home + "docs") || route() === home + "changelog"
         }
         fallback={
-          <main>
+          <main class="landing">
             <section class="hero">
               <div class="intro-copy">
                 <h1>Run loops.</h1>
@@ -476,28 +501,17 @@ function App() {
               </For>
             </div>
             <Example />
-            <section class="explain">
-              <h2>How it works</h2>
-              <dl>
-                <dt>Define the benchmark</dt>
-                <dd>
-                  Describe what to improve. Review the tests and measurement
-                  command Looper proposes, or supply your own.
-                </dd>
-                <dt>Test each change</dt>
-                <dd>
-                  The agent tries one change at a time in a separate Git
-                  worktree. Looper runs the tests and compares the score with
-                  the best result so far.
-                </dd>
-                <dt>Review the diff</dt>
-                <dd>
-                  Review the patch and the measurements. Looper changes your
-                  working tree only when you apply the patch.
-                </dd>
-              </dl>
-            </section>
+            <Workflow />
             <section class="get-started">
+              <svg
+                class="threads"
+                viewBox="0 0 1120 260"
+                preserveAspectRatio="none"
+                fill="none"
+                aria-hidden="true"
+              >
+                <For each={threadPaths}>{(path) => <path d={path} />}</For>
+              </svg>
               <h2>Get Looper</h2>
               <div class="actions">
                 <button
