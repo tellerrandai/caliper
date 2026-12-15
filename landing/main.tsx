@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, onSettled } from "solid-js";
 import download from "lucide-static/icons/download.svg";
 import terminal from "lucide-static/icons/terminal.svg";
 import arrow from "lucide-static/icons/arrow-up-right.svg";
@@ -54,63 +54,129 @@ function Brand() {
 function Icon(props: { src: string }) {
   return <img class="icon" alt="" width="17" height="17" src={props.src} />;
 }
-const strands = Array.from({ length: 42 }, (_, index) => index / 41);
-function ribbon(depth: number) {
+const lineCount = 24;
+const depths = Array.from(
+  { length: lineCount },
+  (_, index) => index / (lineCount - 1),
+);
+const frameCount = 24;
+const phases = Array.from(
+  { length: frameCount + 1 },
+  (_, frame) => (frame * 2 * Math.PI) / frameCount,
+);
+
+function contour(depth: number, phase: number) {
   const offset = depth - 0.5;
-  return Array.from({ length: 321 }, (_, index) => {
-    const angle = (index * Math.PI) / 160;
-    const twist = angle * 3 + 0.6;
-    const horizontal =
-      400 +
-      (254 + offset * 56 * Math.sin(twist)) * Math.sin(angle) +
-      12 * Math.cos(2 * angle) * offset;
-    const vertical =
-      143 +
-      (91 + offset * 64 * Math.cos(twist)) * Math.sin(2 * angle) +
-      offset * 49 * Math.sin(angle + 0.5) -
-      18 * Math.sin(angle);
-    return horizontal.toFixed(1) + "," + vertical.toFixed(1);
-  }).join(" ");
+  const wave = phase - depth * 3.2;
+  const radius = 246 - offset * 68 + 7 * Math.cos(wave);
+  const height = 94 - offset * 55 + 7 * Math.sin(wave);
+  const shoulder = radius * 0.61;
+  const bend = height * 0.56;
+  const center = 15 * offset + 5 * Math.sin(wave);
+  const tilt = 27 * offset + 6 * Math.cos(wave);
+  return [
+    "M",
+    0,
+    center,
+    "C",
+    shoulder * 0.52,
+    center + height * 0.63,
+    shoulder * 0.62,
+    height + tilt,
+    shoulder,
+    height + tilt,
+    "C",
+    radius * 0.83,
+    height + tilt,
+    radius,
+    bend + tilt,
+    radius,
+    tilt,
+    "S",
+    radius * 0.83,
+    tilt - height,
+    shoulder,
+    tilt - height,
+    "C",
+    shoulder * 0.62,
+    tilt - height,
+    shoulder * 0.52,
+    center - height * 0.63,
+    0,
+    center,
+    "S",
+    -shoulder * 0.62,
+    height - tilt,
+    -shoulder,
+    height - tilt,
+    "C",
+    -radius * 0.83,
+    height - tilt,
+    -radius,
+    bend - tilt,
+    -radius,
+    -tilt,
+    "S",
+    -radius * 0.83,
+    -height - tilt,
+    -shoulder,
+    -height - tilt,
+    "C",
+    -shoulder * 0.62,
+    -height - tilt,
+    -shoulder * 0.52,
+    center - height * 0.63,
+    0,
+    center,
+    "Z",
+  ]
+    .map((value) => (typeof value === "number" ? value.toFixed(2) : value))
+    .join(" ");
 }
+
 function Loop() {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const [animated, setAnimated] = createSignal(!motion.matches);
+  onSettled(() => {
+    const update = () => setAnimated(!motion.matches);
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  });
   return (
-    <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 800 290" fill="none">
-        <defs>
-          <linearGradient id="wire" x1="0" x2="1" y1="0" y2=".24">
-            <stop stop-color="#335349" />
-            <stop offset=".18" stop-color="#a3ffe2" />
-            <stop offset=".4" stop-color="#62bfa5" />
-            <stop offset=".61" stop-color="#dbfff3" />
-            <stop offset=".85" stop-color="#74f6c6" />
-            <stop offset="1" stop-color="#215b4b" />
-          </linearGradient>
-        </defs>
-        <For each={strands}>
-          {(depth) => (
-            <polyline
-              points={ribbon(depth)}
-              stroke="url(#wire)"
-              stroke-width=".92"
-              opacity={0.45 + depth * 0.45}
-            />
-          )}
-        </For>
-        <For each={strands.filter((_, index) => index % 5 === 0)}>
-          {(depth) => (
-            <polyline
-              class="pulse"
-              points={ribbon(depth)}
-              pathLength="100"
-              stroke="#dcfff6"
-              stroke-width="1.25"
-              stroke-dasharray="4 96"
-              style={{ "animation-delay": -depth * 1.6 + "s" }}
-            />
-          )}
-        </For>
-      </svg>
-    </div>
+    <svg
+      class="art"
+      aria-hidden="true"
+      viewBox="-400 -151 800 302"
+      fill="none"
+      stroke-width=".92"
+    >
+      <defs>
+        <linearGradient id="silver" x1="0" y1="0" x2=".15" y2="1">
+          <stop stop-color="#fff" />
+          <stop offset=".42" stop-color="#ccc" />
+          <stop offset=".78" stop-color="#999" />
+          <stop offset="1" stop-color="#777" />
+        </linearGradient>
+      </defs>
+      <For each={depths}>
+        {(depth) => (
+          <path
+            d={contour(depth, 0)}
+            stroke="url(#silver)"
+            opacity={0.95 - depth * 0.79}
+          >
+            <Show when={animated()}>
+              <animate
+                attributeName="d"
+                dur="14s"
+                repeatCount="indefinite"
+                values={phases.map((phase) => contour(depth, phase)).join(";")}
+              />
+            </Show>
+          </path>
+        )}
+      </For>
+    </svg>
   );
 }
 const attempts = [
