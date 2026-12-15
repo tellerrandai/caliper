@@ -81,7 +81,7 @@ try {
     }
     await page.locator("header .brand").click();
     await page
-      .getByRole("heading", { name: "Optimize code with AI agents" })
+      .getByRole("heading", { name: "Run agents in a loop." })
       .waitFor();
   }
   assert.deepEqual(errors, []);
