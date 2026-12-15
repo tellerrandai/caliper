@@ -1,0 +1,104 @@
+.changelog {
+  max-width: 900px;
+  margin: clamp(44px, 7vw, 100px) auto;
+}
+.changelog h1 {
+  font-size: clamp(42px, 6vw, 68px);
+  margin-bottom: 48px;
+}
+.changelog article {
+  display: grid;
+  grid-template-columns: minmax(160px, 24%) minmax(0, 1fr);
+  gap: 24px;
+  padding: 48px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.7;
+  color: #c5c5c5;
+  overflow-wrap: anywhere;
+}
+.changelog article h2 a {
+  color: var(--text);
+  font-size: 28px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.changelog time {
+  color: var(--dim);
+  font-size: 14px;
+}
+.notes :is(h1, h2, h3, h4) {
+  color: var(--text);
+  letter-spacing: -0.03em;
+  font-size: 19px;
+  margin: 28px 0 12px;
+}
+.notes a {
+  display: inline;
+  font-size: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #666;
+}
+.changelog a:hover {
+  color: var(--accent);
+}
+.notes code {
+  font: inherit;
+  color: var(--text);
+  background: #191919;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.notes pre {
+  padding: 16px;
+  background: #191919;
+  white-space: pre-wrap;
+  border-radius: 10px;
+  font: inherit;
+}
+.notes ul,
+.notes ol {
+  padding-left: 20px;
+}
+.notes li + li,
+.notes p + p {
+  margin-top: 10px;
+}
+.notes img {
+  max-width: 100%;
+}
+.notes > :first-child {
+  margin-top: 0;
+}
+.notes > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  .changelog article {
+    grid-template-columns: 1fr;
+    padding: 30px 0;
+  }
+  .changelog article > div:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .changelog h1 {
+    margin-bottom: 30px;
+  }
+  header nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 380px) {
+  header nav {
+    gap: 10px;
+  }
+  header nav a {
+    font-size: 12px;
+  }
+  header {
+    gap: 8px;
+  }
+}

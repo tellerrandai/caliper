@@ -1,6 +1,7 @@
 import tellerrandLogo from "./tellerrand-logo.svg";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
+import { Changelog } from "./changelog";
 import { Docs } from "./docs";
 import { installCommand } from "./guides";
 import githubMark from "./github-mark-white.svg";
@@ -322,6 +323,7 @@ function App() {
         <Brand />
         <nav>
           <a href={link("quickstart")}>Docs</a>
+          <a href={home + "changelog"}>Changelog</a>
           <a
             aria-label="GitHub (opens in a new tab)"
             href={repo}
@@ -333,7 +335,9 @@ function App() {
         </nav>
       </header>
       <Show
-        when={route().startsWith(home + "docs")}
+        when={
+          route().startsWith(home + "docs") || route() === home + "changelog"
+        }
         fallback={
           <main>
             <section class="hero">
@@ -386,7 +390,12 @@ function App() {
           </main>
         }
       >
-        <Docs route={route()} />
+        <Show
+          when={route() === home + "changelog"}
+          fallback={<Docs route={route()} />}
+        >
+          <Changelog />
+        </Show>
       </Show>
       <footer>
         <a
