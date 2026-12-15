@@ -1375,7 +1375,7 @@ function Chart() {
           >
             <path
               d="M0 10H100 M0 50H100 M0 90H100"
-              stroke="#262626"
+              stroke="var(--line)"
               vector-effect="non-scaling-stroke"
             />
             <polyline
@@ -1397,7 +1397,9 @@ function Chart() {
                   stroke="var(--accent)"
                   stroke-width="2"
                   fill={
-                    point.value === run().score?.mean ? "var(--accent)" : "#111"
+                    point.value === run().score?.mean
+                      ? "var(--accent)"
+                      : "var(--bg)"
                   }
                 >
                   <title>
@@ -1444,10 +1446,14 @@ const runTools = [
 function Overview() {
   const action = () => snapshot()!.action;
   const isRunning = () => run().status === "running";
+  const activeAgent = () =>
+    run().phase === "orchestrator"
+      ? (plan().agents.orchestrator ?? plan().agents.experiment)
+      : plan().agents.experiment;
   const provider = () =>
-    providers.find((entry) => entry.id === plan().agents.experiment.provider);
+    providers.find((entry) => entry.id === activeAgent().provider);
   return (
-    <article class="run-view">
+    <article class="run-view" data-running={ariaBoolean(isRunning())}>
       <section class="heading">
         <div>
           <div class="run-state">
@@ -1456,7 +1462,7 @@ function Overview() {
             <Show when={provider()}>
               {(entry) => <img src={entry().image} alt={entry().name} />}
             </Show>
-            {modelLabel(plan().agents.experiment)}
+            {modelLabel(activeAgent())}
             <span>{snapshot()!.elapsed}</span>
           </div>
           <h1>{plan().objective}</h1>
@@ -1478,18 +1484,18 @@ function Overview() {
       <section class="telemetry">
         <div class="stats">
           <div>
-            <small>Best result</small>
+            <small class="metric-label">Best result</small>
             <div class="score">
               <strong>{format(run().score?.mean)}</strong>
               <span>{plan().method.unit}</span>
             </div>
           </div>
           <Show when={snapshot()!.gain !== "—"}>
-            <div class="gain">
+            <div class="gain" title="Improvement over baseline">
               <Icon
                 name={plan().method.direction === "minimize" ? "fall" : "rise"}
               />
-              {snapshot()!.gain} gain
+              {snapshot()!.gain}
             </div>
           </Show>
           <div class="benchmark">
@@ -1522,6 +1528,8 @@ function Overview() {
           )}
         </For>
         <button
+          title="Archive objective"
+          aria-label="Archive"
           disabled={!!busy() || isRunning()}
           onClick={() => {
             if (confirm("Archive this objective and keep its history?")) {
@@ -1530,7 +1538,6 @@ function Overview() {
           }}
         >
           <Icon name="archive" />
-          Archive
         </button>
       </nav>
       <div class="iteration-head">
@@ -1551,7 +1558,12 @@ function Overview() {
             {isRunning() ? run().phase || "Running" : "Pending"}
           </div>
           <b>
-            {run().pending?.idea.hypothesis || "Preparing the next measurement"}
+            {run().pending?.idea.hypothesis ||
+              (run().phase === "orchestrator"
+                ? "Choosing the next change"
+                : run().initial
+                  ? "Preparing the next measurement"
+                  : "Establishing the baseline")}
           </b>
         </div>
       </Show>

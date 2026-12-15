@@ -44,7 +44,7 @@ interface Reading {
 }
 export interface Plan {
   objective: string;
-  agents: { experiment: Agent };
+  agents: { experiment: Agent; orchestrator?: Agent };
   budget: { seconds: number; experiments: number };
   method: {
     direction: string;
