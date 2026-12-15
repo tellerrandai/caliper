@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { origin, pages } from "./resources.ts";
+import { setupPrompt } from "./prompt.ts";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
@@ -102,6 +103,38 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    const promptButton = page.getByRole("button", {
+      name: "Copy prompt",
+      exact: true,
+    });
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await promptButton.click();
+    await page.getByRole("button", { name: "Copied", exact: true }).waitFor();
+    assert.equal(
+      await page.evaluate(() => navigator.clipboard.readText()),
+      setupPrompt,
+    );
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: undefined,
+        configurable: true,
+      });
+    });
+    await page.locator(".copy-prompt").click();
+    const fallback = page.getByRole("dialog", { name: "Setup prompt" });
+    assert.equal(
+      await fallback
+        .locator("textarea")
+        .evaluate(
+          (element) =>
+            element instanceof HTMLTextAreaElement &&
+            element.value.slice(element.selectionStart, element.selectionEnd),
+        ),
+      setupPrompt,
+    );
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Download Looper" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
