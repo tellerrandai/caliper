@@ -86,21 +86,62 @@ export const guides: Guide[] = [
     ],
   },
   {
-    slug: "interfaces",
+    slug: "desktop",
     group: "Getting started",
-    title: "Desktop, terminal and web",
+    title: "Desktop app",
     summary:
-      "All three interfaces share the same run history. You can start a run in the desktop app and check its progress from the terminal.",
+      "Open a Git repository, choose a coding agent and review changes in the macOS or Linux app. The desktop app runs locally without a separate Looper CLI or web server.",
     sections: [
       {
-        title: "Desktop settings",
-        body: "Press Command+, on macOS or Ctrl+, on Linux to open Settings. Under General, set the default provider and iteration limit. These settings apply to new runs.",
+        title: "Install Looper",
+        body: "Select Download Looper on the home page. On macOS 14 or later, choose Apple silicon or Intel, unzip the download and move Looper.app to Applications. On Debian-based Linux, install the package for your CPU. Linux requires WebKitGTK 4.1.",
+        note: "The macOS builds are unsigned and not notarized. Check the release checksum before opening the app. You also need Git and a signed-in coding agent CLI.",
+      },
+      {
+        title: "Open a repository",
+        body: "Click Open repository and choose a trusted Git project with at least one commit. Looper remembers your selection. To switch projects, click the repository name in the header or press Command+O on macOS or Ctrl+O on Linux.",
+        note: "Looper starts from the current commit. Commit any changes you want it to evaluate. If a run already exists, Looper opens its dashboard.",
+      },
+      {
+        title: "Configure providers and iterations",
+        body: "Open Settings from the header or press Command+, on macOS or Ctrl+, on Linux. In General, choose the default provider and set Iterations to the maximum number of changes to try. Start with three for a short run. Changing this value does not update an existing plan.",
       },
       {
         title: "Choose a model",
-        body: "Under Providers, enable the tools you use and choose a default model for each. Back in the composer, open the model picker, choose a provider icon and search by name or model ID. Check the selection before drafting the plan.",
-        note: "The model picker uses local CLI discovery. If you have just installed a provider, confirm it runs in your shell and reopen Looper.",
+        body: "In Settings → Providers, enable the providers you use and select a default model for each. Press Escape to return. In the prompt, click the model name, choose a provider icon and search by name or model ID.",
+        note: "If a model is missing, check that the provider CLI is installed, signed in and available to the app. Reopen Looper after installing a provider.",
       },
+      {
+        title: "Draft a plan",
+        body: "Describe the metric and what must keep working. For example, “Reduce peak memory during CSV imports. Keep the output identical and pass the existing import tests.” Click Draft plan or press Command+Enter on macOS or Ctrl+Enter on Linux. Drafting a plan can use provider credits.",
+      },
+      {
+        title: "Review the commands",
+        body: "Open Full plan to inspect the setup, tests, metric and protected files. For the CSV example, confirm that every attempt reads the same input, measures peak memory and compares output with a protected fixture. If a check is missing, click Revise and describe the change. Review the updated plan before clicking Approve plan.",
+      },
+      {
+        title: "Start and monitor a run",
+        body: "Click Start run. Baseline shows the measurement for the original commit. Best shows the best verified score, and Gain compares the two. Click an iteration to inspect its hypothesis, outcome and measurement. Open Journal for the full history or Scratchpad for findings the next agent can use.",
+        note: "Click Stop to pause a run. Wait for the worker to stop before clicking Resume. Closing the window leaves a background worker running.",
+      },
+      {
+        title: "Apply or discard changes",
+        body: "Open Diff to review the patch against the original commit. If you want to keep it, stop the run, confirm the checkout is clean and still at the baseline, then click Apply changes. Run your own tests and commit the changes in Git.",
+        note: "To finish without changing the checkout, click Archive after the worker stops. This keeps the history and lets you start a new objective.",
+      },
+      {
+        title: "Adjust the display",
+        body: "In Settings → Appearance, turn off Animate landscape to disable the animation above the prompt. Turn on Wrap long lines in previews to read long commands or patches without scrolling sideways.",
+      },
+    ],
+  },
+  {
+    slug: "interfaces",
+    group: "Getting started",
+    title: "Terminal and web",
+    summary:
+      "All three interfaces share the same run history. You can start a run in the desktop app and check its progress from the terminal.",
+    sections: [
       {
         title: "Terminal shortcuts",
         body: "Run looper in the repository. Press Enter for the action shown, j for the journal or d for the diff. Use the arrow keys to scroll. Press the colon key to enter a command, Escape to cancel or q to quit.",

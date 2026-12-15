@@ -414,7 +414,9 @@ function Install() {
           </p>
         </Show>
         <div class="install-links">
-          <a href={link("install")}>Installation guide</a>
+          <a href={link(mode() === "desktop" ? "desktop" : "install")}>
+            {mode() === "desktop" ? "Desktop guide" : "Installation guide"}
+          </a>
           <a
             href={releases + "/tag/" + version}
             target="_blank"
