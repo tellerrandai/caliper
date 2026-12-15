@@ -1005,3 +1005,36 @@ i.running {
 i.success {
   background: #80d9ab;
 }
+html.native,
+.native body,
+.native main {
+  height: 100%;
+  overflow: hidden;
+}
+html.native,
+.native * {
+  overscroll-behavior: none;
+}
+.native main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.native .workspace:not([hidden]) {
+  min-height: 0;
+  align-items: stretch;
+}
+.native .content,
+.native .settings {
+  overflow: auto;
+  min-height: 0;
+}
+.native .settings {
+  width: 100%;
+  margin-block: 0;
+  padding-block: 32px;
+  align-content: start;
+}
+.native .repositories {
+  height: auto;
+  position: static;
+}

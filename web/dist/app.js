@@ -1972,7 +1972,7 @@ async function Co(e) {
 	if (!(!X || fo() || K() || q())) {
 		po(!0), oo("");
 		try {
-			(e ? await X("select_repository", { path: e }).then(() => !0) : await X("choose_repository")) && (yo((e) => e + 1), window.scrollTo(0, 0), ro(null), await To());
+			(e ? await X("select_repository", { path: e }).then(() => !0) : await X("choose_repository")) && (yo((e) => e + 1), document.querySelector(".content")?.scrollTo(0, 0), ro(null), await To());
 		} catch (e) {
 			oo(String(e));
 		} finally {
