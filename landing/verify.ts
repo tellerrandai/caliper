@@ -97,10 +97,39 @@ try {
         (element) => element.scrollWidth <= element.clientWidth,
       ),
     );
+    await dialog.getByRole("link", { name: "Desktop guide" }).waitFor();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Install CLI" }).click();
     await dialog.waitFor();
     assert.match(await dialog.innerText(), /install.sh/);
+    assert(
+      await dialog.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    );
+    if (width > 900) {
+      assert(await dialog.evaluate((element) => element.clientWidth >= 760));
+      assert(
+        await dialog
+          .locator("code")
+          .evaluate(
+            (element) =>
+              element.getBoundingClientRect().height <=
+              parseFloat(getComputedStyle(element).lineHeight) + 1,
+          ),
+      );
+    }
+    await page.locator(".tellerrand img").evaluateAll((images) =>
+      Promise.all(
+        images.map((image) => {
+          if (!(image instanceof HTMLImageElement)) {
+            throw new Error("Missing Tellerrand asset");
+          }
+          return image.decode();
+        }),
+      ),
+    );
+
     await dialog.getByRole("button", { name: "Close" }).click();
     for (const [name, score] of Object.entries({
       "Build time": "32 s",
@@ -116,6 +145,15 @@ try {
         ),
       );
     }
+    assert(
+      await page
+        .locator("header")
+        .evaluate(
+          (element) =>
+            element.getBoundingClientRect().top === 0 &&
+            element.getBoundingClientRect().height <= 60,
+        ),
+    );
     const provider = page.getByText("OpenCode", { exact: true });
     await provider.hover();
     assert.equal(
@@ -145,6 +183,14 @@ try {
 
     await page.getByRole("link", { name: "Docs", exact: true }).click();
     await page.getByRole("heading", { name: "Quickstart" }).waitFor();
+    assert(
+      await page
+        .locator(".docs code")
+        .first()
+        .evaluate((element) =>
+          getComputedStyle(element).fontFamily.includes("Geist"),
+        ),
+    );
     const search = page.getByRole("searchbox");
     await search.fill("landlock");
     await search.press("Enter");
