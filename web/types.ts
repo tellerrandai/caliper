@@ -11,6 +11,7 @@ export interface Choice {
   id: string;
   name: string;
   image?: string;
+  description?: string;
 }
 export interface Provider extends Choice {
   image: string;
