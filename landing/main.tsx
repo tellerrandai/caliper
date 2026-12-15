@@ -1,3 +1,5 @@
+import { Docs } from "./docs";
+import { installCommand } from "./guides";
 import githubMark from "./github-mark-white.svg";
 import { render } from "@solidjs/web";
 import { createSignal, For, Show, onSettled } from "solid-js";
@@ -20,8 +22,6 @@ import "./style.css";
 const repo = "https://github.com/tellerrandai/looper";
 const releases = repo + "/releases";
 const version = "v0.2.0";
-const installCommand =
-  "curl -fsSL https://raw.githubusercontent.com/tellerrandai/looper/main/install.sh | sh";
 const providers = [
   ["Codex", codex],
   ["Claude Code", claude],
@@ -38,13 +38,7 @@ const builds = [
 ];
 function Brand() {
   return (
-    <a
-      class="brand"
-      href={repo}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Looper on GitHub"
-    >
+    <a class="brand" href="#/" aria-label="Looper home">
       <svg
         width="35"
         height="26"
@@ -407,12 +401,22 @@ function Install() {
   );
 }
 function App() {
+  const [route, setRoute] = createSignal(location.hash);
+  onSettled(() => {
+    const navigate = () => {
+      setRoute(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  });
+
   return (
     <>
       <header>
         <Brand />
         <nav>
-          <a href={repo + "#readme"}>Docs</a>
+          <a href="#/docs/quickstart">Docs</a>
           <a
             aria-label="GitHub (opens in a new tab)"
             href={repo}
@@ -423,48 +427,55 @@ function App() {
           </a>
         </nav>
       </header>
-      <main>
-        <section class="hero">
-          <Loop />
-          <h1>Optimize in a loop.</h1>
-          <p>
-            Give your coding agent a goal. Looper runs experiments, verifies
-            each result, and brings you the best diff to review.
-          </p>
-          <Install />
-        </section>
-        <div class="providers">
-          <For each={providers}>
-            {([name, src]) => (
-              <span>
-                <img src={src} width="22" height="22" alt="" />
-                {name}
-              </span>
-            )}
-          </For>
-        </div>
-        <Example />
-        <section class="explain">
-          <h2>How it works</h2>
-          <dl>
-            <dt>Set the benchmark</dt>
-            <dd>
-              Describe what to improve. Review the metric, tests and iteration
-              budget before the first run.
-            </dd>
-            <dt>Run the loop</dt>
-            <dd>
-              A fresh agent tries each idea in an isolated Git worktree. Looper
-              measures it independently and records what worked.
-            </dd>
-            <dt>Review the diff</dt>
-            <dd>
-              Compare the best result with your baseline. Your checkout stays
-              untouched until you apply the change.
-            </dd>
-          </dl>
-        </section>
-      </main>
+      <Show
+        when={route().startsWith("#/docs")}
+        fallback={
+          <main>
+            <section class="hero">
+              <Loop />
+              <h1>Optimize in a loop.</h1>
+              <p>
+                Give your coding agent a goal. Looper runs experiments, verifies
+                each result, and brings you the best diff to review.
+              </p>
+              <Install />
+            </section>
+            <div class="providers">
+              <For each={providers}>
+                {([name, src]) => (
+                  <span>
+                    <img src={src} width="22" height="22" alt="" />
+                    {name}
+                  </span>
+                )}
+              </For>
+            </div>
+            <Example />
+            <section class="explain">
+              <h2>How it works</h2>
+              <dl>
+                <dt>Set the benchmark</dt>
+                <dd>
+                  Describe what to improve. Review the metric, tests and
+                  iteration budget before the first run.
+                </dd>
+                <dt>Run the loop</dt>
+                <dd>
+                  A fresh agent tries each idea in an isolated Git worktree.
+                  Looper measures it independently and records what worked.
+                </dd>
+                <dt>Review the diff</dt>
+                <dd>
+                  Compare the best result with your baseline. Your checkout
+                  stays untouched until you apply the change.
+                </dd>
+              </dl>
+            </section>
+          </main>
+        }
+      >
+        <Docs route={route()} />
+      </Show>
       <footer>
         <Brand />
         <a href={releases + "/tag/" + version}>{version}</a>

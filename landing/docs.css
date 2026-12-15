@@ -1,0 +1,198 @@
+.docs {
+  max-width: 1120px;
+  margin: 48px auto 80px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 690px);
+  gap: clamp(36px, 7vw, 112px);
+  align-items: start;
+}
+.docs aside {
+  position: sticky;
+  top: 24px;
+
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #393939 transparent;
+}
+.docs label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #0d0e0e;
+  color: var(--dim);
+}
+.docs label:focus-within {
+  border-color: var(--mint);
+}
+.docs input {
+  font: inherit;
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+  background: none;
+  color: inherit;
+  border: none;
+  outline: none;
+}
+.docs nav {
+  display: block;
+}
+.docs nav div {
+  margin-top: 28px;
+}
+.docs small {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  color: var(--dim);
+}
+.docs nav small {
+  display: block;
+  padding: 0 10px 8px;
+}
+.docs nav a {
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+.docs nav a:hover {
+  background: #121414;
+}
+.docs nav [aria-current] {
+  background: #141a18;
+  color: var(--mint);
+}
+.docs article {
+  outline: none;
+}
+.docs article > small {
+  color: var(--mint);
+}
+.docs h1 {
+  font-size: clamp(36px, 5vw, 56px);
+  margin: 14px 0 16px;
+}
+.docs h2 {
+  font-size: 24px;
+  line-height: 1.24;
+  letter-spacing: -0.04em;
+}
+.docs p {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #b9bfbd;
+  letter-spacing: -0.012em;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.docs .intro {
+  font-size: 18px;
+  color: #cbd0cf;
+  line-height: 1.55;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.docs section {
+  margin: 36px 0 44px;
+}
+.docs .note {
+  font-size: 14px;
+  border-left: 2px solid #41675c;
+  padding-left: 16px;
+  margin-top: 20px;
+  color: var(--dim);
+}
+.snippet {
+  position: relative;
+  margin: 18px 0;
+}
+.snippet pre {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: #0d0f0f;
+  padding: 18px 52px 18px 18px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+.snippet code {
+  font:
+    13px/1.75 ui-monospace,
+    monospace;
+  color: #c0e8dc;
+  padding: 0;
+  user-select: text;
+}
+.snippet button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+}
+.snippet span:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  background: #272928;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  gap: 20px;
+}
+.pager .next-guide {
+  color: var(--mint);
+  margin-left: auto;
+}
+@media (max-height: 580px) {
+  .docs aside {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .docs {
+    display: block;
+    margin-top: 20px;
+  }
+  .docs aside {
+    position: static;
+    max-height: none;
+    margin-bottom: 32px;
+  }
+  .docs nav {
+    display: flex;
+    gap: 4px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #393939 transparent;
+    margin-top: 10px;
+    padding-bottom: 6px;
+  }
+  .docs nav div {
+    display: contents;
+  }
+  .docs nav small {
+    display: none;
+  }
+  .docs nav a {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .docs p,
+  .docs .intro {
+    font-size: 15px;
+  }
+  .docs section {
+    margin: 28px 0 34px;
+  }
+}

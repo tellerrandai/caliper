@@ -54,6 +54,33 @@ try {
     await page.getByText("57 ms", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Next iteration" }).click();
     await page.getByText("46 ms", { exact: true }).waitFor();
+    assert.equal(
+      await page.getByRole("link", { name: /GitHub/ }).getAttribute("target"),
+      "_blank",
+    );
+    await page.getByText("OpenCode", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "Docs", exact: true }).click();
+    await page.getByRole("heading", { name: "Your first run" }).waitFor();
+    const search = page.getByRole("searchbox");
+    await search.fill("landlock");
+    await search.press("Enter");
+    await page.getByRole("heading", { name: "Troubleshooting" }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "Troubleshooting" }).waitFor();
+    const navigation = page.getByRole("navigation", { name: "Documentation" });
+    for (const title of await navigation.getByRole("link").allTextContents()) {
+      await navigation.getByRole("link", { name: title, exact: true }).click();
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        title,
+      );
+      assert.equal(await page.title(), title + " · Looper Docs");
+    }
+    await page.locator("header .brand").click();
+    await page.getByRole("heading", { name: "Optimize in a loop." }).waitFor();
   }
   assert.deepEqual(errors, []);
 } finally {
