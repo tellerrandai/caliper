@@ -1,0 +1,30 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
+    "build": "tsc --noEmit && vite build",
+    "test": "bun run build && node verify.ts",
+    "check": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@solidjs/web": "2.0.5",
+    "lucide-static": "1.91.0",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.19",
+    "@solidjs/babel-plugin": "2.0.4",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "26.6.12",
+    "oxlint": "1.98.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "rollup": "4.71.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}
