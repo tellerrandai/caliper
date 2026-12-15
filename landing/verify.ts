@@ -11,6 +11,8 @@ const browser = await chromium.launch({
 });
 try {
   const crawler = await browser.newPage({ javaScriptEnabled: false });
+  const favicon = await readFile("dist/favicon.svg", "utf8");
+  const desktopIcon = await readFile("../desktop/app-icon.svg", "utf8");
   const sitemap = await readFile("dist/sitemap.xml", "utf8");
   const index = await readFile("dist/llms.txt", "utf8");
   const full = await readFile("dist/llms-full.txt", "utf8");
@@ -47,6 +49,10 @@ try {
       ).url,
       url,
     );
+    const mark = await crawler
+      .locator("header .brand svg path")
+      .getAttribute("d");
+    assert(mark && favicon.includes(mark) && desktopIcon.includes(mark));
     const heading = await crawler.locator("h1").innerText();
     assert(heading.length > 0);
     const path = isHome ? "/index.md" : entry.path + ".md";
