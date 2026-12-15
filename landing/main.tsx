@@ -462,9 +462,8 @@ function App() {
               <div class="intro-copy">
                 <h1>Run loops.</h1>
                 <p class="description">
-                  Your coding agent tries changes one at a time. Looper runs
-                  your tests, benchmarks each change, and shows you the best
-                  diff.
+                  Your agent tries changes. Looper tests each one and keeps the
+                  best.
                 </p>
                 <Install />
               </div>
