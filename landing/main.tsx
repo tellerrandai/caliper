@@ -358,6 +358,7 @@ function Install() {
       </div>
       <dialog
         id="install"
+        class={mode()}
         aria-label="Get Looper"
         onClose={() => setStatus("Copy")}
       >
@@ -373,24 +374,25 @@ function Install() {
           when={mode() === "desktop"}
           fallback={
             <>
-              <code>{installCommand}</code>
-              <button
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(installCommand);
-                    setStatus("Copied");
-                  } catch {
-                    setStatus("Select the command to copy");
-                  }
-                }}
-              >
-                <Icon src={status() === "Copied" ? check : copy} />
-                {status()}
-              </button>
-              <p>
-                Run in a terminal on macOS or glibc Linux. Requires Git and a
-                signed-in coding agent.
-              </p>
+              <p>Run this command in a terminal on macOS or glibc Linux.</p>
+              <div class="install-command">
+                <code>{installCommand}</code>
+                <button
+                  aria-live="polite"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(installCommand);
+                      setStatus("Copied");
+                    } catch {
+                      setStatus("Select manually");
+                    }
+                  }}
+                >
+                  <Icon src={status() === "Copied" ? check : copy} />
+                  {status()}
+                </button>
+              </div>
+              <p>Requires Git and a signed-in coding agent.</p>
             </>
           }
         >
@@ -411,9 +413,16 @@ function Install() {
             Debian packages.
           </p>
         </Show>
-        <a href={releases + "/tag/" + version}>
-          Release notes and checksums <Icon src={arrow} />
-        </a>
+        <div class="install-links">
+          <a href={link("install")}>Installation guide</a>
+          <a
+            href={releases + "/tag/" + version}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Release notes and checksums <Icon src={arrow} />
+          </a>
+        </div>
       </dialog>
     </>
   );
