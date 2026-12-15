@@ -540,3 +540,14 @@ code {
     grid-template-columns: repeat(2, max-content);
   }
 }
+@media (max-width: 520px) {
+  footer {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 24px 0;
+  }
+  footer .tellerrand {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+}
