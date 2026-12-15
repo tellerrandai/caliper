@@ -157,6 +157,34 @@ export function Docs(props: { route: string }) {
               <Show when={section.command}>
                 {(command) => <Command command={command()} />}
               </Show>
+              <Show when={section.screenshot}>
+                {(image) => (
+                  <a
+                    class="doc-shot"
+                    href={
+                      (location.protocol === "file:" ? "./" : "/") +
+                      "screenshots/" +
+                      image().file
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open full-size screenshot"
+                  >
+                    <img
+                      src={
+                        (location.protocol === "file:" ? "./" : "/") +
+                        "screenshots/" +
+                        image().file
+                      }
+                      alt={image().alt}
+                      width="1960"
+                      height={image().height}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                )}
+              </Show>
               <Show when={section.note}>
                 <p class="note">{section.note}</p>
               </Show>
