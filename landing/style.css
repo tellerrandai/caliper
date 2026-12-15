@@ -346,7 +346,7 @@ dialog::backdrop {
   backdrop-filter: blur(7px);
 }
 dialog.cli {
-  width: min(836px, calc(100% - 32px));
+  width: min(892px, calc(100% - 32px));
 }
 dialog .bar strong {
   font-size: 21px;
