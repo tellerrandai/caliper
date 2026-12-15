@@ -216,9 +216,24 @@ async function refresh() {
     );
   }
 }
+const focusReturn: { trigger: Element | null } = { trigger: null };
+function closeInspector() {
+  const { trigger } = focusReturn;
+  document.querySelector("dialog")?.close();
+  setFailure("");
+  setPanel();
+  requestAnimationFrame(() => {
+    if (trigger instanceof HTMLElement && trigger.isConnected && !panel()) {
+      trigger.focus({ preventScroll: true });
+    }
+  });
+}
 async function execute(title: string, ...args: string[]) {
   if (choosing() || busy()) {
     return;
+  }
+  if (!panel()) {
+    focusReturn.trigger = document.activeElement;
   }
   setBusy(title);
   setFailure("");
@@ -1319,7 +1334,7 @@ const axisNumber = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumSignificantDigits: 4,
 });
-function Chart() {
+function Chart(props: { focused?: number }) {
   const [hover, setHover] = createSignal<number>();
   const series = createMemo(() => {
     const values = [
@@ -1337,6 +1352,10 @@ function Chart() {
         : [
             {
               index,
+              outcome:
+                index === 0
+                  ? "Baseline"
+                  : snapshot()?.records.at(index - 1)?.outcome,
               accepted:
                 index === 0 ||
                 snapshot()?.records.at(index - 1)?.outcome === "improved",
@@ -1364,7 +1383,8 @@ function Chart() {
           : ""),
     };
   });
-  const marker = () => series().points.find((point) => point.index === hover());
+  const marker = () =>
+    series().points.find((point) => point.index === (hover() ?? props.focused));
   return (
     <div class="plot">
       <Show
@@ -1418,9 +1438,19 @@ function Chart() {
             <For each={series().points}>
               {(point) => (
                 <circle
+                  onClick={() => {
+                    if (point.index > 0) {
+                      const maybeRow = document.getElementById(
+                        "iteration-" + point.index,
+                      );
+                      maybeRow?.focus({ preventScroll: true });
+                      maybeRow?.click();
+                    }
+                  }}
+                  style={{ cursor: point.index ? "pointer" : "crosshair" }}
                   cx={point.x + "%"}
                   cy={point.y + "%"}
-                  r={point.index === hover() ? 5 : 3.5}
+                  r={point.index === (hover() ?? props.focused) ? 5 : 3.5}
                   stroke={point.accepted ? "var(--accent)" : "var(--faint)"}
                   stroke-width="1.5"
                   fill={point.accepted ? "var(--accent)" : "var(--bg)"}
@@ -1439,6 +1469,7 @@ function Chart() {
                 <small class={point().x > 50 ? "flip" : ""}>
                   {point().index ? "#" + point().index : "Baseline"} ·{" "}
                   {format(point().value)} {plan().method.unit}
+                  {point().index > 0 && " · " + point().outcome}
                 </small>
               </div>
             )}
@@ -1452,6 +1483,9 @@ function Chart() {
         </div>
         <div class="ticks">
           <small>Baseline</small>
+          <Show when={series().points.some((point) => !point.accepted)}>
+            <small class="trial-key">Not kept</small>
+          </Show>
           <Show when={run().count}>
             <small>Iteration {run().count}</small>
           </Show>
@@ -1467,6 +1501,7 @@ const runTools = [
   { name: "Diff", icon: "diff" },
 ] as const;
 function Overview() {
+  const [focused, setFocused] = createSignal<number>();
   const action = () => snapshot()!.action;
   const isRunning = () => run().status === "running";
   const activeAgent = () =>
@@ -1536,7 +1571,7 @@ function Overview() {
             </div>
           </Show>
         </div>
-        <Chart />
+        <Chart focused={focused()} />
       </section>
       <nav>
         <For each={runTools}>
@@ -1600,6 +1635,9 @@ function Overview() {
         {(record) => (
           <button
             class="row"
+            id={"iteration-" + record().id}
+            onFocus={() => setFocused(record().id)}
+            onBlur={() => setFocused(undefined)}
             disabled={!!busy()}
             onClick={() =>
               execute(
@@ -1714,14 +1752,7 @@ function Changes() {
   return (
     <div class="changes">
       <header>
-        <button
-          aria-label="Close"
-          title="Back to run"
-          onClick={() => {
-            setFailure("");
-            setPanel();
-          }}
-        >
+        <button aria-label="Close" title="Back to run" onClick={closeInspector}>
           <Icon name="back" />
         </button>
         <div>
@@ -1904,23 +1935,13 @@ function Inspector() {
       ref={(element) => {
         onSettled(() => element.showModal());
       }}
-      onCancel={() => {
-        setFailure("");
-        setPanel();
-      }}
+      onCancel={closeInspector}
     >
       <Show when={!panel()?.apply} fallback={<Changes />}>
         {" "}
         <header>
           <h2>{panel()?.title}</h2>
-          <button
-            onClick={() => {
-              setPanel();
-              setFailure("");
-            }}
-          >
-            Close
-          </button>
+          <button onClick={closeInspector}>Close</button>
         </header>
         <Show when={panel()?.plan} fallback={<pre>{panel()?.text}</pre>}>
           {(review) => <Review plan={review()} />}
