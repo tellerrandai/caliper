@@ -207,3 +207,19 @@
     margin: 28px 0 34px;
   }
 }
+.doc-shot {
+  display: block;
+  cursor: zoom-in;
+  margin: 22px 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.doc-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.doc-shot:hover {
+  border-color: #5a5352;
+}

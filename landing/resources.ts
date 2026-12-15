@@ -46,6 +46,8 @@ const markdown = guides.map((guide) => ({
             section.command,
             "```",
           ].join("\n"),
+        section.screenshot &&
+          `![${section.screenshot.alt}](${origin}/screenshots/${section.screenshot.file})`,
         section.note,
       ]),
       `[Read on the web](${origin}/docs/${guide.slug})`,

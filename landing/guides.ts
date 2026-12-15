@@ -1,4 +1,5 @@
 interface Section {
+  screenshot?: { file: string; alt: string; height: number };
   title: string;
   body: string;
   command?: string;
@@ -108,30 +109,55 @@ export const guides: Guide[] = [
       },
       {
         title: "Choose a model",
+        screenshot: {
+          file: "providers.png",
+          alt: "Provider settings with the default model and enable switch for each coding agent",
+          height: 1400,
+        },
         body: "In Settings → Providers, enable the providers you use and select a default model for each. Press Escape to return. In the prompt, click the model name, choose a provider icon and search by name or model ID.",
         note: "If a model is missing, check that the provider CLI is installed, signed in and available to the app. Reopen Looper after installing a provider.",
       },
       {
         title: "Draft a plan",
+        screenshot: {
+          file: "objective.png",
+          alt: "The CSV import objective in the desktop composer with Codex selected",
+          height: 1400,
+        },
         body: "Describe the metric and what must keep working. For example, “Reduce peak memory during CSV imports. Keep the output identical and pass the existing import tests.” Click Draft plan or press Command+Enter on macOS or Ctrl+Enter on Linux. Drafting a plan can use provider credits.",
       },
       {
         title: "Review the commands",
+        screenshot: {
+          file: "plan.png",
+          alt: "Evaluation plan showing the memory benchmark, test commands and protected paths",
+          height: 1400,
+        },
         body: "Open Full plan to inspect the setup, tests, metric and protected files. For the CSV example, confirm that every attempt reads the same input, measures peak memory and compares output with a protected fixture. If a check is missing, click Revise and describe the change. Review the updated plan before clicking Approve plan.",
       },
       {
         title: "Start and monitor a run",
+        screenshot: {
+          file: "results.png",
+          alt: "Six iterations reducing peak memory from 860 MB to 312 MB in the sample project",
+          height: 1860,
+        },
         body: "Click Start run. Baseline shows the measurement for the original commit. Best shows the best verified score, and Gain compares the two. Click an iteration to inspect its hypothesis, outcome and measurement. Open Journal for the full history or Scratchpad for findings the next agent can use.",
         note: "Click Stop to pause a run. Wait for the worker to stop before clicking Resume. Closing the window leaves a background worker running.",
       },
       {
         title: "Apply or discard changes",
+        screenshot: {
+          file: "diff.png",
+          alt: "Review changes dialog showing a patch that streams CSV records and the Apply changes button",
+          height: 1400,
+        },
         body: "Open Diff to review the patch against the original commit. If you want to keep it, stop the run, confirm the checkout is clean and still at the baseline, then click Apply changes. Run your own tests and commit the changes in Git.",
         note: "To finish without changing the checkout, click Archive after the worker stops. This keeps the history and lets you start a new objective.",
       },
       {
         title: "Adjust the display",
-        body: "In Settings → Appearance, turn off Animate landscape to disable the animation above the prompt. Turn on Wrap long lines in previews to read long commands or patches without scrolling sideways.",
+        body: "In Settings → Appearance, turn off Animate logo to disable the animation above the prompt. Turn on Wrap long lines in previews to read long commands or patches without scrolling sideways.",
       },
     ],
   },
