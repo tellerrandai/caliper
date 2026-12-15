@@ -1,4 +1,3 @@
-import tellerrandLogo from "./tellerrand-logo.svg";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
 import { Changelog } from "./changelog";
@@ -405,8 +404,7 @@ function App() {
           class="tellerrand"
           aria-label="Tellerrand"
         >
-          <img src={tellerrandLogo} alt="" width="25" height="20" />
-          <img src={tellerrandWordmark} alt="" width="97" height="16" />
+          <img src={tellerrandWordmark} alt="" width="120" height="20" />
         </a>
         <a href={releases + "/tag/" + version}>{version}</a>
         <a href={repo + "/blob/main/LICENSE"}>
