@@ -121,9 +121,6 @@ a .icon {
   max-width: 1120px;
   margin: clamp(68px, 8vw, 116px) auto;
 }
-.hero h1 span {
-  display: block;
-}
 .hero .actions {
   justify-content: flex-start;
 }
@@ -139,9 +136,6 @@ a .icon {
   }
   .hero .actions {
     justify-content: center;
-  }
-  .hero h1 span {
-    display: inline;
   }
   .hero .art {
     grid-row: 1;
