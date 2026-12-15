@@ -164,6 +164,7 @@ button:disabled {
   cursor: default;
 }
 .providers {
+  cursor: default;
   -webkit-user-select: none;
   user-select: none;
   justify-content: center;

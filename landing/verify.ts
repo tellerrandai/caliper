@@ -119,6 +119,10 @@ try {
     const provider = page.getByText("OpenCode", { exact: true });
     await provider.hover();
     assert.equal(
+      await provider.evaluate((element) => getComputedStyle(element).cursor),
+      "default",
+    );
+    assert.equal(
       await provider.evaluate((element) => getComputedStyle(element).color),
       "rgb(255, 255, 255)",
     );
