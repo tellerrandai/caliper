@@ -22,6 +22,12 @@ try {
       ).href,
     );
     assert.equal(await crawler.title(), entry.title);
+    assert.deepEqual(
+      await crawler
+        .locator('link[rel$="icon"]')
+        .evaluateAll((icons) => icons.map((icon) => icon.getAttribute("href"))),
+      ["/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"],
+    );
     assert.equal(
       await crawler.locator('link[rel="canonical"]').getAttribute("href"),
       url,
