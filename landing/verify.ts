@@ -4,7 +4,11 @@ import { setupPrompt } from "./prompt.ts";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const testGpu = process.env.TEST_WEBGPU === "1";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: testGpu ? ["--enable-gpu"] : [],
+});
 try {
   const crawler = await browser.newPage({ javaScriptEnabled: false });
   const sitemap = await readFile("dist/sitemap.xml", "utf8");
@@ -85,12 +89,6 @@ try {
       await loop.locator('animate[attributeName="stroke-dashoffset"]').count(),
       0,
     );
-    await page.locator(".hero-loop").hover();
-    await page.locator('.hero-loop[style*="--yaw"]').waitFor();
-    await page.mouse.move(0, 0);
-    await page
-      .locator('.hero-loop[style*="--yaw"]')
-      .waitFor({ state: "detached" });
     assert(
       await loop.evaluate((element) => {
         if (!(element instanceof SVGSVGElement)) {
@@ -104,7 +102,15 @@ try {
         return initialWidth !== path?.getBBox().width;
       }),
     );
+    const canvas = page.locator(".hero-loop canvas");
+    if (testGpu) {
+      await canvas.waitFor({ timeout: 15_000 });
+      await canvas.hover();
+      assert(await loop.isHidden());
+      await page.mouse.move(0, 0);
+    }
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await canvas.waitFor({ state: "hidden" });
     await loop.locator("animate").first().waitFor({ state: "detached" });
     assert(await loop.locator("path").first().isVisible());
     await page.emulateMedia({ reducedMotion: "no-preference" });
