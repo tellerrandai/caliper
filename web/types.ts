@@ -86,6 +86,7 @@ export interface Panel {
   plan?: Plan;
   text?: string;
   digest?: string;
+  applied?: boolean;
   apply?: string | false;
 }
 export type CommandResult =
