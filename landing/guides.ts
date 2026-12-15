@@ -16,38 +16,38 @@ export const installCommand =
 export const guides: Guide[] = [
   {
     slug: "quickstart",
-    group: "Start here",
-    title: "Your first run",
+    group: "Getting started",
+    title: "Quickstart",
     summary:
-      "Give Looper one measurable goal. Review the benchmark, let a coding agent try a few changes, then decide which changes belong in your checkout.",
+      "Use Codex to reduce the size of a Rust CLI without changing its output. This example allows five iterations and 30 minutes.",
     sections: [
       {
-        title: "1. Choose a repository",
-        body: "Start in a trusted Git repository with at least one commit. Looper uses the current commit as its baseline. Commit any work you want the agent to see. You’ll need Git, Looper and a signed-in provider CLI.",
+        title: "1. Check prerequisites",
+        body: "Install Git, Looper and Codex. Sign in to Codex, then open a trusted Rust repository. Looper starts from HEAD, so commit any changes you want it to test.",
         command: "git status --short\nlooper --version\ncodex --version",
-        note: "Prefer the desktop app? Choose Open repository, select a model, enter your goal and click Draft plan. The same approval and review steps apply.",
+        note: "In the desktop app, select Open repository, choose a model, enter the goal below and click Draft plan.",
       },
       {
-        title: "2. Draft a plan",
-        body: "For a Rust CLI, try reducing binary size while keeping the output identical. This example gives Codex five attempts and a 30-minute run budget. Drafting the plan calls your provider and may use credits.",
+        title: "2. Create a plan",
+        body: "Run looper init to ask Codex for a benchmark and tests. This uses your provider account and may incur charges. Run looper plan to see the proposed commands.",
         command:
           'looper init "Reduce release binary size without changing CLI output" \\\n  --provider codex --experiments 5 --seconds 1800\nlooper plan',
       },
       {
-        title: "3. Inspect the benchmark",
-        body: "Read every shell command before you approve it. Does it build the right binary, count bytes and run the tests? Could an agent improve the score by deleting a feature? If a check is missing, revise the plan and inspect it again.",
+        title: "3. Review the benchmark",
+        body: "Check that the commands build the release binary, measure its size in bytes and test the CLI output. If the plan omits a check, request a revision.",
         command:
           'looper revise "Check exit codes and stdout against the existing CLI fixtures"\nlooper plan',
         note: "Skip the revision if the plan already covers these checks.",
       },
       {
-        title: "4. Start and monitor",
-        body: "Approval authorizes the plan. Starting the run measures the baseline and begins the first iteration. The background worker continues after you close the dashboard.",
+        title: "4. Approve and start the run",
+        body: "Looper measures the baseline before testing changes. The background worker keeps running when you close the dashboard.",
         command: "looper approve\nlooper run --background\nlooper status",
       },
       {
-        title: "5. Review the result",
-        body: "Once the worker finishes, inspect the journal and the cumulative diff. If no candidate cleared the benchmark, there may be nothing to apply.",
+        title: "5. Review the changes",
+        body: "The journal lists each attempt and its result. The diff shows all changes from HEAD to the best verified version. If nothing improved, the diff is empty.",
         command: "looper journal\nlooper diff",
         note: "To keep a verified improvement, run looper apply from a clean checkout at the original commit. Review and commit the changes yourself.",
       },
@@ -55,10 +55,10 @@ export const guides: Guide[] = [
   },
   {
     slug: "install",
-    group: "Start here",
+    group: "Getting started",
     title: "Installation",
     summary:
-      "Use the desktop app, terminal UI or local web dashboard. They share the same run history for each repository.",
+      "Install the CLI for terminal and browser access, or download the desktop app. Both require Git and a signed-in coding agent.",
     sections: [
       {
         title: "Install the CLI",
@@ -87,14 +87,14 @@ export const guides: Guide[] = [
   },
   {
     slug: "interfaces",
-    group: "Start here",
-    title: "Desktop and terminal",
+    group: "Getting started",
+    title: "Desktop, terminal and web",
     summary:
-      "Choose an interface for the task at hand. You can draft a plan on the desktop, check status in the terminal and review the same diff in the browser.",
+      "All three interfaces share the same run history. You can start a run in the desktop app and check its progress from the terminal.",
     sections: [
       {
-        title: "Set your defaults",
-        body: "In the desktop app, open Settings with Command and comma on macOS or Ctrl and comma on Linux. General sets the default provider and number of iterations for new objectives. Changing the default leaves the current budget intact.",
+        title: "Desktop settings",
+        body: "Press Command+, on macOS or Ctrl+, on Linux to open Settings. Under General, set the default provider and iteration limit. These settings apply to new runs.",
       },
       {
         title: "Choose a model",
@@ -102,27 +102,27 @@ export const guides: Guide[] = [
         note: "The model picker uses local CLI discovery. If you have just installed a provider, confirm it runs in your shell and reopen Looper.",
       },
       {
-        title: "Use the terminal UI",
-        body: "Run looper from the repository. Enter takes the action shown on screen. Press j for the journal, d for the diff or the arrow keys to scroll. Press the colon key to enter a command, Escape to cancel or q to leave the interface.",
+        title: "Terminal shortcuts",
+        body: "Run looper in the repository. Press Enter for the action shown, j for the journal or d for the diff. Use the arrow keys to scroll. Press the colon key to enter a command, Escape to cancel or q to quit.",
         command: "looper tui",
       },
       {
-        title: "Use the browser",
-        body: "Start the server from the target repository. Open the address it prints on this device. Choose another port if 4173 is busy. Stopping the web server leaves a background run active.",
+        title: "Local dashboard",
+        body: "Run looper web in the repository and open the URL it prints. The default port is 4173. To use a different port, pass --port as shown below. Stopping the server leaves background runs active.",
         command: "looper web --port 4174",
       },
     ],
   },
   {
     slug: "providers",
-    group: "Start here",
+    group: "Getting started",
     title: "Providers and models",
     summary:
-      "Looper invokes the coding agent installed on your machine. Sign in with that tool and verify it works in the terminal before starting a run.",
+      "Looper uses the coding agent CLIs installed on your machine. Sign in to the CLI you want to use before starting a run.",
     sections: [
       {
-        title: "Choose a provider",
-        body: "Pass the provider name to --provider. The default is codex. For Claude Code use claude, for Grok Build use grok, for Antigravity use agy, and for T3 Code use t3. Use --model to pin a model ID understood by the selected CLI.",
+        title: "Provider and model flags",
+        body: "Use --provider to select codex (default), claude, grok, agy (Antigravity), t3 or opencode. Pass the model ID your provider accepts to --model.",
         command:
           'looper init "Reduce peak memory during CSV import" --provider claude --model sonnet',
       },
@@ -138,8 +138,8 @@ export const guides: Guide[] = [
         body: "Use a provider/model ID with codex, claudeAgent, cursor or antigravity. Each call starts a temporary local T3 host. Your desktop threads and custom settings stay separate. Without --model the CLI uses the fresh project’s default. T3 does not report costs, so set time and iteration limits.",
       },
       {
-        title: "Assign roles",
-        body: "The verifier designs the evaluation, the orchestrator picks a hypothesis and a fresh experiment agent implements it. To use different providers, save this JSON outside the target repository and pass its path to looper init with --agents.",
+        title: "Configure agents by role",
+        body: "The verifier defines the benchmark, the orchestrator decides what to try next, and the experiment agent edits the code. To assign a provider to each role, save this JSON outside the repository and pass its path to looper init --agents.",
         command: JSON.stringify(
           {
             orchestrator: { provider: "codex" },
@@ -154,14 +154,14 @@ export const guides: Guide[] = [
   },
   {
     slug: "benchmarks",
-    group: "Run experiments",
-    title: "Design a benchmark",
+    group: "Experiments",
+    title: "Benchmarks",
     summary:
-      "A useful benchmark makes the desired change measurable and makes shortcuts fail. Separate the score from the conditions every candidate must satisfy.",
+      "The metric measures what you want to improve. Checks define what must still work. Looper rejects changes that fail a check, even if the score improves.",
     sections: [
       {
-        title: "Use a repeatable metric",
-        body: "Suppose a repository contains a committed bundle.js and a test.sh script that checks its behavior. Count bytes on stdout, require a successful test exit and protect the test from edits. Adapt these paths before running this example.",
+        title: "Define a metric and checks",
+        body: "This example minimizes the size of bundle.js in bytes. The test script must exit successfully, and the agent cannot edit it. Replace both paths with files committed to your repository.",
         command: `looper init "Shrink the bundle without changing behavior" \\
   --metric 'wc -c < bundle.js' --unit bytes --direction minimize \\
   --check 'sh test.sh' --protect test.sh \\
@@ -170,12 +170,12 @@ looper plan`,
         note: "The metric must print exactly one finite number. Send logs to stderr. Repeat --check for additional checks and --protect for other repository-relative fixtures or benchmark files.",
       },
       {
-        title: "Account for noise",
-        body: "One sample is enough for a deterministic file size. For latency, use a fixed workload, warm up the process and sample repeatedly. By default Looper takes three samples after one warmup. A candidate must beat the combined uncertainty margin and meet --min-gain in metric units. A 5 ms threshold on a 100 ms baseline means five milliseconds, even if the best time later falls to 70 ms.",
+        title: "Sampling and minimum gain",
+        body: "One sample is enough for file size. For latency, use a fixed workload and repeat the measurement. Looper defaults to one warmup and three samples. An improvement must exceed the combined uncertainty of both measurements and meet --min-gain. If the metric is in milliseconds, --min-gain 5 requires a reduction of at least 5 ms when minimizing latency.",
       },
       {
-        title: "Verify independently",
-        body: "After approval, measure the baseline yourself before spending iterations. Looper checks a fresh checkout. You can later repeat the measurement on best or an iteration number without promoting that revision.",
+        title: "Measure the baseline",
+        body: "After reviewing the plan, approve it and benchmark the original commit. Replace baseline with best or an iteration number to remeasure a revision without changing which one Looper keeps.",
         command: "looper approve\nlooper benchmark baseline",
         note: "Protect the benchmark inputs as well as the script. A test that reads an editable expected-output file can still reward the wrong change.",
       },
@@ -183,26 +183,26 @@ looper plan`,
   },
   {
     slug: "monitor",
-    group: "Run experiments",
-    title: "Monitor and control",
+    group: "Experiments",
+    title: "Managing runs",
     summary:
-      "One objective runs at a time per Git repository, including its linked worktrees. Each iteration builds on a recorded revision.",
+      "Looper runs one objective at a time per Git repository. Linked worktrees share that limit.",
     sections: [
       {
-        title: "Set limits before starting",
-        body: "The defaults are 20 iterations and 3,600 seconds. Override them with --experiments and --seconds during initialization. Add --cost-usd only for a provider that reports spending. Looper checks between calls, so one call can exceed the remaining amount.",
+        title: "Time, iteration and cost limits",
+        body: "By default, Looper stops after 20 iterations or one hour. Set --experiments and --seconds when you run looper init. Use --cost-usd only if the provider reports costs. Looper checks spending between calls, so the final call can exceed the limit.",
         command: "looper init --help",
       },
       {
-        title: "Understand a decision",
-        body: "The journal records the history. The scratchpad consolidates findings for future attempts. Inspect an individual iteration to connect its hypothesis to the result and patch.",
+        title: "Status and iteration history",
+        body: "Use status for the current run, journal for individual attempts and scratchpad for findings the agents reuse. To inspect the first attempt and its patch, use iteration ID 1.",
         command:
           "looper status --json\nlooper journal\nlooper scratchpad\nlooper experiment show 1\nlooper experiment diff 1",
         note: "An inconclusive result did not clear the improvement threshold. Looper may explore a weaker candidate without replacing the best verified revision.",
       },
       {
-        title: "Pause and continue",
-        body: "Request a stop and wait for status to show the worker has stopped. Resume the same objective when you are ready. Closing the terminal UI with q leaves a background worker running.",
+        title: "Stop and resume",
+        body: "Run looper stop, then check the status before resuming. Closing the terminal UI with q leaves background runs active.",
         command: "looper stop\nlooper status",
         note: "Continue with looper resume --background. A target, a budget limit or a lack of progress can also end a run.",
       },
@@ -210,25 +210,25 @@ looper plan`,
   },
   {
     slug: "review",
-    group: "Run experiments",
-    title: "Review and apply",
+    group: "Experiments",
+    title: "Applying changes",
     summary:
-      "Looper keeps the best verified revision separate from your checkout. Applying a result is an explicit decision.",
+      "Review the best patch before applying it. Looper leaves the changes uncommitted so you can test them locally.",
     sections: [
       {
-        title: "Inspect the cumulative patch",
-        body: "Review the changes against the original baseline. Recheck the score under comparable conditions, especially for timings. A new measurement leaves the recorded winner unchanged.",
+        title: "Review the diff",
+        body: "Compare the best revision with the baseline. For timing benchmarks, repeat the measurement under the same conditions. Remeasuring does not change the selected revision.",
         command: "looper diff\nlooper benchmark best",
       },
       {
-        title: "Apply to the original commit",
+        title: "Apply the patch",
         body: "Finish or stop the run first. Confirm the working tree is clean and HEAD still matches the baseline. Apply the patch, inspect the files and run your own tests before committing.",
         command: "git status --short\nlooper apply\ngit status --short",
         note: "For automation, pass --expected with the reviewed best revision to looper apply. The command refuses a different winner.",
       },
       {
-        title: "Start another objective",
-        body: "Once you have committed the changes you want, archive the objective. You can also archive without applying anything. Looper retains the run history and frees the repository for a new goal.",
+        title: "Archive a run",
+        body: "Archive the objective when you finish reviewing it, even if you decide to discard the patch. Looper keeps the history and lets you start a new objective.",
         command: "looper archive",
       },
     ],
@@ -238,27 +238,27 @@ looper plan`,
     group: "Reference",
     title: "CLI reference",
     summary:
-      "Run these commands inside your repository. Add --help to inspect a command before using it. Use --json to read results from a script.",
+      "Run looper from the repository root. Add --help for command options or --json for machine-readable output.",
     sections: [
       {
-        title: "Plan and approve",
-        body: "init creates the objective. Set --provider and --model for all roles, or use --agents for per-role settings. plan prints the method and its digest. revise replaces the evaluation and requires approval again. Pass the reviewed digest to approve to reject a plan that changed since review.",
+        title: "Create and approve a plan",
+        body: "Use init to set the objective and plan to print the benchmark and its digest. To approve only the version you reviewed, pass that digest to approve. After revise changes the plan, review and approve it again.",
         command: "looper init --help\nlooper plan\nlooper approve --help",
       },
       {
-        title: "Control the worker",
-        body: "run starts an approved objective. stop requests a pause and resume continues. Both run and resume accept --background. Check status before starting another worker.",
+        title: "Start, stop and resume runs",
+        body: "Use run to start an approved objective, stop to pause it and resume to continue. Add --background to run or resume to keep working in the same terminal.",
         command: "looper status --json",
       },
       {
-        title: "Inspect an iteration",
-        body: "experiments lists the attempts. Use the numeric ID with experiment show to read a record or experiment diff to see the patch. A failed attempt may have no revision. The example uses iteration 1.",
+        title: "List and inspect iterations",
+        body: "Use the ID from looper experiments to inspect the result or diff. A failed iteration may have no patch.",
         command:
           "looper experiments\nlooper experiment show 1\nlooper experiment diff 1",
       },
       {
-        title: "Measure and apply",
-        body: "benchmark accepts baseline, best or an iteration ID. It defaults to best. diff shows the cumulative patch. apply accepts --expected to guard against a change to the best revision. archive closes the objective without deleting its history.",
+        title: "Benchmark and apply revisions",
+        body: "Pass baseline, best or an iteration ID to benchmark. The default is best. Use diff to review the patch, then apply --expected with the revision you reviewed. Run archive to close the objective and keep its history.",
         command: "looper benchmark --help\nlooper diff\nlooper apply --help",
       },
     ],
@@ -268,7 +268,7 @@ looper plan`,
     group: "Reference",
     title: "Troubleshooting",
     summary:
-      "Start with looper status --json in the affected repository. It identifies the active state directory and gives you a snapshot without starting another run.",
+      "Run looper status --json in the affected repository to check the run status and find its state directory.",
     sections: [
       {
         title: "Provider command not found",
@@ -284,7 +284,7 @@ looper plan`,
         body: "Linked worktrees share an objective. Inspect the existing run before resuming or archiving it. Do not delete the state directory to clear a lock.",
       },
       {
-        title: "Apply refuses my checkout",
+        title: "Cannot apply the patch",
         body: "Check for uncommitted changes and compare HEAD with the baseline. Preserve your edits before returning to the original commit. If the branch has moved, inspect looper diff and reconcile the change manually.",
       },
       {

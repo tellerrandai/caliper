@@ -60,7 +60,7 @@ try {
     );
     await page.getByText("OpenCode", { exact: true }).waitFor();
     await page.getByRole("link", { name: "Docs", exact: true }).click();
-    await page.getByRole("heading", { name: "Your first run" }).waitFor();
+    await page.getByRole("heading", { name: "Quickstart" }).waitFor();
     const search = page.getByRole("searchbox");
     await search.fill("landlock");
     await search.press("Enter");
