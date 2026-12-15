@@ -80,7 +80,9 @@ try {
       assert.equal(await page.title(), title + " · Looper Docs");
     }
     await page.locator("header .brand").click();
-    await page.getByRole("heading", { name: "Optimize in a loop." }).waitFor();
+    await page
+      .getByRole("heading", { name: "Optimize code with AI agents" })
+      .waitFor();
   }
   assert.deepEqual(errors, []);
 } finally {
