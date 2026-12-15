@@ -193,20 +193,26 @@ try {
   await fetch(url + "/api/models/antigravity");
   assert.equal(readFileSync(join(root, "discovery"), "utf8"), "agy\n");
   await page.getByLabel("Objective").fill("Reduce workload");
-  const terrain = page.locator(".terrain");
+  assert.equal(
+    await page
+      .locator(".mast b svg")
+      .evaluate((element) => getComputedStyle(element).color),
+    "rgb(255, 255, 255)",
+  );
+  const loopLogo = page.locator(".art");
   const sample = (seconds: number) =>
-    terrain.evaluate((svg, time) => {
+    loopLogo.evaluate((svg, time) => {
       if (!(svg instanceof SVGSVGElement)) {
-        throw new Error("Missing terrain SVG");
+        throw new Error("Missing loopLogo SVG");
       }
       svg.setCurrentTime(time);
-      return svg.querySelector("polyline")!.animatedPoints.getItem(80).y;
+      return svg.querySelector("path")!.getBBox().width;
     }, seconds);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await terrain.locator("animate").first().waitFor({ state: "attached" });
+  await loopLogo.locator("animate").first().waitFor({ state: "attached" });
   assert(Math.abs((await sample(0)) - (await sample(3.5))) > 1);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await terrain.locator("animate").first().waitFor({ state: "detached" });
+  await loopLogo.locator("animate").first().waitFor({ state: "detached" });
   assert.equal(await sample(0), await sample(3.5));
   const models = page.locator("#model-trigger");
   assert.equal(await models.innerText(), "Model 2");
@@ -539,7 +545,7 @@ try {
     ),
   );
   await click("Appearance");
-  await page.getByLabel("Animate landscape").uncheck();
+  await page.getByLabel("Animate logo").uncheck();
   await click("Back to Looper");
   assert.equal(
     await page.getByLabel("Objective").inputValue(),
@@ -548,7 +554,7 @@ try {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await page.getByLabel("Objective").waitFor();
-  assert.equal(await terrain.locator("animate").count(), 0);
+  assert.equal(await loopLogo.locator("animate").count(), 0);
   await page
     .getByRole("button", { name: /Model, Claude, Claude Opus/ })
     .click();
