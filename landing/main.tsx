@@ -1,3 +1,4 @@
+import { LooperMark } from "../web/icons/looper";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
 import { Changelog } from "./changelog";
@@ -92,18 +93,7 @@ function CopyPrompt() {
 function Brand() {
   return (
     <a class="brand" href={home} aria-label="Looper home">
-      <svg
-        width="35"
-        height="26"
-        viewBox="-1 0 34 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="3.7"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M12.7 9.3C10 6.1 8 5.9 6.2 6.5C-.7 8.6.1 19.3 7.6 19.3C14 19.3 18.4 4.7 24.6 4.7C32 4.7 32.8 15.4 25.9 17.5C23.8 18.2 21.6 17.4 19.3 14.7" />
-      </svg>
+      <LooperMark />
       Looper
     </a>
   );

@@ -1,3 +1,4 @@
+import { LooperMark } from "./icons/looper";
 import { Loop } from "./loop";
 import type {
   Agent,
@@ -1510,17 +1511,7 @@ function App() {
         }
       >
         <b>
-          <svg
-            width="29"
-            height="22"
-            viewBox="-1 0 34 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3.3"
-            aria-hidden="true"
-          >
-            <path d="M16 12C13 8 11 5.5 7.5 5.5a6.5 6.5 0 1 0 0 13C14 18.5 18 5.5 24.5 5.5a6.5 6.5 0 1 1 0 13C21 18.5 19 16 16 12Z" />
-          </svg>
+          <LooperMark />
           Looper
         </b>
         <div class="mast-actions" data-tauri-drag-region="false">

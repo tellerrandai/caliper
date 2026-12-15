@@ -79,13 +79,14 @@ dialog header {
   border-bottom: 1px solid #1d1d1d;
 }
 .mast b svg {
+  width: 1.55em;
   color: #fff;
 }
 .mast b {
   font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.7px;
-  gap: 8px;
+  letter-spacing: -0.05em;
+  gap: 0.38em;
 }
 .context,
 .connection {
@@ -646,12 +647,9 @@ dialog footer:not(:empty) {
 }
 .native.mac .mast b {
   flex: 1;
-  gap: 7px;
   font-size: 14px;
 }
-.native.mac .mast b svg {
-  width: 25px;
-}
+
 .native.mac .project {
   padding-block: 4px;
 }

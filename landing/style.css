@@ -89,6 +89,7 @@ a:hover,
   color: var(--text);
 }
 .brand svg {
+  width: 1.55em;
   color: #fff;
 }
 :focus-visible {
@@ -102,7 +103,7 @@ a:hover,
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.05em;
-  gap: 9px;
+  gap: 0.38em;
 }
 .icon {
   filter: invert(1);
@@ -691,9 +692,6 @@ code {
   .brand {
     font-size: 18px;
     gap: 5px;
-  }
-  .brand svg {
-    width: 29px;
   }
 
   .description {
