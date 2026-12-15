@@ -8,9 +8,9 @@
 :root {
   color-scheme: dark;
   --line: #282626;
-  --brand: #ff481c;
-  --accent: #ff6842;
-  --tint: #ff481c1a;
+  --brand: #f33419;
+  --accent: #ff5137;
+  --tint: #f334191a;
   accent-color: var(--brand);
   --text: #f4f6f5;
   --dim: #a5aaa8;
@@ -117,7 +117,7 @@ a .icon {
   text-align: center;
 }
 .art {
-  background: radial-gradient(ellipse at center, #ff3a090d, transparent 62%);
+  background: radial-gradient(ellipse at center, #ed25100d, transparent 62%);
   display: block;
   width: min(100%, 760px);
   margin: 12px auto 0;
