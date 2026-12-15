@@ -90,7 +90,16 @@ export interface Panel {
   apply?: string | false;
 }
 export type CommandResult =
-  string | { patch?: string; revision?: string; plan?: Plan; digest?: string };
+  | string
+  | {
+      result?: NonNullable<Dashboard["records"]>[number] & { reason?: string };
+      idea?: { idea?: { rationale?: string } };
+      report?: string;
+      patch?: string;
+      revision?: string;
+      plan?: Plan;
+      digest?: string;
+    };
 declare global {
   interface Window {
     __TAURI__?: {

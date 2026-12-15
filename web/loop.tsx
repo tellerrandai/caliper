@@ -95,19 +95,11 @@ export function Loop(props: { paused?: boolean }) {
       fill="none"
       stroke-width="1.15"
     >
-      <defs>
-        <linearGradient id="ember" x1="0" y1="0" x2=".15" y2="1">
-          <stop stop-color="#ff6340" />
-          <stop offset=".38" stop-color="var(--brand)" />
-          <stop offset=".7" stop-color="#f52612" />
-          <stop offset="1" stop-color="#d61c0c" />
-        </linearGradient>
-      </defs>
       <For each={depths}>
         {(depth) => (
           <path
             d={contour(depth, 0)}
-            stroke="url(#ember)"
+            stroke="var(--brand)"
             opacity={1 - depth * 0.82}
           >
             <Show when={animated() && !props.paused}>

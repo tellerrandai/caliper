@@ -1,3 +1,11 @@
+import activityGlyph from "lucide-static/icons/activity.svg?raw";
+import riseGlyph from "lucide-static/icons/trending-up.svg?raw";
+import fallGlyph from "lucide-static/icons/trending-down.svg?raw";
+import archiveGlyph from "lucide-static/icons/archive.svg?raw";
+import diffGlyph from "lucide-static/icons/git-compare.svg?raw";
+import noteGlyph from "lucide-static/icons/notebook-pen.svg?raw";
+import journalGlyph from "lucide-static/icons/book-open.svg?raw";
+import planGlyph from "lucide-static/icons/list-checks.svg?raw";
 import fileGlyph from "lucide-static/icons/file-code.svg?raw";
 import { parsePatch } from "./patch";
 import timerGlyph from "lucide-static/icons/timer.svg?raw";
@@ -226,6 +234,27 @@ async function execute(title: string, ...args: string[]) {
       setPanel((previous) =>
         previous ? { ...previous, applied: true } : previous,
       );
+    } else if (action === "experiment" && result.result) {
+      const { result: record, idea, report } = result;
+      setPanel({
+        title,
+        text: [
+          record.hypothesis,
+          [
+            record.outcome,
+            record.reading
+              ? format(record.reading.mean) + " " + plan().method.unit
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          record.reason,
+          idea?.idea?.rationale,
+          report,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
     } else if (["plan", "init", "revise"].includes(action)) {
       setPanel({
         title: "Evaluation plan",
@@ -259,6 +288,14 @@ const GLYPH_BY_NAME = {
   timer: timerGlyph,
   blocks: blocksGlyph,
   memory: memoryGlyph,
+  plan: planGlyph,
+  journal: journalGlyph,
+  note: noteGlyph,
+  diff: diffGlyph,
+  archive: archiveGlyph,
+  fall: fallGlyph,
+  rise: riseGlyph,
+  activity: activityGlyph,
   file: fileGlyph,
   sidebar: sidebarGlyph,
   plus: plusGlyph,
@@ -1270,154 +1307,260 @@ function Setup() {
     </form>
   );
 }
+const axisNumber = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumSignificantDigits: 4,
+});
 function Chart() {
-  const points = createMemo(() => {
+  const [hover, setHover] = createSignal<number>();
+  const series = createMemo(() => {
     const values = [
       run().initial?.mean,
       ...snapshot()!.records.map((record) => record.reading?.mean),
     ];
-    const valid = values.filter((value): value is number =>
-      Number.isFinite(value),
+    const valid = values.filter(
+      (value): value is number => value != null && Number.isFinite(value),
     );
     const low = Math.min(...valid),
       high = Math.max(...valid);
-    return values.flatMap((value, index) =>
+    const points = values.flatMap((value, index) =>
       value == null
         ? []
         : [
             {
               index,
               value,
-              x: 10 + (index * 880) / Math.max(1, values.length - 1),
-              y: high === low ? 88 : 154 - (132 * (value - low)) / (high - low),
+              x: (100 * index) / Math.max(1, values.length - 1),
+              y: high === low ? 50 : 90 - (80 * (value - low)) / (high - low),
             },
           ],
     );
+    return {
+      low,
+      high,
+      points,
+      path: points.map((point) => point.x + "," + point.y).join(" "),
+    };
   });
+  const marker = () => series().points.find((point) => point.index === hover());
   return (
     <div class="plot">
-      <Show when={points().length} fallback={<span>Waiting for baseline</span>}>
-        <svg
-          viewBox="0 0 900 176"
-          role="img"
-          aria-label="Measured score by iteration"
+      <Show
+        when={series().points.length}
+        fallback={
+          <small>
+            {run().status === "running"
+              ? "Measuring baseline…"
+              : "Waiting for baseline"}
+          </small>
+        }
+      >
+        <div
+          class="curve"
+          onPointerLeave={() => setHover(undefined)}
+          onPointerMove={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const offset = (100 * (event.clientX - bounds.left)) / bounds.width;
+            setHover(
+              series().points.reduce((best, point) =>
+                Math.abs(point.x - offset) < Math.abs(best.x - offset)
+                  ? point
+                  : best,
+              ).index,
+            );
+          }}
         >
-          <path
-            d="M10 22H890 M10 88H890 M10 154H890"
-            stroke="currentColor"
-            stroke-dasharray="3 5"
-          />
-          <polyline
-            points={points()
-              .map((point) => point.x + "," + point.y)
-              .join(" ")}
-            fill="none"
-            stroke="var(--trace)"
-            stroke-width="2.5"
-          />
-          <For each={points()}>
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 10H100 M0 50H100 M0 90H100"
+              stroke="#262626"
+              vector-effect="non-scaling-stroke"
+            />
+            <polyline
+              points={series().path}
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <svg role="img" aria-label="Measured score by iteration">
+            <For each={series().points}>
+              {(point) => (
+                <circle
+                  cx={point.x + "%"}
+                  cy={point.y + "%"}
+                  r={point.index === hover() ? 5 : 3.5}
+                  stroke="var(--accent)"
+                  stroke-width="2"
+                  fill={
+                    point.value === run().score?.mean ? "var(--accent)" : "#111"
+                  }
+                >
+                  <title>
+                    {point.index ? "#" + point.index : "Baseline"} ·{" "}
+                    {format(point.value)}
+                  </title>
+                </circle>
+              )}
+            </For>
+          </svg>
+          <Show when={marker()}>
             {(point) => (
-              <circle cx={point.x} cy={point.y} r="4" fill="var(--trace)">
-                <title>
-                  {point.index ? "#" + point.index : "Baseline"} ·{" "}
-                  {format(point.value)}
-                </title>
-              </circle>
+              <div class="crosshair" style={{ left: point().x + "%" }}>
+                <small class={point().x > 50 ? "flip" : ""}>
+                  {point().index ? "#" + point().index : "Baseline"} ·{" "}
+                  {format(point().value)} {plan().method.unit}
+                </small>
+              </div>
             )}
-          </For>
-        </svg>
+          </Show>
+          <div class="axis">
+            <small>{axisNumber.format(series().high)}</small>
+            <Show when={series().low !== series().high}>
+              <small>{axisNumber.format(series().low)}</small>
+            </Show>
+          </div>
+        </div>
+        <div class="ticks">
+          <small>Baseline</small>
+          <Show when={run().count}>
+            <small>Iteration {run().count}</small>
+          </Show>
+        </div>
       </Show>
     </div>
   );
 }
+const runTools = [
+  { name: "Plan", icon: "plan" },
+  { name: "Journal", icon: "journal" },
+  { name: "Scratchpad", icon: "note" },
+  { name: "Diff", icon: "diff" },
+] as const;
 function Overview() {
   const action = () => snapshot()!.action;
+  const isRunning = () => run().status === "running";
+  const provider = () =>
+    providers.find((entry) => entry.id === plan().agents.experiment.provider);
   return (
-    <>
+    <article class="run-view">
       <section class="heading">
         <div>
-          <small>
-            {plan().agents.experiment.model &&
-              modelLabel(plan().agents.experiment) + " · "}
-            {run().status || "Draft"} {run().phase && " · " + run().phase}
-          </small>
+          <div class="run-state">
+            <i class={run().status} />
+            <b>{run().status || "Draft"}</b>
+            <Show when={provider()}>
+              {(entry) => <img src={entry().image} alt={entry().name} />}
+            </Show>
+            {modelLabel(plan().agents.experiment)}
+            <span>{snapshot()!.elapsed}</span>
+          </div>
           <h1>{plan().objective}</h1>
         </div>
         <button
-          class="primary"
+          class={isRunning() ? "stop" : "primary"}
           disabled={!!busy()}
           onClick={() => execute(labels[action()], action())}
         >
+          <Show when={isRunning()}>
+            <i />
+          </Show>
           {busy() || labels[action()]}
         </button>
       </section>
       <Show when={run().message}>
         <p>{run().message}</p>
       </Show>
-      <section class="card">
+      <section class="telemetry">
         <div class="stats">
           <div>
-            <small>Best · {plan().method.unit}</small>
-            <strong>{format(run().score?.mean)}</strong>
+            <small>Best result</small>
+            <div class="score">
+              <strong>{format(run().score?.mean)}</strong>
+              <span>{plan().method.unit}</span>
+            </div>
           </div>
-          <div>
+          <Show when={snapshot()!.gain !== "—"}>
+            <div class="gain">
+              <Icon
+                name={plan().method.direction === "minimize" ? "fall" : "rise"}
+              />
+              {snapshot()!.gain} gain
+            </div>
+          </Show>
+          <div class="benchmark">
             <small>Baseline</small>
-            <strong>{format(run().initial?.mean)}</strong>
+            <b>
+              {format(run().initial?.mean)} {plan().method.unit}
+            </b>
           </div>
-          <div>
-            <small>Gain</small>
-            <strong>{snapshot()!.gain}</strong>
-          </div>
-          <div>
-            <small>Elapsed</small>
-            <strong>{snapshot()!.elapsed}</strong>
-          </div>
+          <Show when={plan().method.target != null}>
+            <div class="benchmark">
+              <small>Target</small>
+              <b>
+                {format(plan().method.target)} {plan().method.unit}
+              </b>
+            </div>
+          </Show>
         </div>
         <Chart />
-        <footer>
-          <span>
-            {plan().method.direction} · {plan().method.unit}
-          </span>
-          <span>
-            {plan().method.target != null &&
-              "Target " + format(plan().method.target)}
-          </span>
-        </footer>
       </section>
       <nav>
-        <For each={["Plan", "Journal", "Scratchpad", "Diff"]}>
-          {(name) => (
+        <For each={runTools}>
+          {(tool) => (
             <button
               disabled={!!busy()}
-              onClick={() => execute(name, name.toLowerCase())}
+              onClick={() => execute(tool.name, tool.name.toLowerCase())}
             >
-              {name}
+              <Icon name={tool.icon} />
+              {tool.name}
             </button>
           )}
         </For>
         <button
-          disabled={!!busy() || run().status === "running"}
+          disabled={!!busy() || isRunning()}
           onClick={() => {
-            if (confirm("Archive this objective and keep its history?"))
-              execute("Archive", "archive");
+            if (confirm("Archive this objective and keep its history?")) {
+              void execute("Archive", "archive");
+            }
           }}
         >
+          <Icon name="archive" />
           Archive
         </button>
       </nav>
-      <h2>
-        Iterations{" "}
-        <span>
+      <div class="iteration-head">
+        <h2>Iterations</h2>
+        <small>
           {run().count} / {plan().budget.experiments}
-        </span>
-      </h2>
-      <Show when={run().pending}>
-        <p>{run().pending?.idea.hypothesis}</p>
+        </small>
+        <progress
+          aria-label="Iterations completed"
+          value={run().count}
+          max={plan().budget.experiments}
+        />
+      </div>
+      <Show when={isRunning() || run().pending}>
+        <div class="active-work">
+          <div>
+            <Icon name="activity" />
+            {isRunning() ? run().phase || "Running" : "Pending"}
+          </div>
+          <b>
+            {run().pending?.idea.hypothesis || "Preparing the next measurement"}
+          </b>
+        </div>
       </Show>
       <For
         each={records()}
         keyed={(record) => record.id}
-        fallback={<p>No completed iterations yet.</p>}
+        fallback={isRunning() ? null : <p>No completed iterations yet.</p>}
       >
         {(record) => (
           <button
@@ -1435,11 +1578,14 @@ function Overview() {
             <span>#{record().id}</span>
             <b>{record().hypothesis}</b>
             <span class={record().outcome}>{record().outcome}</span>
-            <em>{format(record().reading?.mean)}</em>
+            <em>
+              {format(record().reading?.mean)}{" "}
+              {record().reading && plan().method.unit}
+            </em>
           </button>
         )}
       </For>
-    </>
+    </article>
   );
 }
 const countLabel = (count: number, unit: string) =>
