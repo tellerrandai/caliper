@@ -341,10 +341,7 @@ footer {
   }
   .tellerrand img {
     width: auto;
-    height: 14px;
-  }
-  .tellerrand img:first-child {
-    height: 17px;
+    height: 16px;
   }
 }
 dialog {
