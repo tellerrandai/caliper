@@ -1038,3 +1038,106 @@ html.native,
   height: auto;
   position: static;
 }
+form.setup {
+  max-width: 660px;
+  margin: clamp(20px, calc(46svh - 244px), 260px) auto 0;
+}
+form.setup .art {
+  width: min(230px, 30svh, 55%);
+  margin-bottom: 14px;
+}
+form.setup h1 {
+  font-size: clamp(25px, 3.2vw, 34px);
+  letter-spacing: -0.05em;
+  margin-bottom: 26px;
+}
+form.setup .composer {
+  padding: 14px 12px 11px;
+  background: linear-gradient(155deg, #191919, #111 65%);
+  border: 1px solid #383838;
+  box-shadow:
+    0 0 0 4px #ffffff06,
+    inset 0 1px #ffffff05,
+    0 16px 38px #0003;
+}
+.repo-tag,
+.starters,
+.starters button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.repo-tag {
+  margin: 2px 8px 4px;
+  font-size: 12px;
+  color: #b1b1b1;
+  overflow-wrap: anywhere;
+}
+.repo-tag svg,
+.starters svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+form.setup textarea {
+  min-height: 84px;
+  max-height: 24svh;
+  line-height: 1.55;
+  caret-color: var(--accent);
+  padding-block: 8px;
+  font-size: 16px;
+}
+form.setup textarea::placeholder {
+  color: #888;
+}
+.composer .tools {
+  padding-top: 6px;
+  border-top: 1px solid #ffffff0f;
+  margin: 6px 2px 0;
+}
+.tools .primary:disabled {
+  opacity: 1;
+  color: #aaa;
+  background: #282828;
+  cursor: default;
+}
+.starters {
+  margin: 15px auto 0;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+.starters button,
+.starters small {
+  font: 450 12px Geist;
+  color: #999;
+  padding: 7px;
+}
+.starters button:hover {
+  color: #fff;
+  background: #151515;
+}
+@media (max-height: 575px) {
+  form.setup .art {
+    width: 135px;
+    margin-bottom: 4px;
+  }
+  form.setup h1 {
+    margin-bottom: 16px;
+  }
+  form.setup textarea {
+    min-height: 68px;
+    padding-block: 4px;
+  }
+  form.setup .starters {
+    margin-top: 7px;
+  }
+}
+@media (max-width: 450px) {
+  .starters {
+    gap: 0;
+  }
+  .starters button {
+    padding-inline: 5px;
+  }
+}

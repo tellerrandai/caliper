@@ -192,6 +192,13 @@ try {
   }
   await fetch(url + "/api/models/antigravity");
   assert.equal(readFileSync(join(root, "discovery"), "utf8"), "agy\n");
+  assert(
+    await page
+      .getByRole("button", { name: "Draft plan", exact: true })
+      .isDisabled(),
+  );
+  await page.getByRole("button", { name: "Latency", exact: true }).click();
+  assert.match(await page.getByLabel("Objective").inputValue(), /p95/);
   await page.getByLabel("Objective").fill("Reduce workload");
   assert.equal(
     await page
