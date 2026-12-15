@@ -54,7 +54,16 @@ footer {
   height: 84px;
   gap: 22px;
 }
+html {
+  scroll-padding-top: 80px;
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 60px;
+  background: #050606ed;
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid #ffffff0f;
 }
 nav {
@@ -347,7 +356,7 @@ code {
 }
 @media (max-width: 620px) {
   header {
-    height: 68px;
+    height: 54px;
   }
   nav {
     gap: 15px;

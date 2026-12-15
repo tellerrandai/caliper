@@ -8,7 +8,7 @@
 }
 .docs aside {
   position: sticky;
-  top: 24px;
+  top: 84px;
 
   overflow: auto;
   scrollbar-width: thin;
@@ -155,14 +155,14 @@
   display: flex;
   justify-content: space-between;
   border-top: 1px solid var(--line);
-  padding-top: 24px;
+  padding-top: 84px;
   gap: 20px;
 }
 .pager .next-guide {
   color: var(--mint);
   margin-left: auto;
 }
-@media (max-height: 580px) {
+@media (max-height: 690px) {
   .docs aside {
     position: static;
   }
