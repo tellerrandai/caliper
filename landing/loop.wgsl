@@ -42,10 +42,10 @@ fn curve(progress: f32, radius: f32, height: f32, center: f32, tilt: f32, depth:
   }
   point.x *= side;
   let delta = point - scene.pointer;
-  let falloff = 1.0 - smoothstep(0.0, 95.0, length(delta));
+  let falloff = 1.0 - smoothstep(0.0, 76.0, length(delta));
   let edge = min(extent.x - abs(point.x), extent.y - abs(point.y));
   let margin = smoothstep(0.0, 29.0, edge);
-  return point + delta * falloff * margin * scene.strength * mix(0.72, 0.32, depth);
+  return point + delta * falloff * margin * scene.strength * mix(0.45, 0.20, depth);
 }
 
 fn ember(t: f32) -> vec3f {
