@@ -17,6 +17,7 @@
   overflow-wrap: anywhere;
 }
 .changelog article h2 a {
+  letter-spacing: normal;
   color: var(--text);
   font-size: 28px;
   display: inline-block;
