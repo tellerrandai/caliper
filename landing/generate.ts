@@ -33,6 +33,11 @@ try {
     const html = await page.evaluate(
       ({ url, entry, origin, repository, isHome }) => {
         document.title = entry.title;
+        for (const icon of document.querySelectorAll<HTMLLinkElement>(
+          'link[rel$="icon"]',
+        )) {
+          icon.href = new URL(icon.getAttribute("href") ?? "", origin).pathname;
+        }
         document
           .querySelector('meta[name="description"]')
           ?.setAttribute("content", entry.summary);
