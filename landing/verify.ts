@@ -102,10 +102,26 @@ try {
     await dialog.waitFor();
     assert.match(await dialog.innerText(), /install.sh/);
     await dialog.getByRole("button", { name: "Close" }).click();
-    await page.getByRole("button", { name: "Previous iteration" }).click();
-    await page.getByText("57 ms", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Next iteration" }).click();
-    await page.getByText("46 ms", { exact: true }).waitFor();
+    for (const [name, score] of Object.entries({
+      "Build time": "32 s",
+      Memory: "312 MB",
+      Throughput: "42 k/s",
+      Latency: "46 ms",
+    })) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByText(score, { exact: true }).waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    const provider = page.getByText("OpenCode", { exact: true });
+    await provider.hover();
+    assert.equal(
+      await provider.evaluate((element) => getComputedStyle(element).color),
+      "rgb(255, 255, 255)",
+    );
     assert.equal(
       await page.getByRole("link", { name: /GitHub/ }).getAttribute("target"),
       "_blank",

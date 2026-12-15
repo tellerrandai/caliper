@@ -37,7 +37,6 @@ header,
 footer,
 .bar,
 .actions,
-.step,
 .providers,
 nav,
 .build,
@@ -194,8 +193,7 @@ dialog {
   box-shadow: 0 0 0 5px #ffffff04;
   overflow: hidden;
 }
-.bar,
-.step {
+.bar {
   justify-content: space-between;
   gap: 10px;
   padding: 17px 26px;
@@ -241,15 +239,31 @@ code {
 .metrics .accent {
   color: var(--mint);
 }
-.chart g {
-  cursor: pointer;
+.cases {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 0 auto 20px;
 }
-.step {
-  justify-content: start;
+.cases button {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  padding: 0 16px;
+  height: 36px;
+  border-radius: 8px;
+}
+.cases button[aria-pressed="true"] {
+  color: white;
+  background: #1a1d1c;
+}
+.change {
   border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 18px 26px;
+  color: #c5c9c7;
   font-size: 14px;
 }
-.step button,
 dialog .bar button {
   height: 30px;
   width: 30px;
@@ -257,7 +271,6 @@ dialog .bar button {
   border-radius: 7px;
   flex: none;
 }
-.step small,
 .build .icon {
   margin-left: auto;
 }
@@ -379,8 +392,7 @@ code {
   .metrics strong {
     font-size: clamp(15px, 4.4vw, 22px);
   }
-  .bar,
-  .step {
+  .bar {
     padding: 14px;
     gap: 6px;
     flex-wrap: wrap;
@@ -391,10 +403,21 @@ code {
   small {
     font-size: 10px;
   }
-  .step div {
-    flex-basis: 100%;
-    order: 3;
-    min-height: 42px;
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cases button {
+    padding: 0 6px;
+  }
+  .change {
+    padding: 14px;
+    font-size: 13px;
+    min-height: 88px;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
   .explain {
     display: block;
