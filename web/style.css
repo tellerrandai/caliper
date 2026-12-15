@@ -1141,3 +1141,232 @@ form.setup textarea::placeholder {
     padding-inline: 5px;
   }
 }
+dialog.review-window {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: #0a0a0a;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.native dialog.review-window {
+  top: 56px;
+  height: calc(100% - 56px);
+}
+.mac dialog.review-window {
+  top: 41px;
+  height: calc(100% - 41px);
+}
+.review-window::backdrop {
+  background: transparent;
+}
+.changes {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.changes header {
+  padding: 18px 22px;
+  gap: 14px;
+}
+.changes header > div {
+  flex: 1;
+  min-width: 0;
+}
+.changes header button:first-child {
+  display: grid;
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+.changes h2 {
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.changes small,
+.change-body button span,
+.changes label {
+  font: 400 12px Geist;
+}
+.changes [role="alert"] {
+  padding-inline: 20px;
+}
+.change-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(195px, 23%, 320px) minmax(0, 1fr);
+}
+.change-body aside {
+  padding: 18px 12px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: #101010;
+}
+.change-body aside > div,
+.patch-head,
+.change-body button,
+.patch-head label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.change-body aside > div {
+  padding-inline: 6px;
+  font-size: 13px;
+}
+.change-body b {
+  font-weight: 550;
+  flex: 1;
+}
+.change-body progress {
+  display: block;
+  width: calc(100% - 12px);
+  height: 4px;
+  margin: 12px 6px 6px;
+  border: none;
+  accent-color: #7ed7a7;
+}
+.change-body aside small {
+  display: block;
+  margin: 0 6px 20px;
+}
+.change-body aside button {
+  width: 100%;
+  text-align: left;
+  padding: 9px;
+}
+.change-body button svg {
+  flex: none;
+}
+.change-body button span {
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.change-body button[aria-current="true"],
+.patch-head button[aria-pressed="true"] {
+  color: white;
+  background: #242424;
+}
+.change-body section {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+.patch-head {
+  background: #151515;
+  padding: 10px 16px;
+  border-bottom: 1px solid #252525;
+  font-size: 13px;
+}
+.patch-head b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.patch-head button {
+  font-size: 12px;
+  padding: 4px 8px;
+  margin-left: 10px;
+}
+.patch-head label {
+  gap: 4px;
+  cursor: pointer;
+}
+.patch-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.patch-code,
+.patch-scroll pre {
+  min-width: max-content;
+  white-space: pre;
+  margin: 0;
+  font:
+    12px/24px ui-monospace,
+    monospace;
+  tab-size: 4;
+  max-height: none;
+}
+.patch-scroll pre {
+  padding: 16px;
+}
+.patch-code > div {
+  display: flex;
+}
+.patch-code i {
+  font-style: normal;
+  text-align: right;
+  min-width: 5ch;
+  padding-inline: 8px;
+  color: #888;
+  user-select: none;
+  -webkit-user-select: none;
+  border-right: 1px solid #ffffff0a;
+}
+.patch-code code {
+  font: inherit;
+  padding-inline: 14px;
+}
+.patch-code .meta {
+  background: #151c27;
+  color: #97b9e4;
+}
+.patch-code .addition {
+  background: #0e281c;
+  color: #b7efce;
+}
+.patch-code .deletion {
+  background: #301816;
+  color: #ffc1b8;
+}
+.added {
+  color: #79dca5;
+}
+.removed {
+  color: #ff9087;
+}
+@media (max-width: 680px) {
+  .change-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .change-body aside {
+    max-height: 120px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    overflow: auto;
+  }
+  .change-body aside > div,
+  .change-body aside progress,
+  .change-body aside small {
+    display: none;
+  }
+  .change-body aside button {
+    width: auto;
+    flex: none;
+  }
+  .change-body button span {
+    white-space: nowrap;
+  }
+  .changes header {
+    padding: 12px;
+    gap: 8px;
+  }
+  .patch-head {
+    padding-inline: 8px;
+  }
+}

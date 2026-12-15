@@ -1,3 +1,5 @@
+import fileGlyph from "lucide-static/icons/file-code.svg?raw";
+import { parsePatch } from "./patch";
 import timerGlyph from "lucide-static/icons/timer.svg?raw";
 import blocksGlyph from "lucide-static/icons/blocks.svg?raw";
 import memoryGlyph from "lucide-static/icons/memory-stick.svg?raw";
@@ -220,7 +222,11 @@ async function execute(title: string, ...args: string[]) {
     const response = await request(args);
     const result = typeof response === "string" ? {} : response;
     const [action] = args;
-    if (["plan", "init", "revise"].includes(action)) {
+    if (action === "apply") {
+      setPanel((previous) =>
+        previous ? { ...previous, applied: true } : previous,
+      );
+    } else if (["plan", "init", "revise"].includes(action)) {
       setPanel({
         title: "Evaluation plan",
         plan: result.plan,
@@ -253,6 +259,7 @@ const GLYPH_BY_NAME = {
   timer: timerGlyph,
   blocks: blocksGlyph,
   memory: memoryGlyph,
+  file: fileGlyph,
   sidebar: sidebarGlyph,
   plus: plusGlyph,
   settings: settingsGlyph,
@@ -1507,71 +1514,199 @@ function Review(props: { plan: Plan }) {
     </section>
   );
 }
+function Changes() {
+  const files = createMemo(() => parsePatch(panel()?.text ?? ""));
+  const [selected, setSelected] = createSignal(0);
+  const [viewed, setViewed] = createSignal(new Set<number>());
+  const [raw, setRaw] = createSignal(false);
+  const file = () => files().at(selected())!;
+  const stats = createMemo(() =>
+    files().reduce<{ added: number; removed: number }>(
+      (total, entry) => ({
+        added: total.added + entry.added,
+        removed: total.removed + entry.removed,
+      }),
+      { added: 0, removed: 0 },
+    ),
+  );
+  return (
+    <div class="changes">
+      <header>
+        <button
+          aria-label="Close"
+          title="Back to run"
+          onClick={() => {
+            setFailure("");
+            setPanel();
+          }}
+        >
+          <Icon name="back" />
+        </button>
+        <div>
+          <small>
+            {snapshot()?.project} / Changes ·{" "}
+            {panel()?.apply?.toString().slice(0, 8)}
+          </small>
+          <h2>{plan().objective}</h2>
+        </div>
+        <Show
+          when={!panel()?.applied}
+          fallback={<b class="added">Applied to working tree</b>}
+        >
+          <button
+            class="primary"
+            disabled={!!busy()}
+            title="Apply the complete patch to your working tree"
+            onClick={() => {
+              const maybeRevision = panel()?.apply;
+              if (maybeRevision) {
+                void execute("Apply", "apply", "--expected", maybeRevision);
+              }
+            }}
+          >
+            {busy() || "Apply changes"}
+          </button>
+        </Show>
+      </header>
+      <Show when={failure()}>
+        <p role="alert">{failure()}</p>
+      </Show>
+      <div class="change-body">
+        <aside>
+          <div>
+            <b>{countLabel(files().length, "file")} changed</b>
+            <span class="added">+{stats().added}</span>
+            <span class="removed">−{stats().removed}</span>
+          </div>
+          <progress max={files().length} value={viewed().size} />
+          <small>
+            {viewed().size} of {files().length} viewed
+          </small>
+          <For each={files()}>
+            {(entry, index) => (
+              <button
+                aria-current={ariaBoolean(index() === selected())}
+                onClick={() => {
+                  setSelected(index());
+                  document.querySelector(".patch-scroll")?.scrollTo(0, 0);
+                }}
+                title={entry.path}
+              >
+                <Icon name={viewed().has(index()) ? "check" : "file"} />
+                <span>{entry.path}</span>
+              </button>
+            )}
+          </For>
+        </aside>
+        <section>
+          <div class="patch-head">
+            <b title={file().path}>{file().path}</b>
+            <span class="added">+{file().added}</span>
+            <span class="removed">−{file().removed}</span>
+            <button
+              aria-pressed={ariaBoolean(raw())}
+              onClick={() => setRaw(!raw())}
+            >
+              {raw() ? "Diff" : "Raw"}
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                checked={viewed().has(selected())}
+                onChange={(event) => {
+                  const next = new Set(viewed());
+                  if (event.currentTarget.checked) {
+                    next.add(selected());
+                  } else {
+                    next.delete(selected());
+                  }
+                  setViewed(next);
+                }}
+              />
+              Viewed
+            </label>
+          </div>
+          <div class="patch-scroll">
+            <Show
+              when={!raw() && file().rows.length < 5_000}
+              fallback={<pre>{file().section}</pre>}
+            >
+              <div class="patch-code">
+                <For each={file().rows}>
+                  {(row) => (
+                    <div class={row.kind}>
+                      <i>{row.before}</i>
+                      <i>{row.after}</i>
+                      <code>{row.line}</code>
+                    </div>
+                  )}
+                </For>
+              </div>
+            </Show>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
 function Inspector() {
   return (
     <dialog
+      class={panel()?.apply ? "review-window" : ""}
       aria-label={panel()?.title}
       ref={(element) => {
         onSettled(() => element.showModal());
       }}
-      onCancel={() => setPanel()}
+      onCancel={() => {
+        setFailure("");
+        setPanel();
+      }}
     >
-      <header>
-        <h2>{panel()?.title}</h2>
-        <button
-          onClick={() => {
-            setPanel();
-            setFailure("");
-          }}
-        >
-          Close
-        </button>
-      </header>
-      <Show when={panel()?.plan} fallback={<pre>{panel()?.text}</pre>}>
-        {(review) => <Review plan={review()} />}
-      </Show>
-      <Show when={failure()}>
-        <p role="alert">{failure()}</p>
-      </Show>
-      <footer>
-        <Show when={panel()?.digest && panel()?.digest !== run().approved}>
+      <Show when={!panel()?.apply} fallback={<Changes />}>
+        {" "}
+        <header>
+          <h2>{panel()?.title}</h2>
           <button
             onClick={() => {
-              const reason = prompt("What should the verifier change?");
-              if (reason) execute("Revising", "revise", reason);
-            }}
-            disabled={!!busy()}
-          >
-            Revise
-          </button>
-          <button
-            class="primary"
-            disabled={!!busy()}
-            onClick={() => {
-              const maybeDigest = panel()?.digest;
-              if (maybeDigest) {
-                return execute("Approve", "approve", maybeDigest);
-              }
+              setPanel();
+              setFailure("");
             }}
           >
-            {busy() || "Approve plan"}
+            Close
           </button>
+        </header>
+        <Show when={panel()?.plan} fallback={<pre>{panel()?.text}</pre>}>
+          {(review) => <Review plan={review()} />}
         </Show>
-        <Show when={panel()?.apply}>
-          <button
-            class="primary"
-            disabled={!!busy()}
-            onClick={() => {
-              const maybeRevision = panel()?.apply;
-              if (maybeRevision) {
-                return execute("Apply", "apply", "--expected", maybeRevision);
-              }
-            }}
-          >
-            Apply changes
-          </button>
+        <Show when={failure()}>
+          <p role="alert">{failure()}</p>
         </Show>
-      </footer>
+        <footer>
+          <Show when={panel()?.digest && panel()?.digest !== run().approved}>
+            <button
+              onClick={() => {
+                const reason = prompt("What should the verifier change?");
+                if (reason) execute("Revising", "revise", reason);
+              }}
+              disabled={!!busy()}
+            >
+              Revise
+            </button>
+            <button
+              class="primary"
+              disabled={!!busy()}
+              onClick={() => {
+                const maybeDigest = panel()?.digest;
+                if (maybeDigest) {
+                  return execute("Approve", "approve", maybeDigest);
+                }
+              }}
+            >
+              {busy() || "Approve plan"}
+            </button>
+          </Show>
+        </footer>
+      </Show>{" "}
     </dialog>
   );
 }

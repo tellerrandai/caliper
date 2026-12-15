@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test.ts",
+    "test": "node --test patch.test.ts && node test.ts",
     "build": "vite build && cp node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2 dist/geist.woff2 && cp node_modules/@fontsource-variable/geist/LICENSE dist/Geist-LICENSE",
     "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run format:check && bun run lint && lefthook validate",

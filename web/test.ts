@@ -470,6 +470,15 @@ try {
     .waitFor();
   await click("Close");
   await click("Review changes");
+  await page.getByText("1 file changed").waitFor();
+  await page.getByLabel("Viewed").check();
+  await page.getByText("1 of 1 viewed").waitFor();
+  await click("Raw");
+  assert.match(
+    await page.locator(".patch-scroll pre").innerText(),
+    /diff --git/,
+  );
+  await page.locator(".patch-head button").click();
   await click("Apply changes");
   await page.getByText("Applied to working tree").waitFor();
   assert.equal(readFileSync(join(cwd, "score"), "utf8"), "40\n");
