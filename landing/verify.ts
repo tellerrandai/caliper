@@ -152,7 +152,10 @@ try {
       Latency: "46 ms",
     })) {
       await page.getByRole("button", { name, exact: true }).click();
-      await page.getByText(score, { exact: true }).waitFor();
+      await page
+        .locator(".endpoints")
+        .getByText(score, { exact: true })
+        .waitFor();
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
