@@ -10,8 +10,8 @@
   color: #ededed;
   --line: #262626;
   --muted: #a1a1a1;
-  --brand: #ff481c;
-  --accent: #ff6842;
+  --brand: #f33419;
+  --accent: #ff5137;
   --trace: var(--brand);
   accent-color: var(--brand);
   font:
