@@ -12,6 +12,25 @@ try {
     await page.goto(new URL("./dist/index.html", import.meta.url).href);
     await page.getByRole("heading", { level: 1 }).waitFor();
     await page.evaluate(() => document.fonts.ready);
+    const loop = page.locator(".art");
+    await loop.locator("animate").first().waitFor({ state: "attached" });
+    assert(
+      await loop.evaluate((element) => {
+        if (!(element instanceof SVGSVGElement)) {
+          return false;
+        }
+        const path = element.querySelector("path");
+        element.pauseAnimations();
+        element.setCurrentTime(0);
+        const initialWidth = path?.getBBox().width;
+        element.setCurrentTime(4);
+        return initialWidth !== path?.getBBox().width;
+      }),
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await loop.locator("animate").first().waitFor({ state: "detached" });
+    assert(await loop.locator("path").first().isVisible());
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
