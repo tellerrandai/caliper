@@ -137,7 +137,7 @@ async function chooseRepository(maybePath?: string) {
         : await invoke("choose_repository")
     ) {
       setRefreshToken((token) => token + 1);
-      window.scrollTo(0, 0);
+      document.querySelector(".content")?.scrollTo(0, 0);
       setSnapshot(null);
       await refresh();
     }

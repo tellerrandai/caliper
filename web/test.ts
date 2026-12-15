@@ -638,6 +638,16 @@ try {
     .click();
   await page.locator(".project").getByText("other").waitFor();
   await click("Toggle repositories");
+  assert.equal(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).overscrollBehavior,
+    ),
+    "none",
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollHeight),
+    560,
+  );
   await page.locator(".repositories").waitFor({ state: "hidden" });
   await page.waitForFunction(
     () =>
