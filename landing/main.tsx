@@ -465,13 +465,18 @@ function App() {
         fallback={
           <main>
             <section class="hero">
+              <div class="intro-copy">
+                <h1>
+                  Run agents <span>in a loop.</span>
+                </h1>
+                <p class="description">
+                  Your coding agent tries changes one at a time. Looper runs
+                  your tests, benchmarks each change, and shows you the best
+                  diff.
+                </p>
+                <Install />
+              </div>
               <Loop />
-              <h1>Run agents in a loop.</h1>
-              <p class="description">
-                Your coding agent tries changes one at a time. Looper runs your
-                tests, benchmarks each change, and shows you the best diff.
-              </p>
-              <Install />
             </section>
             <div class="providers">
               <For each={providers}>
