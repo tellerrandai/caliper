@@ -1121,7 +1121,7 @@ function Setup() {
       }}
     >
       <Terrain />
-      <h1>What should we optimize?</h1>
+      <h1>What are we looping?</h1>
       <div class="composer">
         <textarea
           name="objective"
