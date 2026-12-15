@@ -44,7 +44,7 @@ export function parsePatch(patch: string) {
         cursor.added += Number(isAdded);
         cursor.removed += Number(isRemoved);
         return {
-          kind: isAdded ? "addition" : isRemoved ? "deletion" : "context",
+          kind: isAdded ? "addition" : isRemoved ? "deletion" : "unchanged",
           before: isAdded ? "" : String(cursor.before++),
           after: isRemoved ? "" : String(cursor.after++),
           line,

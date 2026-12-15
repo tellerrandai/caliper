@@ -1863,7 +1863,7 @@ function Fi(e) {
 				};
 				let i = e.startsWith("+"), a = e.startsWith("-");
 				return o.added += Number(i), o.removed += Number(a), {
-					kind: i ? "addition" : a ? "deletion" : "context",
+					kind: i ? "addition" : a ? "deletion" : "unchanged",
 					before: i ? "" : String(o.before++),
 					after: a ? "" : String(o.after++),
 					line: e
