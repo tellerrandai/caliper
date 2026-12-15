@@ -88,6 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut paths = env::split_paths(&path).collect::<Vec<_>>();
         paths.extend([
             home.join(".local/bin"),
+            home.join(".opencode/bin"),
             home.join(".bun/bin"),
             home.join(".cargo/bin"),
             "/opt/homebrew/bin".into(),

@@ -12,6 +12,7 @@ import type {
   CommandResult,
 } from "./types";
 import t3Icon from "./icons/t3.png";
+import opencodeIcon from "./icons/opencode.svg";
 import codexIcon from "./icons/openai.svg";
 import claudeIcon from "./icons/claude.svg";
 import cursorIcon from "./icons/cursor.svg";
@@ -190,6 +191,7 @@ const providers = [
   { id: "grok", name: "Grok Build", image: cursorIcon },
   { id: "antigravity", name: "Antigravity", image: antigravityIcon },
   { id: "t3", name: "T3 Code", image: t3Icon },
+  { id: "opencode", name: "OpenCode", image: opencodeIcon },
 ];
 const preferencesKey = "looper.preferences.v1";
 const defaults: Preferences = {
@@ -466,10 +468,13 @@ function ProviderRow(props: { provider: Provider }) {
     const models = catalog()[provider.id] ?? [];
     const entries = [{ id: "", name: "Default" }];
     if (model() && !models.some((entry) => entry.id === model())) {
-      entries.push({ id: model(), name: displayName(model()) });
+      entries.push({ id: model(), name: displayName(provider.id, model()) });
     }
     return entries.concat(
-      models.map(({ id, name }) => ({ id, name: displayName(id, name) })),
+      models.map(({ id, name }) => ({
+        id,
+        name: displayName(provider.id, id, name),
+      })),
     );
   });
   return (
@@ -618,15 +623,36 @@ const families: Record<string, string> = {
 };
 const [catalog, setCatalog] = createSignal<Record<string, ModelEntry[]>>({});
 const loading = new Set<string>();
-function modelSlug(id: string) {
+function modelSlug(provider: string, id: string) {
+  if (provider === "opencode") {
+    return id.slice(id.lastIndexOf("/") + 1);
+  }
+
   return id.replace(/^(codex|claudeAgent|cursor|antigravity)\//, "");
 }
-function displayName(id?: string | null, name?: string | null) {
-  if (!id) return "Default";
+function displayName(
+  provider: string,
+  id?: string | null,
+  name?: string | null,
+) {
+  if (!id) {
+    return "Default";
+  }
+
+  const slug = modelSlug(provider, id);
+  const label = modelName(slug, name);
+
+  if (provider === "opencode" && id.includes("/")) {
+    return label + " · " + id.slice(0, id.lastIndexOf("/"));
+  }
+
+  return label;
+}
+function modelName(id: string, name?: string | null) {
   if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
   if (/^(opus|sonnet|haiku|fable)$/.test(id))
     return "Claude " + id.charAt(0).toUpperCase() + id.slice(1);
-  return modelSlug(id)
+  return id
     .replace(/-\d{8}$/, "")
     .replace(/^(claude-[a-z]+-\d+)-(\d+)/i, "$1.$2")
     .replace(/^glm-(\d+)p(\d+)/, "glm-$1.$2")
@@ -644,7 +670,7 @@ function modelLabel(agent: Agent) {
   const entry = agent.model
     ? catalog()[agent.provider]?.find((entry) => entry.id === agent.model)
     : defaultModel(agent.provider);
-  return displayName(agent.model || entry?.id, entry?.name);
+  return displayName(agent.provider, agent.model || entry?.id, entry?.name);
 }
 async function loadModels(provider: Provider) {
   const id = provider.id;
@@ -700,9 +726,10 @@ function AgentSettings() {
         const models = catalog()[provider.id] ?? [];
         const rows = [{ id: "" }, ...models].map(({ id, name }) => ({
           id,
-          name: displayName(id, name),
+          name: displayName(provider.id, id, name),
           image:
-            families[modelSlug(id).split("-").at(0) ?? ""] ?? provider.image,
+            families[modelSlug(provider.id, id).split("-").at(0) ?? ""] ??
+            provider.image,
         }));
         return rows.filter(
           (row) =>
@@ -715,6 +742,8 @@ function AgentSettings() {
       custom &&
       (scope() !== "t3" ||
         /^(codex|claudeAgent|cursor|antigravity)\/[^-]/.test(custom)) &&
+      (scope() !== "opencode" ||
+        /^[\w.-]+\/[^/-][^/]*(?:\/[^/]+)*$/.test(custom)) &&
       /^[\w][\w.:/@+[\]-]*$/.test(custom) &&
       !entries.some(
         (entry) => entry.id === custom || normalize(entry.name) === term,
@@ -985,7 +1014,7 @@ function AgentSettings() {
                 {!catalog()[scope()]
                   ? "Loading models…"
                   : !catalog()[scope()].length
-                    ? scope() === "t3"
+                    ? scope() === "t3" || scope() === "opencode"
                       ? "Enter a provider/model ID above."
                       : "No catalog available. Enter a model ID above."
                     : "No matching models"}

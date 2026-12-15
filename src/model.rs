@@ -14,6 +14,8 @@ pub enum Provider {
     #[serde(alias = "agy")]
     #[value(alias = "agy")]
     Antigravity,
+    #[value(name = "opencode")]
+    OpenCode,
     T3,
 }
 

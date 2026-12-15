@@ -3,6 +3,43 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::fs;
 
+pub fn opencode_model(id: &str) -> bool {
+    !id.contains(char::is_whitespace)
+        && id
+            .split_once('/')
+            .is_some_and(|(provider, model)| !provider.is_empty() && !model.is_empty())
+}
+
+fn decode_opencode(response: &str) -> Result<(String, Option<f64>)> {
+    let mut text = String::new();
+    let mut cost = Some(0.);
+    let mut finished = false;
+    for line in response.lines().filter(|line| !line.trim().is_empty()) {
+        let event: Value = serde_json::from_str(line).context("Invalid OpenCode event")?;
+        let part = &event["part"];
+        match event["type"].as_str() {
+            Some("error") => anyhow::bail!("OpenCode error: {}", event["error"]),
+            Some("step_start") => {
+                text.clear();
+                finished = false;
+            }
+            Some("text") => text.push_str(part["text"].as_str().context("Missing OpenCode text")?),
+            Some("step_finish") => {
+                cost = cost
+                    .zip(part["cost"].as_f64().filter(|value| *value >= 0.))
+                    .map(|(sum, step)| sum + step);
+                finished = true;
+            }
+            _ => {}
+        }
+    }
+    ensure!(
+        !text.trim().is_empty(),
+        "OpenCode returned no final response"
+    );
+    Ok((text.trim().to_owned(), cost.filter(|_| finished)))
+}
+
 fn decode(response: &str) -> Result<(String, Option<f64>)> {
     let parsed = serde_json::from_str::<Value>(response).unwrap_or(Value::Null);
     ensure!(
@@ -66,6 +103,13 @@ impl Job<'_> {
             Provider::T3 => {
                 return Ok((crate::t3::run(self, agent, role, prompt, writable)?, None));
             }
+            Provider::OpenCode => {
+                ensure!(
+                    agent.model.as_deref().is_none_or(opencode_model),
+                    "OpenCode model must be provider/model"
+                );
+                ("opencode", vec!["run", "--format", "json", "--auto"])
+            }
             Provider::Codex => ("codex", vec!["exec", "--ephemeral"]),
             Provider::Claude => (
                 "claude",
@@ -87,14 +131,18 @@ impl Job<'_> {
                     "-c".into(),
                     format!("model_reasoning_effort={}", serde_json::to_string(effort)?),
                 ]),
+                Provider::OpenCode => options.extend(["--variant".into(), effort.clone()]),
                 _ => options.extend(["--effort".into(), effort.clone()]),
             }
         }
-        if !matches!(agent.provider, Provider::Codex) {
+        if !matches!(agent.provider, Provider::Codex | Provider::OpenCode) {
             options.push("-p".into())
         }
         options.push(prompt);
         let response = self.execute(program, &options, writable, Some(agent))?;
+        if matches!(agent.provider, Provider::OpenCode) {
+            return decode_opencode(&response);
+        }
         decode(&response)
     }
     pub fn propose(&mut self, reason: &str) -> Result<Method> {

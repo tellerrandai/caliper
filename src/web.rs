@@ -144,6 +144,7 @@ async fn listen(store: Store, port: u16) -> Result<()> {
                     blocking(move || app.snapshot()).await
                 }),
             )
+            .route("/api/models/opencode", model_route("opencode"))
             .route("/api/models/t3", model_route("t3"))
             .route("/api/models/codex", model_route("codex"))
             .route("/api/models/grok", model_route("grok"))
@@ -201,6 +202,13 @@ pub async fn discover_models(provider: &str) -> Vec<Value> {
         "claude" => claude_models().await,
         "grok" => grok_models().await,
         "antigravity" => antigravity_models().await,
+        "opencode" => model_list("opencode")
+            .await
+            .lines()
+            .map(str::trim)
+            .filter(|id| crate::agents::opencode_model(id))
+            .map(|id| json!({"id":id}))
+            .collect(),
         _ => Vec::new(),
     }
 }

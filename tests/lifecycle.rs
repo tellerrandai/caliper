@@ -564,3 +564,64 @@ fn legacy_state_is_scoped_to_its_original_repository() {
     );
     assert!(home.join(".looper/projects").is_dir());
 }
+
+#[test]
+fn opencode_uses_final_reply_and_counts_all_steps() {
+    let f = Fixture::new();
+    f.provider("opencode",r#"
+test "$1 $2 $3 $4 $5 $6" = "run --format json --auto --model gateway/lab/model"
+test "$#" = 7
+echo '{"type":"step_start"}'
+echo '{"type":"text","part":{"text":"Inspecting {files}"}}'
+echo '{"type":"tool_use","part":{"text":"This is tool output"}}'
+echo '{"type":"step_finish","part":{"cost":0.125}}'
+echo '{"type":"step_start"}'
+case "$7" in
+*verification.*) echo '{"type":"text","part":{"text":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}}';;
+*orchestrator.*) echo '{"type":"text","part":{"text":"{\"hypothesis\":\"Simplify\"}"}}';;
+*) echo 85 > score; echo '{"type":"text","part":{"text":"Simplified"}}';;
+esac
+echo '{"type":"step_finish","part":{"cost":0.25}}'
+"#);
+    let plan = f.run(&[
+        "init",
+        "Faster",
+        "--provider",
+        "opencode",
+        "--model",
+        "gateway/lab/model",
+    ]);
+    assert_eq!(plan["plan"]["agents"]["experiment"]["provider"], "opencode");
+    f.run(&["approve"]);
+    let run = f.run(&["run"]);
+    assert_eq!(run["status"], "success");
+    assert_eq!(run["score"]["mean"], 85.);
+    assert_eq!(run["spent"], 1.125);
+    assert_eq!(run["unknown_cost"], false);
+}
+
+#[test]
+fn opencode_rejects_invalid_models_and_surfaces_stream_errors() {
+    let f = Fixture::new();
+    f.provider(
+        "opencode",
+        r#"
+test "$#" = 5
+echo '{"type":"error","error":{"message":"No available model"}}'
+"#,
+    );
+    let error = f.invoke(
+        &[
+            "init",
+            "Faster",
+            "--provider",
+            "opencode",
+            "--model",
+            "broken",
+        ],
+        false,
+    );
+    assert!(error.to_string().contains("provider/model"));
+    let error = f.invoke(&["init", "Faster", "--provider", "opencode"], false);
+    assert!(error.to_string().contains("No available model"));
+}
