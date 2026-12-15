@@ -1,3 +1,4 @@
+import { link } from "./routes";
 import { createMemo, createSignal, For, Show, createEffect } from "solid-js";
 import { guides } from "./guides";
 import copy from "lucide-static/icons/copy.svg";
@@ -24,7 +25,6 @@ const searchIndex = new Map(
   ]),
 );
 const [firstGuide] = guides;
-const link = (slug: string) => "#/docs/" + slug;
 
 function Command(props: { command: string }) {
   const [state, setState] = createSignal("Copy");
@@ -104,7 +104,7 @@ export function Docs(props: { route: string }) {
             onKeyDown={(event) => {
               const [maybeMatch] = matches();
               if (event.key === "Enter" && maybeMatch) {
-                location.hash = link(maybeMatch.slug);
+                location.assign(link(maybeMatch.slug));
                 setQuery("");
               }
             }}
@@ -141,7 +141,12 @@ export function Docs(props: { route: string }) {
         </nav>
       </aside>
       <article tabindex="-1">
-        <small>Docs / {guide().group}</small>
+        <div class="guide-bar">
+          <small>Docs / {guide().group}</small>
+          <Show when={location.protocol !== "file:"}>
+            <a href={link(guide().slug) + ".md"}>Markdown</a>
+          </Show>
+        </div>
         <h1>{guide().title}</h1>
         <p class="intro">{guide().summary}</p>
         <For each={guide().sections}>
