@@ -111,7 +111,7 @@ echo openrouter/openai/gpt-5.3
 `,
   { mode: 0o755 },
 );
-writeFileSync(join(cwd, "score"), "100\n");
+writeFileSync(join(cwd, "score"), "100\nunchanged\n");
 writeFileSync(
   join(root, "grok"),
   `#!/bin/sh
@@ -121,9 +121,9 @@ case "$*" in
 *) exit 42;;
 esac
 case "$*" in
-*verification.*) echo '{"metric":"cat score","unit":"ms","target":50,"samples":1,"warmups":0}';;
+*verification.*) echo '{"metric":"head -n 1 score","unit":"ms","target":50,"samples":1,"warmups":0}';;
 *orchestrator.*) echo '{"hypothesis":"Simplify the implementation"}';;
-*) echo 40 > score; echo done;;
+*) (echo 40; echo unchanged) > score; echo done;;
 esac
 `,
   { mode: 0o755 },
@@ -447,7 +447,7 @@ try {
   await click("Draft plan");
   await page
     .getByRole("dialog")
-    .getByText("cat score", { exact: true })
+    .getByText("head -n 1 score", { exact: true })
     .waitFor();
   await page.getByText("Full plan").click();
   assert.match(
@@ -474,6 +474,16 @@ try {
   await click("Review changes");
   await page.locator(".evidence").getByText(/40 ms/).waitFor();
   assert.equal(await page.locator(".change-body aside").count(), 0);
+  await page.locator(".patch-code").getByText("unchanged").waitFor();
+  assert.equal(
+    await page
+      .locator(".patch-code code")
+      .evaluateAll(
+        (lines) =>
+          new Set(lines.map((line) => line.getBoundingClientRect().left)).size,
+      ),
+    1,
+  );
   await page.getByLabel("Viewed").check();
   assert(await page.getByLabel("Viewed").isChecked());
   await click("Raw");
@@ -484,7 +494,7 @@ try {
   await page.locator(".patch-head button").click();
   await click("Apply changes");
   await page.getByText("Applied to working tree").waitFor();
-  assert.equal(readFileSync(join(cwd, "score"), "utf8"), "40\n");
+  assert.equal(readFileSync(join(cwd, "score"), "utf8"), "40\nunchanged\n");
   await click("Close");
   await click("Journal");
   await click("Close");

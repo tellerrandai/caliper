@@ -1224,9 +1224,9 @@ dialog.review-window {
 .patch-code i {
   font-style: normal;
   text-align: right;
-  min-width: 5ch;
+  flex: 0 0 calc(5ch + 12px);
   padding-inline: 8px;
-  color: #5c5c5c;
+  color: var(--faint);
   user-select: none;
   -webkit-user-select: none;
   border-right: 1px solid var(--line);
@@ -1694,4 +1694,8 @@ button.row:hover {
   .run-view .ticks {
     display: none;
   }
+}
+
+.row span:nth-of-type(2) {
+  text-transform: capitalize;
 }
