@@ -30,6 +30,25 @@ impl Dashboard {
         }
     }
 
+    pub fn root(&self) -> &std::path::Path {
+        &self.store.root
+    }
+
+    pub fn summary(&self) -> Result<Value> {
+        let mut monitor = self
+            .monitor
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Monitor failed"))?;
+        monitor.refresh();
+        Ok(json!({
+            "path": self.root(),
+            "objective": monitor.plan.as_ref().map(|plan| &plan.objective),
+            "status": monitor.run.status,
+            "elapsed": monitor.elapsed(),
+            "gain": monitor.gain()
+        }))
+    }
+
     pub fn snapshot(&self) -> Result<Value> {
         let mut monitor = self
             .monitor

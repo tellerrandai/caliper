@@ -886,3 +886,122 @@ dialog footer:not(:empty) {
     margin-left: 0;
   }
 }
+.native main {
+  width: 100%;
+  padding: 0;
+}
+.native .mast {
+  margin: 0;
+  position: sticky;
+  top: 0;
+  background: #080808;
+  z-index: 6;
+}
+.native .workspace:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+}
+.native .content {
+  flex: 1;
+  min-width: 0;
+  margin-inline: auto;
+  max-width: 1080px;
+  padding: 0 clamp(20px, 3vw, 44px) 48px;
+  container-type: inline-size;
+}
+.native .settings {
+  max-width: 880px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+.repositories {
+  position: sticky;
+  top: 56px;
+  height: calc(100dvh - 56px);
+  width: clamp(210px, 22vw, 280px);
+  overflow: auto;
+  border-right: 1px solid #222;
+  background: #0d0d0d;
+  padding: 12px 9px;
+  flex-shrink: 0;
+}
+.mac .repositories {
+  top: 41px;
+  height: calc(100dvh - 41px);
+}
+.repositories > div,
+.repositories b,
+.repositories small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.repositories > div {
+  justify-content: space-between;
+  color: #929292;
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0 3px 8px 10px;
+}
+.repositories > div button {
+  display: grid;
+  padding: 5px;
+}
+.repositories > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 9px;
+  margin-bottom: 4px;
+  white-space: normal;
+}
+.repositories > button[aria-current="true"] {
+  background: #1b1b1b;
+  border-color: #292929;
+}
+.repositories b {
+  font-weight: 550;
+  color: #efefef;
+  overflow-wrap: anywhere;
+}
+.repositories svg {
+  flex: none;
+  color: #aaa;
+}
+.repositories span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 400 12px/1.5 Geist;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+.repositories small,
+.repositories em {
+  font: 400 11px/1.5 Geist;
+  font-variant-numeric: tabular-nums;
+}
+.repositories small {
+  text-transform: capitalize;
+  gap: 5px;
+  margin-top: 8px;
+}
+.repositories em {
+  margin-left: auto;
+  color: #ddd;
+}
+.repositories i,
+.run-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #888;
+}
+i.running {
+  background: var(--accent);
+}
+i.success {
+  background: #80d9ab;
+}

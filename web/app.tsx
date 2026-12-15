@@ -1,3 +1,5 @@
+import sidebarGlyph from "lucide-static/icons/panel-left.svg?raw";
+import plusGlyph from "lucide-static/icons/plus.svg?raw";
 import settingsGlyph from "lucide-static/icons/settings.svg?raw";
 import backGlyph from "lucide-static/icons/arrow-left.svg?raw";
 import plugGlyph from "lucide-static/icons/plug.svg?raw";
@@ -59,14 +61,83 @@ const records = createMemo(() => snapshot()?.records.toReversed() ?? []);
 const invoke = window.__TAURI__?.core.invoke;
 const [choosing, setChoosing] = createSignal(false);
 
-async function chooseRepository() {
+interface Repository {
+  path: string;
+  selected: boolean;
+  objective?: string;
+  status: string;
+  gain: string;
+  elapsed: string;
+}
+const [repositories, setRepositories] = createSignal<Repository[]>([]);
+const [sidebar, setSidebar] = createSignal(
+  localStorage.getItem("looper.sidebar") !== "hidden",
+);
+const [refreshToken, setRefreshToken] = createSignal(0);
+const sortedRepositories = createMemo(() =>
+  repositories().toSorted((left, right) => left.path.localeCompare(right.path)),
+);
+const repositoryName = (path: string) => path.split("/").at(-1);
+function RepositoryList() {
+  return (
+    <aside class="repositories" aria-label="Repositories">
+      <div>
+        Repositories
+        <button
+          title="Open repository"
+          aria-label="Add repository"
+          disabled={choosing() || !!busy()}
+          onClick={() => chooseRepository()}
+        >
+          <Icon name="plus" />
+        </button>
+      </div>
+      <For each={sortedRepositories()} keyed={(entry) => entry.path}>
+        {(entry) => (
+          <button
+            title={entry().path}
+            aria-current={ariaBoolean(entry().selected)}
+            disabled={choosing() || !!busy()}
+            onClick={() => {
+              if (!entry().selected) {
+                void chooseRepository(entry().path);
+              }
+            }}
+          >
+            <b>
+              <Icon name="folder" />
+              {repositoryName(entry().path)}
+            </b>
+            <span>{entry().objective || "No objective"}</span>
+            <Show when={entry().objective}>
+              <small>
+                <i class={entry().status} />
+                {entry().status || "Draft"} · {entry().elapsed}
+                <em>{entry().gain}</em>
+              </small>
+            </Show>
+          </button>
+        )}
+      </For>
+    </aside>
+  );
+}
+async function chooseRepository(maybePath?: string) {
   if (!invoke || choosing() || busy() || panel()) {
     return;
   }
   setChoosing(true);
   setFailure("");
   try {
-    if (await invoke("choose_repository")) {
+    if (
+      maybePath
+        ? await invoke("select_repository", { path: maybePath }).then(
+            () => true,
+          )
+        : await invoke("choose_repository")
+    ) {
+      setRefreshToken((token) => token + 1);
+      window.scrollTo(0, 0);
       setSnapshot(null);
       await refresh();
     }
@@ -104,11 +175,26 @@ async function request(
   return result;
 }
 async function refresh() {
+  const token = refreshToken() + 1;
+  setRefreshToken(token);
   try {
     const result = await request();
+    if (token !== refreshToken()) {
+      return;
+    }
     setSnapshot(result);
+    if (invoke && result) {
+      const entries = await invoke<Repository[]>("repositories");
+      if (token !== refreshToken()) {
+        return;
+      }
+      setRepositories(entries);
+    }
     setOffline("");
   } catch (error) {
+    if (token !== refreshToken()) {
+      return;
+    }
     setOffline(
       "Dashboard disconnected · " +
         (error instanceof Error ? error.message : String(error)),
@@ -116,6 +202,9 @@ async function refresh() {
   }
 }
 async function execute(title: string, ...args: string[]) {
+  if (choosing() || busy()) {
+    return;
+  }
   setBusy(title);
   setFailure("");
   try {
@@ -152,6 +241,8 @@ async function execute(title: string, ...args: string[]) {
   }
 }
 const GLYPH_BY_NAME = {
+  sidebar: sidebarGlyph,
+  plus: plusGlyph,
   settings: settingsGlyph,
   back: backGlyph,
   plug: plugGlyph,
@@ -1544,11 +1635,26 @@ function App() {
             >
               <Show when={snapshot() || offline()}>
                 <button
+                  class="settings-button"
+                  title="Toggle repositories"
+                  aria-label="Toggle repositories"
+                  aria-expanded={ariaBoolean(sidebar())}
+                  onClick={() => {
+                    localStorage.setItem(
+                      "looper.sidebar",
+                      sidebar() ? "hidden" : "visible",
+                    );
+                    setSidebar(!sidebar());
+                  }}
+                >
+                  <Icon name="sidebar" />
+                </button>
+                <button
                   type="button"
                   class="context project"
                   data-tauri-drag-region="false"
                   disabled={choosing() || !!busy()}
-                  onClick={chooseRepository}
+                  onClick={() => chooseRepository()}
                   title="Open repository"
                   aria-keyshortcuts="Meta+O Control+O"
                 >
@@ -1579,42 +1685,47 @@ function App() {
         hidden={!!settingsPage()}
         class={preferences().wrap ? "workspace" : "workspace nowrap"}
       >
-        <Show when={offline() || failure()}>
-          <p role="alert">{offline() || failure()}</p>
+        <Show when={invoke && sidebar() && repositories().length > 0}>
+          <RepositoryList />
         </Show>
-        <Show
-          when={snapshot()}
-          fallback={
-            <Show
-              when={invoke && snapshot() === null}
-              fallback={<p>Connecting…</p>}
-            >
-              <section class="setup welcome">
-                <Loop paused={!preferences().animate || !!settingsPage()} />
-                <h1>Choose a repository</h1>
-                <button
-                  type="button"
-                  class="primary"
-                  disabled={choosing()}
-                  onClick={chooseRepository}
-                >
-                  <Icon name="folder" />
-                  Open repository
-                  <kbd>
-                    {navigator.platform.startsWith("Mac") ? "⌘ O" : "Ctrl O"}
-                  </kbd>
-                </button>
-              </section>
+        <div class="content">
+          <Show when={offline() || failure()}>
+            <p role="alert">{offline() || failure()}</p>
+          </Show>
+          <Show
+            when={snapshot()}
+            fallback={
+              <Show
+                when={invoke && snapshot() === null}
+                fallback={<p>Connecting…</p>}
+              >
+                <section class="setup welcome">
+                  <Loop paused={!preferences().animate || !!settingsPage()} />
+                  <h1>Choose a repository</h1>
+                  <button
+                    type="button"
+                    class="primary"
+                    disabled={choosing()}
+                    onClick={() => chooseRepository()}
+                  >
+                    <Icon name="folder" />
+                    Open repository
+                    <kbd>
+                      {navigator.platform.startsWith("Mac") ? "⌘ O" : "Ctrl O"}
+                    </kbd>
+                  </button>
+                </section>
+              </Show>
+            }
+          >
+            <Show when={plan()} fallback={<Setup />}>
+              <Overview />
             </Show>
-          }
-        >
-          <Show when={plan()} fallback={<Setup />}>
-            <Overview />
+            <Show when={panel()}>
+              <Inspector />
+            </Show>
           </Show>
-          <Show when={panel()}>
-            <Inspector />
-          </Show>
-        </Show>
+        </div>
       </div>
     </>
   );

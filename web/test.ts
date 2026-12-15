@@ -576,11 +576,14 @@ try {
   await page.getByLabel("Objective").waitFor();
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
-    const project = { selected: false };
+    const project = { selected: false, name: "native-test" };
     Object.assign(window, {
       __TAURI__: {
         core: {
-          invoke: async (name: string, args: { inset?: number }) => {
+          invoke: async (
+            name: string,
+            args: { inset?: number; path?: string },
+          ) => {
             if (name === "set_header_inset") {
               document.body.dataset.inset = String(args.inset);
               return;
@@ -588,13 +591,27 @@ try {
             if (name === "models") {
               return [];
             }
+            if (name === "repositories") {
+              return ["native-test", "other"].map((name) => ({
+                path: "/" + name,
+                selected: name === project.name,
+                objective: "Reduce latency",
+                status: "running",
+                elapsed: "12m",
+                gain: "14%",
+              }));
+            }
+            if (name === "select_repository") {
+              project.name = args.path!.slice(1);
+              return;
+            }
             if (name === "choose_repository") {
               project.selected = true;
               return true;
             }
             if (name === "dashboard") {
               return project.selected
-                ? { project: "native-test", records: [] }
+                ? { project: project.name, records: [] }
                 : null;
             }
             throw new Error(name);
@@ -614,7 +631,14 @@ try {
   await click("Settings");
   await click("Back to Looper");
   await page.keyboard.press("Control+o");
-  await page.getByText("native-test").waitFor();
+  await page.locator(".project").getByText("native-test").waitFor();
+  await page
+    .locator(".repositories")
+    .getByText("other", { exact: true })
+    .click();
+  await page.locator(".project").getByText("other").waitFor();
+  await click("Toggle repositories");
+  await page.locator(".repositories").waitFor({ state: "hidden" });
   await page.waitForFunction(
     () =>
       Number(document.body.dataset.inset) ===
