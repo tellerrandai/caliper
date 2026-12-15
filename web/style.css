@@ -1097,7 +1097,6 @@ dialog.review-window {
 }
 .changes header button:first-child {
   display: grid;
-  border: 1px solid var(--line-strong);
   padding: 7px;
 }
 .changes h2 {
@@ -1144,15 +1143,12 @@ dialog.review-window {
   font-weight: 550;
   flex: 1;
 }
-.change-body progress {
-  display: block;
-  width: calc(100% - 12px);
-  height: 2px;
-  margin: 12px 6px 6px;
-  border: none;
-  appearance: none;
-  background: var(--line-strong);
-  accent-color: #e6e6e6;
+.change-body:not(:has(aside)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.evidence {
+  font-variant-numeric: tabular-nums;
 }
 .change-body aside small {
   display: block;
@@ -1244,18 +1240,16 @@ dialog.review-window {
   color: var(--faint);
 }
 .patch-code .addition {
-  background: #0c1f16;
-  color: #c4ecd3;
-  box-shadow: inset 2px 0 #3f9b6a;
+  background: #102019;
 }
 .patch-code .deletion {
-  background: #221110;
-  color: #f2c4bd;
-  box-shadow: inset 2px 0 #b8473a;
+  background: #231414;
 }
+.patch-code .addition i,
 .added {
   color: #6fcf97;
 }
+.patch-code .deletion i,
 .removed {
   color: #f0796d;
 }
@@ -1272,7 +1266,6 @@ dialog.review-window {
     overflow: auto;
   }
   .change-body aside > div,
-  .change-body aside progress,
   .change-body aside small {
     display: none;
   }
