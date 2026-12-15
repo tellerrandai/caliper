@@ -433,11 +433,10 @@ function App() {
           <main>
             <section class="hero">
               <Loop />
-              <h1>Optimize code with AI agents</h1>
+              <h1>Run agents in a loop.</h1>
               <p>
-                Pick a metric like build time or memory use. Looper runs your
-                coding agent, benchmarks each change, and shows you the best
-                diff.
+                Your coding agent tries changes one at a time. Looper runs your
+                tests, benchmarks each change, and shows you the best diff.
               </p>
               <Install />
             </section>

@@ -87,7 +87,7 @@ export function Docs(props: { route: string }) {
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     window.scrollTo(0, 0);
     return () => {
-      document.title = "Looper · Optimize code with AI agents";
+      document.title = "Looper · Run agents in a loop.";
     };
   });
   return (
