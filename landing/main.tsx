@@ -2,6 +2,7 @@ import tellerrandLogo from "./tellerrand-logo.svg";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
 import { Docs } from "./docs";
+import { setupPrompt } from "./prompt";
 import { installCommand } from "./guides";
 import githubMark from "./github-mark-white.svg";
 import { render } from "@solidjs/web";
@@ -37,6 +38,52 @@ const builds = [
   ["Linux", "x86-64", "looper-desktop-x86_64-unknown-linux-gnu.deb"],
   ["Linux", "ARM64", "looper-desktop-aarch64-unknown-linux-gnu.deb"],
 ];
+const copyFeedbackInMs = 2_000;
+
+function CopyPrompt() {
+  const [isCopied, setIsCopied] = createSignal(false);
+  return (
+    <>
+      <button
+        class="copy-prompt"
+        title="Copy setup instructions for your coding agent"
+        aria-live="polite"
+        onClick={async () => {
+          const dialog =
+            document.querySelector<HTMLDialogElement>(".prompt-dialog");
+          try {
+            await navigator.clipboard.writeText(setupPrompt);
+            setIsCopied(true);
+            window.setTimeout(() => setIsCopied(false), copyFeedbackInMs);
+          } catch {
+            if (dialog) {
+              dialog.showModal();
+              dialog.querySelector("textarea")?.select();
+            }
+          }
+        }}
+      >
+        <Icon src={isCopied() ? check : copy} />
+        {isCopied() ? "Copied" : "Copy prompt"}
+      </button>
+      <dialog class="prompt-dialog" aria-label="Setup prompt">
+        <form method="dialog" class="bar">
+          <strong>Copy prompt</strong>
+          <button aria-label="Close">
+            <Icon src={close} />
+          </button>
+        </form>
+        <p>Copy the selected text and paste it into your coding agent.</p>
+        <textarea
+          readonly
+          aria-label="Agent instructions"
+          value={setupPrompt}
+        />
+      </dialog>
+    </>
+  );
+}
+
 function Brand() {
   return (
     <a class="brand" href={home} aria-label="Looper home">
@@ -355,6 +402,7 @@ function Install() {
           <Icon src={terminal} />
           Install CLI
         </button>
+        <CopyPrompt />
       </div>
       <dialog
         id="install"

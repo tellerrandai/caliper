@@ -173,6 +173,33 @@ button.primary:hover {
 .primary .icon {
   filter: none;
 }
+.hero .actions {
+  flex-wrap: wrap;
+}
+.hero .copy-prompt {
+  color: #c5c5c5;
+  padding: 0 10px;
+  background: transparent;
+  border-color: transparent;
+  min-width: 138px;
+  white-space: nowrap;
+}
+.hero .copy-prompt:hover {
+  color: white;
+  background: #ffffff0a;
+}
+.prompt-dialog textarea {
+  width: 100%;
+  height: min(48vh, 400px);
+  resize: vertical;
+  padding: 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: #060606;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
 button:disabled {
   opacity: 0.35;
   cursor: default;
