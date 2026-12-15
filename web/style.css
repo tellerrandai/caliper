@@ -79,7 +79,7 @@ dialog header {
   border-bottom: 1px solid #1d1d1d;
 }
 .mast b svg {
-  color: var(--brand);
+  color: #fff;
 }
 .mast b {
   font-size: 17px;
@@ -199,11 +199,11 @@ button:disabled {
 
 .setup {
   max-width: 704px;
-  margin: clamp(36px, calc(46svh - 232px), 280px) auto 0;
+  margin: clamp(36px, calc(46svh - 265px), 280px) auto 0;
 }
-.terrain {
+.art {
   display: block;
-  width: min(460px, 90%);
+  width: min(312px, 70%, 42svh);
   margin: 0 auto 22px;
 }
 .setup h1 {
@@ -564,7 +564,7 @@ pre {
   textarea {
     min-height: 106px;
   }
-  .terrain {
+  .art {
     margin-bottom: 18px;
   }
   .setup h1 {

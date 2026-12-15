@@ -89,7 +89,7 @@ a:hover,
   color: var(--text);
 }
 .brand svg {
-  color: var(--brand);
+  color: #fff;
 }
 :focus-visible {
   outline-color: var(--accent);

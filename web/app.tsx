@@ -1,3 +1,4 @@
+import { Loop } from "./loop";
 import type {
   Agent,
   ModelEntry,
@@ -578,7 +579,7 @@ function Settings() {
         <Show when={settingsPage() === "Appearance"}>
           <p>Customize the start screen and detail views.</p>
           <label class="setting">
-            Animate landscape
+            Animate logo
             <input
               type="checkbox"
               role="switch"
@@ -1027,75 +1028,6 @@ function AgentSettings() {
   );
 }
 
-function ridge(depth: number, phase?: number) {
-  const crest = (position: number, center: number, width: number) =>
-    Math.exp(-(((position - center) / width) ** 2));
-  const wave = (phase ?? 0) - depth * 3.2;
-  const drift = phase == null ? 0 : Math.sin(wave);
-  const lift = phase == null ? 0 : Math.cos(wave);
-  return Array.from({ length: 151 }, (_, step) => {
-    const x = step * 4;
-    const height =
-      (29 + 8 * drift) * crest(x, 149 + depth * 115 + 13 * lift, 54) +
-      (82 + 7 * lift) *
-        crest(x, 325 - depth * 92 + 23 * drift, 62 + depth * 8) +
-      (35 - 9 * drift) * crest(x, 437 - depth * 48 - 15 * lift, 50);
-    return x + "," + (95 + depth * 18 - (1 - depth ** 1.5) * height).toFixed(2);
-  }).join(" ");
-}
-function Terrain() {
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const [animated, setAnimated] = createSignal(!motion.matches);
-  onSettled(() => {
-    const update = () => setAnimated(!motion.matches);
-    motion.addEventListener("change", update);
-    return () => motion.removeEventListener("change", update);
-  });
-  const lines = Array.from({ length: 28 }, (_, index) => index / 27);
-  return (
-    <svg class="terrain" aria-hidden="true" viewBox="0 0 600 120">
-      <defs>
-        <linearGradient id="silver">
-          <stop stop-color="#777" stop-opacity="0" />
-          <stop offset=".24" stop-color="#666" />
-          <stop offset=".53" stop-color="#dedede" />
-          <stop offset=".76" stop-color="#777" />
-          <stop offset="1" stop-color="#888" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <For each={lines}>
-        {(depth, index) => (
-          <polyline
-            points={ridge(depth)}
-            fill="none"
-            stroke="url(#silver)"
-            stroke-width=".85"
-            opacity={0.88 - index() * 0.028}
-          >
-            <Show
-              when={
-                animated() &&
-                preferences().animate &&
-                !settingsPage() &&
-                depth < 1
-              }
-            >
-              <animate
-                attributeName="points"
-                dur="14s"
-                repeatCount="indefinite"
-                values={Array.from({ length: 25 }, (_, frame) =>
-                  ridge(depth, (frame * Math.PI) / 12),
-                ).join(";")}
-              />
-            </Show>
-          </polyline>
-        )}
-      </For>
-    </svg>
-  );
-}
-
 function Setup() {
   return (
     <form
@@ -1120,7 +1052,7 @@ function Setup() {
         );
       }}
     >
-      <Terrain />
+      <Loop paused={!preferences().animate || !!settingsPage()} />
       <h1>What are we looping?</h1>
       <div class="composer">
         <textarea
@@ -1657,7 +1589,7 @@ function App() {
               fallback={<p>Connecting…</p>}
             >
               <section class="setup welcome">
-                <Terrain />
+                <Loop paused={!preferences().animate || !!settingsPage()} />
                 <h1>Choose a repository</h1>
                 <button
                   type="button"
