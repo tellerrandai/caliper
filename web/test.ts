@@ -153,7 +153,7 @@ const server = spawn(
 );
 const page = await browser.newPage();
 page.setDefaultTimeout(6000);
-const errors = [];
+const errors: Error[] = [];
 page.on("pageerror", (error) => errors.push(error));
 page.on("console", (message) => console.log(message.text().slice(0, 200)));
 try {
@@ -179,10 +179,13 @@ try {
   assert.equal(readFileSync(join(root, "discovery"), "utf8"), "agy\n");
   await page.getByLabel("Objective").fill("Reduce workload");
   const terrain = page.locator(".terrain");
-  const sample = (seconds) =>
+  const sample = (seconds: number) =>
     terrain.evaluate((svg, time) => {
+      if (!(svg instanceof SVGSVGElement)) {
+        throw new Error("Missing terrain SVG");
+      }
       svg.setCurrentTime(time);
-      return svg.querySelector("polyline").animatedPoints.getItem(80).y;
+      return svg.querySelector("polyline")!.animatedPoints.getItem(80).y;
     }, seconds);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await terrain.locator("animate").first().waitFor({ state: "attached" });
@@ -195,7 +198,7 @@ try {
   await models.hover();
   assert(
     await models.evaluate((trigger) =>
-      [trigger, trigger.parentElement].every((element) => {
+      [trigger, trigger.parentElement!].every((element) => {
         const style = getComputedStyle(element);
         return (
           style.backgroundColor === "rgba(0, 0, 0, 0)" &&
@@ -207,8 +210,8 @@ try {
   assert(
     await models.evaluate(
       (trigger) =>
-        trigger.querySelector("svg").getBoundingClientRect().left -
-          trigger.querySelector("span").getBoundingClientRect().right <=
+        trigger.querySelector("svg")!.getBoundingClientRect().left -
+          trigger.querySelector("span")!.getBoundingClientRect().right <=
         8,
     ),
   );
@@ -253,6 +256,7 @@ try {
       );
     });
     const bounds = await page.locator("#model-menu").boundingBox();
+    assert(bounds);
     assert(
       await menu.evaluate((element) => {
         const styles = getComputedStyle(element);
@@ -365,12 +369,17 @@ try {
   await page.getByRole("option", { name: "Grok Test" }).click();
   assert.equal(await models.innerText(), "Grok Test");
   assert.equal(await models.locator("img").getAttribute("src"), providerIcon);
-  await page
-    .locator(".provider img")
-    .evaluateAll((images) =>
-      Promise.all(images.map((image) => image.decode())),
-    );
-  const click = async (name) =>
+  await page.locator(".provider img").evaluateAll((images) =>
+    Promise.all(
+      images.map((image) => {
+        if (!(image instanceof HTMLImageElement)) {
+          throw new Error("Expected image");
+        }
+        return image.decode();
+      }),
+    ),
+  );
+  const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   assert.equal(
     await page
@@ -510,29 +519,31 @@ try {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
     const project = { selected: false };
-    window.__TAURI__ = {
-      core: {
-        invoke: async (name, args) => {
-          if (name === "set_header_inset") {
-            document.body.dataset.inset = String(args.inset);
-            return;
-          }
-          if (name === "models") {
-            return [];
-          }
-          if (name === "choose_repository") {
-            project.selected = true;
-            return true;
-          }
-          if (name === "dashboard") {
-            return project.selected
-              ? { project: "native-test", records: [] }
-              : null;
-          }
-          throw new Error(name);
+    Object.assign(window, {
+      __TAURI__: {
+        core: {
+          invoke: async (name: string, args: { inset?: number }) => {
+            if (name === "set_header_inset") {
+              document.body.dataset.inset = String(args.inset);
+              return;
+            }
+            if (name === "models") {
+              return [];
+            }
+            if (name === "choose_repository") {
+              project.selected = true;
+              return true;
+            }
+            if (name === "dashboard") {
+              return project.selected
+                ? { project: "native-test", records: [] }
+                : null;
+            }
+            throw new Error(name);
+          },
         },
       },
-    };
+    });
   });
   await page.setViewportSize({ width: 760, height: 560 });
   await page.reload();
@@ -551,7 +562,7 @@ try {
       Number(document.body.dataset.inset) ===
       Math.ceil(
         innerWidth -
-          document.querySelector(".mast-actions").getBoundingClientRect().left,
+          document.querySelector(".mast-actions")!.getBoundingClientRect().left,
       ),
   );
   await page.getByLabel("Objective").waitFor();

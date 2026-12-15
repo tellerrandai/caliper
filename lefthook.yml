@@ -9,7 +9,7 @@ pre-commit:
     - name: Format dashboard and configuration
       glob:
         [
-          "web/**/*.{js,jsx,json,css,html}",
+          "web/**/*.{ts,tsx,json,css,html}",
           ".github/workflows/*.{yml,yaml}",
           "desktop/*.json",
           "lefthook.yml",
@@ -18,7 +18,7 @@ pre-commit:
       exclude: "web/dist/**"
       run: web/node_modules/.bin/git-format-staged -f 'web/node_modules/.bin/prettier --stdin-filepath {}' {staged_files}
     - name: Lint dashboard
-      glob: "web/**/*.{js,jsx}"
+      glob: "web/**/*.{ts,tsx}"
       exclude: "web/dist/**"
       run: web/node_modules/.bin/oxlint --deny-warnings {staged_files}
     - name: Clippy

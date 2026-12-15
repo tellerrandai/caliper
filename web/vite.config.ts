@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [solid()],
   build: {
-    lib: { entry: "app.jsx", formats: ["es"], fileName: () => "app.js" },
+    lib: { entry: "app.tsx", formats: ["es"], fileName: () => "app.js" },
     minify: "oxc",
     rolldownOptions: {
       output: {

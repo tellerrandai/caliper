@@ -1,3 +1,16 @@
+import type {
+  Agent,
+  ModelEntry,
+  Choice,
+  Provider,
+  DropdownProps,
+  ListProps,
+  Preferences,
+  Plan,
+  Dashboard,
+  Panel,
+  CommandResult,
+} from "./types";
 import t3Icon from "./icons/t3.png";
 import codexIcon from "./icons/openai.svg";
 import claudeIcon from "./icons/claude.svg";
@@ -8,24 +21,27 @@ import geminiIcon from "./icons/gemini.svg";
 import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { render } from "@solidjs/web";
 
+const ariaBoolean = (isEnabled: boolean): "true" | "false" =>
+  isEnabled ? "true" : "false";
 const labels = {
+  init: "Draft plan",
   run: "Start run",
   stop: "Stop",
   resume: "Resume",
   diff: "Review changes",
   plan: "Review plan",
 };
-const format = (value) =>
+const format = (value?: number | null) =>
   value == null
     ? "—"
     : value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
-const [snapshot, setSnapshot] = createSignal();
+const [snapshot, setSnapshot] = createSignal<Dashboard | null>();
 const [busy, setBusy] = createSignal("");
 const [failure, setFailure] = createSignal("");
 const [offline, setOffline] = createSignal("");
-const [panel, setPanel] = createSignal();
-const run = () => snapshot().run;
-const plan = () => snapshot().plan;
+const [panel, setPanel] = createSignal<Panel>();
+const run = () => snapshot()!.run;
+const plan = () => snapshot()!.plan!;
 const records = createMemo(() => snapshot()?.records.toReversed() ?? []);
 const invoke = window.__TAURI__?.core.invoke;
 const [choosing, setChoosing] = createSignal(false);
@@ -48,7 +64,11 @@ async function chooseRepository() {
   }
 }
 
-async function request(args) {
+function request(): Promise<Dashboard | null>;
+function request(args: string[]): Promise<CommandResult>;
+async function request(
+  args?: string[],
+): Promise<Dashboard | null | CommandResult> {
   if (invoke) {
     try {
       return await invoke("dashboard", { args: args ?? null });
@@ -76,14 +96,18 @@ async function refresh() {
     setSnapshot(result);
     setOffline("");
   } catch (error) {
-    setOffline("Dashboard disconnected · " + error.message);
+    setOffline(
+      "Dashboard disconnected · " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   }
 }
-async function execute(title, ...args) {
+async function execute(title: string, ...args: string[]) {
   setBusy(title);
   setFailure("");
   try {
-    const result = await request(args);
+    const response = await request(args);
+    const result = typeof response === "string" ? {} : response;
     const [action] = args;
     if (["plan", "init", "revise"].includes(action)) {
       setPanel({
@@ -101,14 +125,14 @@ async function execute(title, ...args) {
         text:
           action === "diff"
             ? result.patch || "No changes"
-            : typeof result === "string"
-              ? result || "No changes"
+            : typeof response === "string"
+              ? response || "No changes"
               : JSON.stringify(result, null, 2),
         apply: action === "diff" && result.patch && result.revision,
       });
     }
   } catch (error) {
-    setFailure(error.message);
+    setFailure(error instanceof Error ? error.message : String(error));
   } finally {
     await refresh();
     setBusy("");
@@ -128,7 +152,7 @@ const paths = {
   forward: "M4 12h16m-7-7 7 7-7 7",
   tune: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
 };
-function Icon(props) {
+function Icon(props: { name: keyof typeof paths }) {
   return (
     <svg
       width="16"
@@ -146,7 +170,7 @@ function Icon(props) {
   );
 }
 
-function mark(path, color = "#efefef") {
+function mark(path: string, color = "#efefef") {
   return (
     "data:image/svg+xml," +
     encodeURIComponent(
@@ -168,7 +192,7 @@ const providers = [
   { id: "t3", name: "T3 Code", image: t3Icon },
 ];
 const preferencesKey = "looper.preferences.v1";
-const defaults = {
+const defaults: Preferences = {
   provider: "codex",
   iterations: 20,
   disabled: [],
@@ -176,9 +200,9 @@ const defaults = {
   animate: true,
   wrap: true,
 };
-function readPreferences() {
+function readPreferences(): Preferences {
   try {
-    const saved = JSON.parse(localStorage.getItem(preferencesKey));
+    const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? "null");
     const disabled = providers
       .filter(
         ({ id }) =>
@@ -192,7 +216,7 @@ function readPreferences() {
     return {
       provider:
         available.find(({ id }) => id === saved.provider)?.id ??
-        available.at(0).id,
+        available.at(0)!.id,
       disabled,
       iterations:
         Number.isSafeInteger(saved.iterations) && saved.iterations > 0
@@ -216,7 +240,7 @@ const [settingsPage, setSettingsPage] = createSignal("");
 const enabledProviders = createMemo(() =>
   providers.filter(({ id }) => !preferences().disabled.includes(id)),
 );
-function savePreferences(changes) {
+function savePreferences(changes: Partial<Preferences>) {
   const next = { ...preferences(), ...changes };
   setPreferences(next);
   try {
@@ -226,7 +250,7 @@ function savePreferences(changes) {
     setSaveFailed(true);
   }
 }
-function toggleProvider(provider, enabled) {
+function toggleProvider(provider: Provider, enabled: boolean) {
   const disabled = enabled
     ? preferences().disabled.filter((id) => id !== provider.id)
     : [...preferences().disabled, provider.id];
@@ -244,15 +268,18 @@ function toggleProvider(provider, enabled) {
     void loadModels(provider);
   }
 }
-const sections = [
+const sections: [string, keyof typeof paths][] = [
   ["General", "tune"],
   ["Providers", "plug"],
   ["Appearance", "monitor"],
 ];
-function DropdownList(props) {
+function DropdownList(props: ListProps) {
   onSettled(() => {
     const list = document.getElementById(props.id);
-    const trigger = list.previousElementSibling;
+    const trigger = list?.previousElementSibling;
+    if (!list || !trigger) {
+      return;
+    }
     const position = () => {
       const bounds = trigger.getBoundingClientRect();
       const top =
@@ -279,7 +306,11 @@ function DropdownList(props) {
       document.addEventListener(
         type,
         (event) => {
-          if (!trigger.contains(event.target) && !list.contains(event.target)) {
+          if (
+            event.target instanceof Node &&
+            !trigger.contains(event.target) &&
+            !list.contains(event.target)
+          ) {
             props.close();
           }
         },
@@ -305,7 +336,7 @@ function DropdownList(props) {
           <li
             role="option"
             id={props.id + "-" + index()}
-            aria-selected={String(item.id === props.value)}
+            aria-selected={ariaBoolean(item.id === props.value)}
             class={index() === props.active ? "active" : ""}
             title={item.id || item.name}
             onMouseDown={(event) => event.preventDefault()}
@@ -325,19 +356,19 @@ function DropdownList(props) {
     </ul>
   );
 }
-function Dropdown(props) {
+function Dropdown(props: DropdownProps) {
   const [active, highlight] = createSignal(-1);
   const expanded = () => active() >= 0;
   const selected = () =>
     props.items.findIndex((item) => item.id === props.value);
   const close = () => highlight(-1);
-  const pick = (item) => {
+  const pick = (item?: Choice) => {
     close();
     if (item) {
       props.onPick(item.id);
     }
   };
-  const move = (index) => {
+  const move = (index: number) => {
     highlight(Math.max(0, index));
     onSettled(() =>
       document
@@ -346,7 +377,7 @@ function Dropdown(props) {
     );
   };
   const search = { prefix: "", time: 0 };
-  const navigate = (event) => {
+  const navigate = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
       return;
     }
@@ -394,7 +425,7 @@ function Dropdown(props) {
         role="combobox"
         aria-label={props.label}
         disabled={props.disabled}
-        aria-expanded={String(expanded())}
+        aria-expanded={ariaBoolean(expanded())}
         aria-controls={expanded() ? props.id : undefined}
         aria-activedescendant={
           expanded() ? props.id + "-" + active() : undefined
@@ -427,7 +458,7 @@ function Dropdown(props) {
     </>
   );
 }
-function ProviderRow(props) {
+function ProviderRow(props: { provider: Provider }) {
   const provider = props.provider;
   const enabled = () => !preferences().disabled.includes(provider.id);
   const model = () => preferences().models[provider.id] ?? "";
@@ -574,7 +605,7 @@ function Settings() {
   );
 }
 
-const families = {
+const families: Record<string, string> = {
   gpt: codexIcon,
   claude: claudeIcon,
   gemini: geminiIcon,
@@ -585,12 +616,12 @@ const families = {
   deepseek: deepseekIcon,
   muse: metaIcon,
 };
-const [catalog, setCatalog] = createSignal({});
-const loading = new Set();
-function modelSlug(id) {
+const [catalog, setCatalog] = createSignal<Record<string, ModelEntry[]>>({});
+const loading = new Set<string>();
+function modelSlug(id: string) {
   return id.replace(/^(codex|claudeAgent|cursor|antigravity)\//, "");
 }
-function displayName(id, name) {
+function displayName(id?: string | null, name?: string | null) {
   if (!id) return "Default";
   if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
   if (/^(opus|sonnet|haiku|fable)$/.test(id))
@@ -606,21 +637,21 @@ function displayName(id, name) {
     .replace(/^Glm /, "GLM-")
     .replace(/^Deepseek /, "DeepSeek ");
 }
-function defaultModel(provider) {
+function defaultModel(provider: string) {
   return catalog()[provider]?.find((entry) => entry.isDefault);
 }
-function modelLabel(agent) {
+function modelLabel(agent: Agent) {
   const entry = agent.model
     ? catalog()[agent.provider]?.find((entry) => entry.id === agent.model)
     : defaultModel(agent.provider);
   return displayName(agent.model || entry?.id, entry?.name);
 }
-async function loadModels(provider) {
+async function loadModels(provider: Provider) {
   const id = provider.id;
   if (catalog()[id]?.length || loading.has(id)) return;
   loading.add(id);
   try {
-    const entries = invoke
+    const entries: (string | ModelEntry)[] = invoke
       ? await invoke("models", { provider: id })
       : await fetch("/api/models/" + id).then((response) =>
           response.ok ? response.json() : [],
@@ -637,13 +668,21 @@ async function loadModels(provider) {
     loading.delete(id);
   }
 }
-const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+const normalize = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]/g, "");
 function AgentSettings() {
-  const [selection, choose] = createSignal(null);
+  const [selection, choose] = createSignal<{
+    provider: string;
+    model: string;
+  } | null>(null);
   const choice = () => {
     const provider = preferences().provider;
-    if (selection() && !preferences().disabled.includes(selection().provider)) {
-      return selection();
+    const maybeSelection = selection();
+    if (
+      maybeSelection &&
+      !preferences().disabled.includes(maybeSelection.provider)
+    ) {
+      return maybeSelection;
     }
     return { provider, model: preferences().models[provider] ?? "" };
   };
@@ -652,7 +691,7 @@ function AgentSettings() {
   const [open, setOpen] = createSignal(false);
   const [cursor, setCursor] = createSignal(0);
   const source = () =>
-    providers.find((provider) => provider.id === choice().provider);
+    providers.find((provider) => provider.id === choice().provider)!;
   const options = createMemo(() => {
     const term = normalize(query());
     const entries = providers
@@ -662,7 +701,8 @@ function AgentSettings() {
         const rows = [{ id: "" }, ...models].map(({ id, name }) => ({
           id,
           name: displayName(id, name),
-          image: families[modelSlug(id).split("-").at(0)] ?? provider.image,
+          image:
+            families[modelSlug(id).split("-").at(0) ?? ""] ?? provider.image,
         }));
         return rows.filter(
           (row) =>
@@ -683,14 +723,16 @@ function AgentSettings() {
       entries.push({
         id: custom,
         name: "Use “" + custom + "”",
-        image: providers.find((provider) => provider.id === scope()).image,
+        image: providers.find((provider) => provider.id === scope())!.image,
       });
     return entries;
   });
   const current = () => Math.min(cursor(), options().length - 1);
-  const trigger = () => document.getElementById("model-trigger");
+  const trigger = () =>
+    document.querySelector<HTMLButtonElement>("#model-trigger")!;
   const menu = () => document.getElementById("model-menu");
-  const search = () => document.getElementById("model-search");
+  const search = () =>
+    document.querySelector<HTMLInputElement>("#model-search")!;
   const positionMenu = () => {
     const panel = menu();
     if (!panel || panel.hidden) return;
@@ -718,14 +760,14 @@ function AgentSettings() {
     panel.style.height =
       Math.max(0, Math.min(340, upwards ? above : below)) + "px";
   };
-  const close = (restore) => {
+  const close = (restore?: boolean) => {
     setOpen(false);
     if (restore) trigger().focus({ preventScroll: true });
   };
   const reveal = () => {
     const item = document.getElementById("model-row-" + current());
     if (!item) return;
-    const list = item.parentElement;
+    const list = item.parentElement!;
     if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
     else if (
       item.offsetTop + item.offsetHeight >
@@ -733,7 +775,7 @@ function AgentSettings() {
     )
       list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   };
-  const browse = (provider) => {
+  const browse = (provider: Provider) => {
     setScope(provider.id);
     setQuery("");
     setCursor(0);
@@ -741,7 +783,7 @@ function AgentSettings() {
     onSettled(() => {
       positionMenu();
       search().focus({ preventScroll: true });
-      document.getElementById("model-list").scrollTop = 0;
+      document.getElementById("model-list")!.scrollTop = 0;
       if (
         provider.id === choice().provider ||
         preferences().models[provider.id]
@@ -762,11 +804,11 @@ function AgentSettings() {
       }
     });
   };
-  const submit = (entry) => {
+  const submit = (entry: Choice) => {
     choose({ provider: scope(), model: entry.id });
     close(true);
   };
-  const navigate = (event) => {
+  const navigate = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close(true);
@@ -774,8 +816,10 @@ function AgentSettings() {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (!event.isComposing && options().at(current()))
-        submit(options().at(current()));
+      const maybeEntry = options().at(current());
+      if (!event.isComposing && maybeEntry) {
+        submit(maybeEntry);
+      }
       return;
     }
     const last = options().length - 1;
@@ -809,7 +853,8 @@ function AgentSettings() {
         (event) => {
           if (
             open() &&
-            !menu().contains(event.target) &&
+            event.target instanceof Node &&
+            !menu()?.contains(event.target) &&
             !trigger().contains(event.target)
           )
             close(false);
@@ -836,7 +881,7 @@ function AgentSettings() {
         class="trigger"
         aria-haspopup="dialog"
         aria-controls="model-menu"
-        aria-expanded={String(open())}
+        aria-expanded={ariaBoolean(open())}
         aria-label={"Model, " + source().name + ", " + modelLabel(choice())}
         title={source().name + " · " + modelLabel(choice())}
         onClick={() => {
@@ -868,7 +913,7 @@ function AgentSettings() {
                 type="button"
                 title={provider.name}
                 aria-label={provider.name}
-                aria-pressed={scope() === provider.id}
+                aria-pressed={ariaBoolean(scope() === provider.id)}
                 onClick={() => browse(provider)}
               >
                 <img src={provider.image} width="21" height="21" alt="" />
@@ -887,7 +932,7 @@ function AgentSettings() {
               autocomplete="off"
               spellcheck={false}
               aria-controls="model-list"
-              aria-expanded={String(open())}
+              aria-expanded={ariaBoolean(open())}
               aria-activedescendant={
                 current() >= 0 ? "model-row-" + current() : undefined
               }
@@ -895,7 +940,7 @@ function AgentSettings() {
               onInput={(event) => {
                 setQuery(event.currentTarget.value);
                 setCursor(0);
-                document.getElementById("model-list").scrollTop = 0;
+                document.getElementById("model-list")!.scrollTop = 0;
               }}
               onKeyDown={navigate}
             />
@@ -906,9 +951,10 @@ function AgentSettings() {
                 <li
                   id={"model-row-" + index()}
                   role="option"
-                  aria-selected={
-                    choice().provider === scope() && entry.id === choice().model
-                  }
+                  aria-selected={ariaBoolean(
+                    choice().provider === scope() &&
+                      entry.id === choice().model,
+                  )}
                   class={current() === index() ? "active" : ""}
                   title={entry.id || entry.name}
                   onMouseMove={() => setCursor(index())}
@@ -952,10 +998,10 @@ function AgentSettings() {
   );
 }
 
-function ridge(depth, phase) {
-  const crest = (position, center, width) =>
+function ridge(depth: number, phase?: number) {
+  const crest = (position: number, center: number, width: number) =>
     Math.exp(-(((position - center) / width) ** 2));
-  const wave = phase - depth * 3.2;
+  const wave = (phase ?? 0) - depth * 3.2;
   const drift = phase == null ? 0 : Math.sin(wave);
   const lift = phase == null ? 0 : Math.cos(wave);
   return Array.from({ length: 151 }, (_, step) => {
@@ -1030,18 +1076,18 @@ function Setup() {
         const form = new FormData(event.currentTarget);
         const options = [
           "--provider",
-          form.get("provider"),
+          String(form.get("provider") ?? ""),
           "--experiments",
           String(preferences().iterations),
         ];
-        const model = form.get("model").trim();
+        const model = String(form.get("model") ?? "").trim();
         if (model) options.push("--model", model);
         execute(
           "Drafting plan",
           "init",
           ...options,
           "--",
-          form.get("objective"),
+          String(form.get("objective") ?? ""),
         );
       }}
     >
@@ -1062,7 +1108,7 @@ function Setup() {
               !busy()
             ) {
               event.preventDefault();
-              event.currentTarget.form.requestSubmit();
+              event.currentTarget.form?.requestSubmit();
             }
           }}
         />
@@ -1085,9 +1131,11 @@ function Chart() {
   const points = createMemo(() => {
     const values = [
       run().initial?.mean,
-      ...snapshot().records.map((record) => record.reading?.mean),
+      ...snapshot()!.records.map((record) => record.reading?.mean),
     ];
-    const valid = values.filter(Number.isFinite);
+    const valid = values.filter((value): value is number =>
+      Number.isFinite(value),
+    );
     const low = Math.min(...valid),
       high = Math.max(...valid);
     return values.flatMap((value, index) =>
@@ -1140,7 +1188,7 @@ function Chart() {
   );
 }
 function Overview() {
-  const action = () => snapshot().action;
+  const action = () => snapshot()!.action;
   return (
     <>
       <section class="heading">
@@ -1175,11 +1223,11 @@ function Overview() {
           </div>
           <div>
             <small>Gain</small>
-            <strong>{snapshot().gain}</strong>
+            <strong>{snapshot()!.gain}</strong>
           </div>
           <div>
             <small>Elapsed</small>
-            <strong>{snapshot().elapsed}</strong>
+            <strong>{snapshot()!.elapsed}</strong>
           </div>
         </div>
         <Chart />
@@ -1221,7 +1269,7 @@ function Overview() {
         </span>
       </h2>
       <Show when={run().pending}>
-        <p>{run().pending.idea.hypothesis}</p>
+        <p>{run().pending?.idea.hypothesis}</p>
       </Show>
       <For
         each={records()}
@@ -1251,9 +1299,9 @@ function Overview() {
     </>
   );
 }
-const countLabel = (count, unit) =>
+const countLabel = (count: number, unit: string) =>
   format(count) + " " + unit + (count === 1 ? "" : "s");
-function Review(props) {
+function Review(props: { plan: Plan }) {
   const method = () => props.plan.method;
   return (
     <section class="review">
@@ -1363,7 +1411,12 @@ function Inspector() {
           <button
             class="primary"
             disabled={!!busy()}
-            onClick={() => execute("Approve", "approve", panel().digest)}
+            onClick={() => {
+              const maybeDigest = panel()?.digest;
+              if (maybeDigest) {
+                return execute("Approve", "approve", maybeDigest);
+              }
+            }}
           >
             {busy() || "Approve plan"}
           </button>
@@ -1372,9 +1425,12 @@ function Inspector() {
           <button
             class="primary"
             disabled={!!busy()}
-            onClick={() =>
-              execute("Apply", "apply", "--expected", panel().apply)
-            }
+            onClick={() => {
+              const maybeRevision = panel()?.apply;
+              if (maybeRevision) {
+                return execute("Apply", "apply", "--expected", maybeRevision);
+              }
+            }}
           >
             Apply changes
           </button>
@@ -1396,15 +1452,15 @@ const navigationKeys = new Set([
   "Escape",
 ]);
 function observeTitleBar() {
-  const header = document.querySelector(".mast");
+  const header = document.querySelector(".mast")!;
   const observer = new ResizeObserver(() => {
     const picker = header.querySelector(".mast-actions");
     const inset = picker
       ? Math.ceil(innerWidth - picker.getBoundingClientRect().left)
       : 0;
-    void invoke("set_header_inset", { inset });
+    void invoke?.("set_header_inset", { inset });
   });
-  observer.observe(header.querySelector("b"));
+  observer.observe(header.querySelector("b")!);
 
   return observer;
 }
@@ -1447,7 +1503,9 @@ function App() {
           !choosing()
         ) {
           event.preventDefault();
-          document.querySelector(".settings-button")?.focus();
+          document
+            .querySelector<HTMLButtonElement>(".settings-button")
+            ?.focus();
           setSettingsPage("General");
         } else if (
           event.key === "Escape" &&
@@ -1458,7 +1516,8 @@ function App() {
         }
         if (
           navigationKeys.has(event.key) ||
-          event.target.matches('[role="combobox"]')
+          (event.target instanceof Element &&
+            event.target.matches('[role="combobox"]'))
         )
           root.classList.remove("pointer-focus");
       },
@@ -1543,7 +1602,7 @@ function App() {
             aria-label="Settings"
             title="Settings"
             aria-keyshortcuts="Meta+, Control+,"
-            aria-pressed={!!settingsPage()}
+            aria-pressed={ariaBoolean(!!settingsPage())}
             disabled={choosing()}
             onClick={() => setSettingsPage(settingsPage() ? "" : "General")}
           >
@@ -1598,4 +1657,4 @@ function App() {
     </>
   );
 }
-render(App, document.querySelector("main"));
+render(App, document.querySelector("main")!);
