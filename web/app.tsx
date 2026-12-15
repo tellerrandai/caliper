@@ -1,3 +1,6 @@
+import timerGlyph from "lucide-static/icons/timer.svg?raw";
+import blocksGlyph from "lucide-static/icons/blocks.svg?raw";
+import memoryGlyph from "lucide-static/icons/memory-stick.svg?raw";
 import sidebarGlyph from "lucide-static/icons/panel-left.svg?raw";
 import plusGlyph from "lucide-static/icons/plus.svg?raw";
 import settingsGlyph from "lucide-static/icons/settings.svg?raw";
@@ -138,6 +141,12 @@ async function chooseRepository(maybePath?: string) {
     ) {
       setRefreshToken((token) => token + 1);
       document.querySelector(".content")?.scrollTo(0, 0);
+      const maybeEditor =
+        document.querySelector<HTMLTextAreaElement>(".composer textarea");
+      const maybeProject = repositories().find((entry) => entry.selected);
+      if (maybeEditor && maybeProject) {
+        drafts.set(maybeProject.path, maybeEditor.value);
+      }
       setSnapshot(null);
       await refresh();
     }
@@ -182,7 +191,6 @@ async function refresh() {
     if (token !== refreshToken()) {
       return;
     }
-    setSnapshot(result);
     if (invoke && result) {
       const entries = await invoke<Repository[]>("repositories");
       if (token !== refreshToken()) {
@@ -190,6 +198,7 @@ async function refresh() {
       }
       setRepositories(entries);
     }
+    setSnapshot(result);
     setOffline("");
   } catch (error) {
     if (token !== refreshToken()) {
@@ -241,6 +250,9 @@ async function execute(title: string, ...args: string[]) {
   }
 }
 const GLYPH_BY_NAME = {
+  timer: timerGlyph,
+  blocks: blocksGlyph,
+  memory: memoryGlyph,
   sidebar: sidebarGlyph,
   plus: plusGlyph,
   settings: settingsGlyph,
@@ -1130,12 +1142,43 @@ function AgentSettings() {
   );
 }
 
+const prompts = [
+  {
+    label: "Latency",
+    icon: "timer",
+    text: "Reduce p95 request latency under the same load. Keep response bodies and status codes unchanged.",
+  },
+  {
+    label: "Build time",
+    icon: "blocks",
+    text: "Shorten clean production builds. Keep the same build targets, checks and output.",
+  },
+  {
+    label: "Memory",
+    icon: "memory",
+    text: "Reduce peak memory on the largest test fixture. Keep output identical and avoid slowing down the run.",
+  },
+] satisfies { label: string; icon: keyof typeof GLYPH_BY_NAME; text: string }[];
+const drafts = new Map<string, string>();
 function Setup() {
+  const projectKey = () =>
+    repositories().find((entry) => entry.selected)?.path ??
+    snapshot()?.project ??
+    "";
+  const [objective, setObjective] = createSignal(
+    drafts.get(projectKey()) ?? "",
+  );
+  const [editor, setEditor] = createSignal<HTMLTextAreaElement>();
+
   return (
     <form
       class="setup"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!objective().trim() || busy() || choosing()) {
+          return;
+        }
+        drafts.delete(projectKey());
         const form = new FormData(event.currentTarget);
         const options = [
           "--provider",
@@ -1145,24 +1188,28 @@ function Setup() {
         ];
         const model = String(form.get("model") ?? "").trim();
         if (model) options.push("--model", model);
-        execute(
-          "Drafting plan",
-          "init",
-          ...options,
-          "--",
-          String(form.get("objective") ?? ""),
-        );
+        execute("Drafting plan", "init", ...options, "--", objective().trim());
       }}
     >
       <Loop paused={!preferences().animate || !!settingsPage()} />
       <h1>What are we looping?</h1>
       <div class="composer">
+        <div class="repo-tag">
+          <Icon name="folder" />
+          {snapshot()?.project}
+        </div>
         <textarea
+          ref={(element) => {
+            setEditor(element);
+          }}
+          value={objective()}
+          onInput={(event) => setObjective(event.currentTarget.value)}
+          readonly={!!busy()}
           name="objective"
           aria-label="Objective"
           required
           rows="3"
-          placeholder="Describe what you want to improve…"
+          placeholder="What should change, and what must stay the same?"
           onKeyDown={(event) => {
             if (
               event.key === "Enter" &&
@@ -1180,12 +1227,38 @@ function Setup() {
           <button
             class="primary"
             title="Draft plan (Cmd or Ctrl + Enter)"
-            disabled={!!busy()}
+            disabled={!!busy() || !objective().trim() || choosing()}
           >
             {busy() || "Draft plan"}
             <Icon name="forward" />
           </button>
         </div>
+      </div>
+      <div class="starters">
+        <Show
+          when={!objective().trim()}
+          fallback={
+            <small>
+              {navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} + Enter to
+              draft
+            </small>
+          }
+        >
+          <For each={prompts}>
+            {(prompt) => (
+              <button
+                type="button"
+                onClick={() => {
+                  setObjective(prompt.text);
+                  editor()?.focus();
+                }}
+              >
+                <Icon name={prompt.icon} />
+                {prompt.label}
+              </button>
+            )}
+          </For>
+        </Show>
       </div>
     </form>
   );
