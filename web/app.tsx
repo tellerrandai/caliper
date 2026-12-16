@@ -90,7 +90,12 @@ const sortedRepositories = createMemo(() =>
 const repositoryName = (path: string) => path.split("/").at(-1);
 function RepositoryList() {
   return (
-    <aside class="repositories" aria-label="Repositories">
+    <aside
+      class="repositories"
+      id="repositories"
+      inert={!sidebar()}
+      aria-label="Repositories"
+    >
       <div>
         Repositories
         <button
@@ -2180,6 +2185,7 @@ function App() {
                   title="Toggle repositories"
                   aria-label="Toggle repositories"
                   aria-expanded={ariaBoolean(sidebar())}
+                  aria-controls="repositories"
                   onClick={() => {
                     savePreferences({ sidebar: !sidebar() });
                   }}
@@ -2241,7 +2247,7 @@ function App() {
         hidden={!!settingsPage()}
         class={preferences().wrap ? "workspace" : "workspace nowrap"}
       >
-        <Show when={invoke && sidebar() && repositories().length > 0}>
+        <Show when={invoke && repositories().length > 0}>
           <RepositoryList />
         </Show>
         <div class="content">
