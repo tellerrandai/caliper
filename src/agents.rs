@@ -168,14 +168,32 @@ fn decode_opencode(response: &str) -> Result<(String, Option<f64>)> {
 }
 
 fn decode(response: &str) -> Result<(String, Option<f64>)> {
+    let mut completed = false;
     for line in response.lines().rev() {
         let Ok(event) = serde_json::from_str::<Value>(line) else {
             continue;
         };
+        if event["event"] == "result" {
+            let result = &event["result"];
+            ensure!(
+                result["status"] == "SUCCESS",
+                "Antigravity error: {}",
+                result["error"]
+            );
+            ensure!(
+                result["response"].is_string(),
+                "Missing Antigravity response"
+            );
+            return decode_result("", result.clone());
+        }
         if event["type"] == "result" {
             return decode_result(line, event);
         }
+        if event["type"] == "turn.completed" {
+            completed = true;
+        }
         if event["type"] == "item.completed" && event["item"]["type"] == "agent_message" {
+            ensure!(completed, "Incomplete Codex turn");
             return Ok((
                 event["item"]["text"]
                     .as_str()
@@ -188,6 +206,27 @@ fn decode(response: &str) -> Result<(String, Option<f64>)> {
             bail!("Provider turn failed: {}", event["error"])
         }
     }
+    ensure!(
+        !response
+            .lines()
+            .any(
+                |line| serde_json::from_str::<Value>(line).is_ok_and(|event| matches!(
+                    event["event"].as_str(),
+                    Some("init" | "step_update")
+                ) || matches!(
+                    event["type"].as_str(),
+                    Some(
+                        "assistant"
+                            | "thread.started"
+                            | "turn.started"
+                            | "item.started"
+                            | "item.completed"
+                            | "turn.completed"
+                    )
+                ))
+            ),
+        "Provider stream ended without a final response"
+    );
     decode_result(
         response,
         serde_json::from_str::<Value>(response).unwrap_or(Value::Null),
@@ -525,5 +564,23 @@ mod tests {
         assert!(parse_decision(r#"{"action":"promote","experiment":1}"#).is_err());
         assert!(parse_decision(r#"{"action":"experiment","hypothesis":"X","from":0}"#).is_err());
         assert!(parse_decision(r#"{"action":"recheck","from":1,"experiment":2}"#).is_err());
+    }
+    #[test]
+    fn provider_streams_require_a_final_answer_and_preserve_costs() {
+        for stream in [
+            r#"{"event":"step_update","step_update":{"text_delta":"draft"}}"#,
+            r#"{"event":"result","result":{"status":"ERROR","response":"discard"}}"#,
+            r#"{"type":"item.completed","item":{"type":"agent_message","text":"draft"}}"#,
+            r#"{"type":"assistant","message":{"content":[]}}"#,
+            r#"{"type":"result","is_error":true,"result":"error"}"#,
+        ] {
+            assert!(super::decode(stream).is_err(), "{stream}");
+        }
+        let result = super::decode(
+            r#"{"type":"assistant","message":{"content":[]}}
+{"type":"result","result":"final","total_cost_usd":0.07}"#,
+        )
+        .unwrap();
+        assert_eq!(result, ("final".into(), Some(0.07)));
     }
 }
