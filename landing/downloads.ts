@@ -1,4 +1,4 @@
-export const version = "v0.2.0";
+export const version = "v0.3.0";
 export const builds = [
   ["macOS", "Apple silicon", "Looper-aarch64-apple-darwin.zip"],
   ["macOS", "Intel", "Looper-x86_64-apple-darwin.zip"],

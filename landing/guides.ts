@@ -133,7 +133,7 @@ export const guides: Guide[] = [
           alt: "The CSV import objective in the desktop composer with Codex selected",
           height: 1400,
         },
-        body: "Describe the metric and what must keep working. For example, “Reduce peak memory during CSV imports. Keep the output identical and pass the existing import tests.” Click Draft plan or press Command+Enter on macOS or Ctrl+Enter on Linux. Drafting a plan can use provider credits.",
+        body: "Describe the metric and what must keep working. For example, “Reduce peak memory during CSV imports. Keep the output identical and pass the existing import tests.” Click Draft plan or press Command+Enter on macOS or Ctrl+Enter on Linux. The run view shows progress while the agent drafts the plan. Drafting can use provider credits.",
       },
       {
         title: "Review the commands",
@@ -142,7 +142,7 @@ export const guides: Guide[] = [
           alt: "Evaluation plan showing the memory benchmark, test commands and protected paths",
           height: 1400,
         },
-        body: "Open Full plan to inspect the setup, tests, metric and protected files. For the CSV example, confirm that every attempt reads the same input, measures peak memory and compares output with a protected fixture. If a check is missing, click Revise and describe the change. Review the updated plan before clicking Approve plan.",
+        body: "The plan opens in the run view. Check the models, setup commands, tests and protected files. For the CSV example, each attempt should read the same input and compare its output with a protected fixture. Edit fields directly and click Save plan. To request changes instead, expand Ask the verifier to revise, describe the change and click Revise. Review the saved plan before clicking Approve plan.",
       },
       {
         title: "Start and monitor a run",
