@@ -937,6 +937,7 @@ mod tests {
     #[test]
     fn numeric_plan_digest_remains_byte_identical_when_rubric_is_absent() {
         let plan = Plan {
+            title: None,
             objective: "Faster".into(),
             method: Method {
                 metric: "cat score".into(),

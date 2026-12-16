@@ -2957,6 +2957,30 @@ const prompts = [
 ] satisfies { label: string; icon: keyof typeof GLYPH_BY_NAME; text: string }[];
 const drafts = new Map<string, string>();
 
+function runTitle(objective: string, title?: string) {
+  if (title?.trim()) {
+    return title.trim();
+  }
+
+  const words = objective.trim().split(/\s+/);
+  const short = words.slice(0, 5).join(" ").slice(0, 52);
+
+  return short.length < objective.trim().length ? short + "…" : short;
+}
+
+function RunHeading(props: { objective: string; title?: string }) {
+  const title = () => runTitle(props.objective, props.title);
+
+  return (
+    <>
+      <h1>{title()}</h1>
+      <Show when={title() !== props.objective}>
+        <p class="run-description">{props.objective}</p>
+      </Show>
+    </>
+  );
+}
+
 function DraftProgress(props: { objective: string }) {
   const startedAtMs = performance.now();
   const [seconds, setSeconds] = createSignal(0);
@@ -2981,7 +3005,7 @@ function DraftProgress(props: { objective: string }) {
               {String(seconds() % 60).padStart(2, "0")}
             </span>
           </div>
-          <h1>{props.objective}</h1>
+          <RunHeading objective={props.objective} />
         </div>
       </section>
       <div
@@ -3435,7 +3459,7 @@ function Overview() {
             </Show>
             <span>{snapshot()!.elapsed}</span>
           </div>
-          <h1>{plan().objective}</h1>
+          <RunHeading objective={plan().objective} title={plan().title} />
         </div>
         <button
           class={isRunning() ? "stop" : "primary"}
@@ -3844,7 +3868,9 @@ function Changes() {
           <Icon name="back" />
         </button>
         <div>
-          <h2 title={panel()?.apply?.toString()}>{plan().objective}</h2>
+          <h2 title={panel()?.apply?.toString()}>
+            {runTitle(plan().objective, plan().title)}
+          </h2>
           <Show
             when={isCurrent()}
             fallback={<small>A newer result is available.</small>}

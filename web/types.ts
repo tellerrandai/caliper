@@ -195,6 +195,7 @@ export interface Method {
   rubric?: Rubric | null;
 }
 export interface Plan {
+  title?: string;
   objective: string;
   agents: { experiment: Agent; orchestrator?: Agent; verification?: Agent };
   budget: {

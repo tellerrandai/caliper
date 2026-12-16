@@ -42,7 +42,7 @@ impl Dashboard {
         monitor.refresh();
         Ok(json!({
             "path": self.root(),
-            "objective": monitor.plan.as_ref().map(|plan| &plan.objective),
+            "objective": monitor.plan.as_ref().map(|plan| plan.title.as_ref().unwrap_or(&plan.objective)),
             "status": monitor.run.status,
             "elapsed": monitor.elapsed(),
             "gain": monitor.gain()
