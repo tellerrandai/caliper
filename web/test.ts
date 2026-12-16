@@ -620,6 +620,7 @@ try {
   assert(await page.getByLabel("Enable Claude").isDisabled());
   await page.keyboard.press("Escape");
   await page.getByLabel("Objective").waitFor();
+  await page.evaluate(() => localStorage.removeItem("looper.preferences.v1"));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
     const project = { selected: false, name: "native-test" };
@@ -628,14 +629,25 @@ try {
         core: {
           invoke: async (
             name: string,
-            args: { inset?: number; path?: string },
+            args: { inset?: number; path?: string; provider?: string },
           ) => {
             if (name === "set_header_inset") {
               document.body.dataset.inset = String(args.inset);
               return;
             }
             if (name === "models") {
-              return [];
+              const { dataset } = document.documentElement;
+              if (args.provider === "codex" || args.provider === "t3") {
+                return ["local-model"];
+              }
+              if (dataset.discovering) {
+                dataset.overlap = "true";
+              }
+              dataset.discovering = args.provider;
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+              delete dataset.discovering;
+              dataset.loads = String(Number(dataset.loads ?? 0) + 1);
+              return ["cached-model"];
             }
             if (name === "repositories") {
               return ["native-test", "other"].map((name) => ({
@@ -667,6 +679,12 @@ try {
     });
   });
   await page.setViewportSize({ width: 760, height: 560 });
+  await page.reload();
+  await page.getByText("Choose a repository").waitFor();
+  await page.waitForFunction(
+    () => document.documentElement.dataset.loads === "4",
+  );
+  assert.equal(await page.locator("html").getAttribute("data-overlap"), null);
   await page.reload();
   await page.getByText("Choose a repository").waitFor();
   assert.equal(
@@ -718,6 +736,8 @@ try {
       ),
   );
   await page.getByLabel("Objective").waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-loads"), null);
+  assert.equal(await page.locator("#model-list li[role=option]").count(), 0);
   assert.deepEqual(errors, []);
   console.log("Dashboard passed");
 } catch (error) {
