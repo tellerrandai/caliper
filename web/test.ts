@@ -709,7 +709,15 @@ try {
     .click();
   await page.locator(".project").getByText("native-test").waitFor();
   assert.equal(await page.getByLabel("Objective").inputValue(), "Native draft");
+  const sidebar = page.locator(".repositories");
+  assert.equal(
+    await sidebar.evaluate((element) =>
+      getComputedStyle(element).transitionDuration.split(",").at(0),
+    ),
+    "0.16s",
+  );
   await click("Toggle repositories");
+  assert(await sidebar.evaluate((element) => element.hasAttribute("inert")));
   assert.equal(
     await page.evaluate(
       () => getComputedStyle(document.documentElement).overscrollBehavior,
@@ -721,6 +729,17 @@ try {
     560,
   );
   await page.locator(".repositories").waitFor({ state: "hidden" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await click("Toggle repositories");
+  assert(await sidebar.isVisible());
+  assert.equal(
+    await sidebar.evaluate(
+      (element) => getComputedStyle(element).transitionDuration,
+    ),
+    "0s",
+  );
+  await click("Toggle repositories");
+  assert(await sidebar.isHidden());
   await page.setViewportSize({ width: 640, height: 480 });
   const switcher = page.getByRole("combobox", { name: "Switch repository" });
   await switcher.press("Enter");
