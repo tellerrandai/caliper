@@ -98,7 +98,9 @@ impl Job<'_> {
             "Method {} baseline {}",
             self.run.version, initial.mean
         ))?;
-        self.store.persist(self.run)
+        self.store.persist(self.run)?;
+        crate::agent_cli::record_baseline(self.store, self.run, &initial);
+        Ok(())
     }
     fn finish(&mut self, pending: &Pending, result: Result<Reading>) -> Result<()> {
         self.check()?;
@@ -140,6 +142,7 @@ impl Job<'_> {
                 .unwrap_or_default(),
             record.reason
         ))?;
+        let summary = record.clone();
         crate::history::append(self.store, &record)?;
         self.run.candidate = None;
         self.run.remaining = 0;
@@ -158,6 +161,7 @@ impl Job<'_> {
         self.run.count = record.id;
         self.run.pending = None;
         self.store.persist(self.run)?;
+        crate::agent_cli::record_experiment_completed(self.store, self.run, &summary);
         self.store.clean()
     }
     fn experiment(&mut self, mut pending: Pending) -> Result<()> {
@@ -177,6 +181,7 @@ impl Job<'_> {
             pending.revision = Some(revision);
             self.run.pending = Some(pending.clone());
             self.store.persist(self.run)?;
+            crate::agent_cli::record_experiment_committed(self.store, self.run, &pending);
         }
         let result = self.measure(
             pending.revision.as_deref().unwrap(),
@@ -277,6 +282,11 @@ impl Job<'_> {
             ))?;
             self.run.pending = Some(pending);
             self.store.persist(self.run)?;
+            crate::agent_cli::record_experiment_started(
+                self.store,
+                self.run,
+                self.run.pending.as_ref().unwrap(),
+            );
         }
     }
 }
@@ -324,6 +334,7 @@ pub fn approve(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
         ))?;
         save(&store.file("objective.md"), &plan.objective)?;
         store.persist(run)?;
+        crate::agent_cli::record_plan_approved(store, run);
     }
     Ok(())
 }
@@ -337,12 +348,14 @@ pub fn authorized(run: &Run, plan: &Plan) -> Result<()> {
 pub fn run(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
     authorized(run, plan)?;
     let _ = fs::remove_file(store.file("stop"));
+    let resumed = run.status != "ready";
     run.status = "running".into();
     run.message.clear();
     run.worker = std::process::id() as i32;
     run.started_ms = now();
     run.checkpoint_ms = run.started_ms;
     store.persist(run)?;
+    crate::agent_cli::record_run_started(store, run, resumed);
     let mut job = Job { store, run, plan };
     let result = job.search();
     let cleanup = store.clean();
@@ -358,7 +371,7 @@ pub fn run(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
         Err(err) => {
             run.message = format!("{err:#}");
             let status = if stopped(store) {
-                "paused"
+                crate::agent_cli::stop_signal_status(store)
             } else if run.message.contains("budget exhausted") {
                 "exhausted"
             } else {
@@ -368,7 +381,9 @@ pub fn run(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
             (status == "blocked").then_some(err)
         }
     };
+    let _ = fs::remove_file(store.file("stop"));
     store.persist(run)?;
+    crate::agent_cli::record_run_settled(store, run);
     store.journal(&format!("{} {}", run.status, run.message))?;
     cleanup?;
     if let Some(err) = failure {

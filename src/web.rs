@@ -71,8 +71,13 @@ fn command(args: Vec<String>) -> Result<Action> {
     let cli = Cli::try_parse_from(std::iter::once("looper".to_owned()).chain(args))?;
     Ok(match cli.command.context("Missing command")? {
         Action::Web { .. } | Action::Tui => bail!("Use a terminal for interactive commands"),
+        Action::Events { follow: true, .. } => bail!("Use the CLI to follow event streams"),
         Action::Approve { digest: None } => bail!("Review the plan first"),
         Action::Apply { expected: None } => bail!("Review the diff first"),
+        Action::Start { digest, .. } => Action::Start {
+            background: true,
+            digest,
+        },
         Action::Run { .. } => Action::Run { background: true },
         Action::Resume { .. } => Action::Resume { background: true },
         action => action,

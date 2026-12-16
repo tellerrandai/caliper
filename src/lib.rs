@@ -1,3 +1,4 @@
+mod agent_cli;
 mod agents;
 mod codex;
 mod engine;
@@ -11,7 +12,7 @@ mod web;
 pub use web::{Dashboard, discover_models};
 
 use anyhow::{Context, Result, bail, ensure};
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, error::ErrorKind};
 use model::*;
 use process::{INTERRUPTED, Job};
 use serde_json::{Value, json};
@@ -48,10 +49,27 @@ enum Action {
     Approve {
         digest: Option<String>,
     },
+    /// Start an approved run noninteractively (never approves implicitly)
+    Start {
+        #[arg(long)]
+        background: bool,
+        /// Require the approved plan digest to match this hash
+        #[arg(long)]
+        digest: Option<String>,
+    },
     /// Begin an approved run
     Run {
         #[arg(long)]
         background: bool,
+    },
+    /// Pause an active run cleanly at the next checkpoint
+    Pause {
+        /// Wait until the active worker exits and persists paused state
+        #[arg(long)]
+        wait: bool,
+        /// Maximum wait duration in milliseconds when --wait is set
+        #[arg(long, default_value_t = 10_000)]
+        timeout_ms: u64,
     },
     /// Continue a paused, interrupted or extended run
     Resume {
@@ -59,7 +77,48 @@ enum Action {
         background: bool,
     },
     Status,
-    Stop,
+    /// Stop an active run (or transition a paused run to stopped)
+    Stop {
+        /// Wait until the active worker exits and persists stopped state
+        #[arg(long)]
+        wait: bool,
+        /// Maximum wait duration in milliseconds when --wait is set
+        #[arg(long, default_value_t = 10_000)]
+        timeout_ms: u64,
+    },
+    /// Inspect structured results and metrics without applying changes
+    Results {
+        /// Include the cumulative unified diff from baseline to best
+        #[arg(long)]
+        include_diff: bool,
+        /// Include experiment markdown reports
+        #[arg(long)]
+        include_reports: bool,
+        /// Limit returned experiments to the most recent N entries
+        #[arg(long)]
+        limit: Option<usize>,
+    },
+    /// Read or stream structured lifecycle events
+    Events {
+        /// Return only events with sequence number greater than this cursor
+        #[arg(long, default_value_t = 0)]
+        since: u64,
+        /// Return at most N matching events
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Filter events whose type equals or starts with this prefix
+        #[arg(long, value_name = "PREFIX")]
+        kind: Option<String>,
+        /// Output newline-delimited JSON events
+        #[arg(long)]
+        ndjson: bool,
+        /// Follow new events as NDJSON until the active worker settles
+        #[arg(long)]
+        follow: bool,
+        /// Maximum wait duration in milliseconds when --follow is set (0 = unlimited)
+        #[arg(long, default_value_t = 0)]
+        timeout_ms: u64,
+    },
     /// Apply the cumulative verified diff to a clean checkout
     Apply {
         /// Only apply if this is still the best revision
@@ -167,7 +226,10 @@ fn initialize(store: &Store, options: Init) -> Result<Value> {
     };
     draft_plan(&draft, options)?;
     fs::rename(&draft.dir, &store.dir)?;
-    display_plan(store)
+    let plan = store.plan()?;
+    let digest = engine::signature(&plan)?;
+    agent_cli::record_plan_initialized(store, &plan.objective, &digest);
+    Ok(json!({"plan":plan,"digest":digest,"path":store.file("plan.json")}))
 }
 fn draft_plan(store: &Store, options: Init) -> Result<()> {
     let agent = Agent {
@@ -248,11 +310,11 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
     plan.validate()?;
     write(&store.file("plan.json"), &plan)
 }
-fn launch(store: &Store, action: &str) -> Result<Value> {
+pub(crate) fn launch(store: &Store, args: &[&str]) -> Result<Value> {
     let log = fs::File::create(store.file("worker.log"))?;
     let mut command = Command::new(env::current_exe()?);
     command
-        .arg(action)
+        .args(args)
         .current_dir(&store.root)
         .stdin(Stdio::null())
         .stdout(log.try_clone()?)
@@ -294,6 +356,9 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
         }
         Action::Archive => {
             let _lock = store.lock()?;
+            if let Ok(run) = store.state() {
+                agent_cli::record_run_archived(store, &run);
+            }
             store.clean()?;
             store.archive()?;
             return Ok(json!("Archived"));
@@ -325,21 +390,18 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             }
             return Ok(json!(fs::read_to_string(path)?));
         }
-        Action::Status => {
-            let mut run = store.state()?;
-            if run.status == "running" && store.lock().is_ok() {
-                run.recover();
-            }
-            return Ok(json!({"run":run,"elapsed_ms":run.elapsed(),"directory":store.dir}));
-        }
-        Action::Stop => {
-            ensure!(
-                store.state()?.status == "running" && store.lock().is_err(),
-                "No active worker"
-            );
-            save(&store.file("stop"), "stop")?;
-            return Ok(json!("Stop requested"));
-        }
+        Action::Status => return agent_cli::status(store),
+        Action::Start { background, digest } => return agent_cli::start(store, background, digest),
+        Action::Pause { wait, timeout_ms } => return agent_cli::pause(store, wait, timeout_ms),
+        Action::Stop { wait, timeout_ms } => return agent_cli::stop(store, wait, timeout_ms),
+        Action::Results {
+            include_diff,
+            include_reports,
+            limit,
+        } => return agent_cli::results(store, include_diff, include_reports, limit),
+        Action::Events {
+            since, limit, kind, ..
+        } => return agent_cli::events_value(store, since, limit, kind.as_deref()),
         Action::Experiments => return Ok(json!(store.records(&store.state()?)?)),
         Action::Experiment { action } => {
             let id = match action {
@@ -365,9 +427,9 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             return launch(
                 store,
                 if matches!(action, Action::Run { .. }) {
-                    "run"
+                    &["run"]
                 } else {
-                    "resume"
+                    &["resume"]
                 },
             );
         }
@@ -388,7 +450,9 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
         plan.validate()?;
         store.journal(&format!("Verification proposal: {reason}"))?;
         write(&store.file("plan.json"), &plan)?;
-        return display_plan(store);
+        let digest = engine::signature(&plan)?;
+        agent_cli::record_plan_revised(store, &run.status, &digest, &reason);
+        return Ok(json!({"plan":plan,"digest":digest,"path":store.file("plan.json")}));
     }
     let plan = store.plan()?;
     match action {
@@ -409,6 +473,11 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             );
             engine::authorized(&run, &plan)?;
             store.apply(&run)?;
+            run.applied_revision = Some(run.best.clone());
+            store
+                .persist(&run)
+                .context("Changes applied but failed to save application status")?;
+            agent_cli::record_run_applied(store, &run);
             return Ok(json!("Applied to working tree"));
         }
         Action::Benchmark { revision } => {
@@ -441,20 +510,69 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
     Ok(json!(run))
 }
 pub fn run_cli() -> Result<()> {
-    let cli = Cli::parse();
+    let json_flag = env::args_os().any(|arg| arg == "--json");
+    let ndjson_flag = env::args_os().any(|arg| arg == "--ndjson");
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            if matches!(
+                error.kind(),
+                ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
+            ) {
+                error.exit();
+            }
+            if json_flag || ndjson_flag {
+                let structured = agent_cli::clap_error(&error);
+                println!("{}", serde_json::to_string(&structured)?);
+                std::process::exit(structured.exit_code);
+            }
+            error.exit();
+        }
+    };
+    let structured_errors = cli.json || ndjson_flag;
     let result = (|| -> Result<()> {
-        let store = Store::open()?;
         let action = cli.command.unwrap_or(if cli.json {
             Action::Status
         } else {
             Action::Tui
         });
+        if cli.json {
+            match &action {
+                Action::Tui => {
+                    return Err(agent_cli::CliError::interactive_unsupported("tui").into());
+                }
+                Action::Web { .. } => {
+                    return Err(agent_cli::CliError::interactive_unsupported("web").into());
+                }
+                _ => (),
+            }
+        }
+        let store = Store::open()?;
         match action {
             Action::Tui => return ui::terminal(store),
             Action::Web { port } => return web::serve(store, port),
             _ => (),
         }
         ctrlc::set_handler(|| INTERRUPTED.store(true, Ordering::Relaxed))?;
+        if let Action::Events {
+            since,
+            limit,
+            ref kind,
+            ndjson,
+            follow,
+            timeout_ms,
+        } = action
+            && (ndjson || follow)
+        {
+            return agent_cli::stream_events(
+                &store,
+                since,
+                limit,
+                kind.as_deref(),
+                follow,
+                timeout_ms,
+            );
+        }
         let value = dispatch(&store, action)?;
         if cli.json {
             println!("{value}")
@@ -465,11 +583,10 @@ pub fn run_cli() -> Result<()> {
         }
         Ok(())
     })();
-    if cli.json
-        && let Err(error) = result
-    {
-        println!("{}", json!({"error":format!("{error:#}")}));
-        std::process::exit(1)
+    if structured_errors && let Err(error) = result {
+        let structured = agent_cli::classify_error(&error);
+        println!("{}", serde_json::to_string(&structured)?);
+        std::process::exit(structured.exit_code);
     }
     result
 }
