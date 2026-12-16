@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { chromium } from "playwright";
 
+import { testLongEvidence } from "./__test__/evidence.ts";
 import { testChecksOnly, testRunLifecycle } from "./__test__/lifecycle.ts";
 import { testNativeDesktop } from "./__test__/native.ts";
 import { testSetupAndModelPicker } from "./__test__/picker.ts";
@@ -113,6 +114,10 @@ const main = async () => {
       {
         name: "experiment run lifecycle",
         run: () => testRunLifecycle(browser, lifecycleServer),
+      },
+      {
+        name: "long evaluation evidence",
+        run: () => testLongEvidence(browser, readOnlyServer),
       },
       {
         name: "native desktop shell",
