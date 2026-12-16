@@ -233,7 +233,14 @@ export interface RunState {
   count: number;
   pending?: { idea: { hypothesis: string } } | null;
 }
+export interface ActivityEntry {
+  time: number;
+  role: string;
+  kind: string;
+  text: string;
+}
 export interface Dashboard {
+  activity?: ActivityEntry[];
   project: string;
   plan?: Plan | null;
   records: RecordEntry[];

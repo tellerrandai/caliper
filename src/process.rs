@@ -235,6 +235,8 @@ impl Job<'_> {
             .stdout(output.try_clone()?)
             .stderr(errors.try_clone()?)
             .process_group(0);
+        let mut feed =
+            agent.map(|_| crate::activity::Feed::new(self.store, &self.run.phase, program));
         let start = Instant::now();
         let mut child = command
             .spawn()
@@ -270,6 +272,9 @@ impl Job<'_> {
             {
                 break Err(anyhow::anyhow!("Tool output exceeded 64 MiB"));
             }
+            if let Some(feed) = &mut feed {
+                feed.sample(self.store, &output, false);
+            }
             let poll_ms = match start.elapsed().as_millis() {
                 0..=50 => 2,
                 51..=500 => 10,
@@ -282,10 +287,11 @@ impl Job<'_> {
             libc::kill(-group, libc::SIGKILL);
         }
         let _ = child.wait();
+        if let Some(feed) = &mut feed {
+            feed.sample(self.store, &output, true);
+        }
         let status = result?;
-        if status.success()
-            && matches!(agent.map(|agent| &agent.provider), Some(Provider::OpenCode))
-        {
+        if status.success() && agent.is_some() {
             ensure!(
                 output.metadata()?.len() <= 64 * 1024 * 1024,
                 "Tool output exceeded 64 MiB"

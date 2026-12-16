@@ -86,6 +86,7 @@ import {
   updateRolePatch,
 } from "./settings";
 import type {
+  ActivityEntry,
   Agent,
   AgentPatch,
   Choice,
@@ -3436,6 +3437,44 @@ function EvaluationDetails(props: {
   );
 }
 
+const activityTime = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+function Activity(props: { entries: ActivityEntry[]; running: boolean }) {
+  const latest = () => props.entries.at(-1);
+
+  return (
+    <details class="agent-feed">
+      <summary>
+        <strong>{props.running ? "Live activity" : "Agent activity"}</strong>
+        <b>{latest()?.role}</b>
+        <span>
+          {latest()?.kind === "start" ? "Started " : ""}
+          {latest()?.text}
+        </span>
+        <Icon name="down" />
+      </summary>
+      <ol aria-label="Recent agent activity">
+        <For each={props.entries.toReversed()}>
+          {(entry) => (
+            <li>
+              <time>{activityTime.format(entry.time)}</time>
+              <b>
+                {entry.role}
+                <small>{entry.kind}</small>
+              </b>
+              <p>{entry.text}</p>
+            </li>
+          )}
+        </For>
+      </ol>
+    </details>
+  );
+}
+
 function Overview() {
   const [focused, setFocused] = createSignal<number>();
   const action = () => snapshot()!.action;
@@ -3496,6 +3535,9 @@ function Overview() {
           </summary>
           <p>{run().message}</p>
         </details>
+      </Show>
+      <Show when={snapshot()?.activity?.length}>
+        <Activity entries={snapshot()?.activity ?? []} running={isRunning()} />
       </Show>
       <section class="telemetry">
         <Show

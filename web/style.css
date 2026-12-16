@@ -2886,3 +2886,82 @@ i.fail {
 .run-notice p {
   padding: 4px 6px;
 }
+.agent-feed {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.agent-feed summary,
+.agent-feed li {
+  display: grid;
+  align-items: baseline;
+  gap: 14px;
+  grid-template-columns: 104px 100px minmax(0, 1fr);
+  padding: 11px 0;
+  color: var(--muted);
+}
+.agent-feed summary {
+  width: 100%;
+  cursor: pointer;
+  grid-template-columns: 104px 100px minmax(0, 1fr) 16px;
+  align-items: center;
+}
+.agent-feed summary strong {
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text);
+}
+.agent-feed b {
+  font-weight: 450;
+  text-transform: capitalize;
+}
+.agent-feed summary span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-feed ol {
+  max-height: clamp(150px, 32vh, 360px);
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+  overscroll-behavior: contain;
+}
+.agent-feed li {
+  border-top: 1px solid var(--line);
+}
+.agent-feed small {
+  display: block;
+}
+.agent-feed time,
+.agent-feed small {
+  color: var(--faint);
+  font-size: 12px;
+}
+.agent-feed p {
+  color: var(--text);
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+@container (max-width:570px) {
+  .agent-feed summary {
+    grid-template-columns: auto minmax(0, 1fr) 16px;
+  }
+  .agent-feed summary b {
+    display: none;
+  }
+  .agent-feed li {
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+  }
+  .agent-feed li p {
+    grid-column: 1/-1;
+  }
+  .agent-feed small {
+    display: inline;
+    margin-left: 8px;
+  }
+}
