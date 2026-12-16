@@ -183,6 +183,8 @@ impl Default for Budget {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Plan {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub objective: String,
     pub method: Method,
     pub budget: Budget,

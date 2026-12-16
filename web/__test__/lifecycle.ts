@@ -75,6 +75,9 @@ export const testRunLifecycle = async (
     );
     await page.getByText("Full plan").click();
     await clickButton(page, "Approve plan");
+    await page
+      .getByRole("heading", { name: "Workload optimization" })
+      .waitFor();
     await clickButton(page, "Start run");
 
     await page
@@ -168,6 +171,9 @@ export const testChecksOnly = async (
       .first()
       .waitFor();
     await clickButton(page, "Approve plan");
+    await page
+      .getByRole("heading", { name: "Workload optimization" })
+      .waitFor();
     await clickButton(page, "Start run");
     await page.locator("button.row").waitFor();
     await page.locator(".stats").getByText("1/1", { exact: true }).waitFor();

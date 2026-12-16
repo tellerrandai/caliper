@@ -232,7 +232,7 @@ fn proposal(
     plan: &Plan,
     reason: &str,
     checks_only: bool,
-) -> Result<Method> {
+) -> Result<(Method, Option<String>)> {
     let _ = fs::remove_file(store.file("stop"));
     let result = Job { store, run, plan }.propose(reason, checks_only);
     store.clean()?;
@@ -334,6 +334,7 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
         budget.cost_usd = options.cost_usd;
     }
     let mut plan = Plan {
+        title: None,
         objective: options.objective.clone(),
         agents,
         budget,
@@ -354,7 +355,7 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
     save(&store.file("objective.md"), &plan.objective)?;
     write(&store.file("plan.json"), &plan)?;
     if !user_supplied {
-        let mut method = proposal(
+        let (mut method, title) = proposal(
             store,
             &mut run,
             &plan,
@@ -368,6 +369,7 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
                 "Checks-only plan must define checks without a metric or rubric"
             );
         }
+        plan.title = title;
         plan.method = method;
         plan.validate()?;
         write(&store.file("plan.json"), &plan)?;
@@ -518,7 +520,7 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             "Resume the pending experiment before revising the benchmark"
         );
         let mut plan: Plan = read(&store.file("plan.json"))?;
-        plan.method = proposal(store, &mut run, &plan, &reason, false)?;
+        plan.method = proposal(store, &mut run, &plan, &reason, false)?.0;
         plan.validate()?;
         store.journal(&format!("Verification proposal: {reason}"))?;
         write(&store.file("plan.json"), &plan)?;

@@ -275,7 +275,7 @@ impl Job<'_> {
         }
         decode(&response)
     }
-    pub fn propose(&mut self, reason: &str, checks_only: bool) -> Result<Method> {
+    pub fn propose(&mut self, reason: &str, checks_only: bool) -> Result<(Method, Option<String>)> {
         self.store.checkout(&self.run.baseline)?;
         let guidance = if checks_only {
             "Propose a checks-only evaluation without a numeric metric or qualitative rubric. Leave metric empty (\"\"), target null, min_gain 0, and rubric omitted. Provide deterministic shell commands in checks (exit 0 passes) covering correctness and regression limits."
@@ -286,12 +286,22 @@ impl Job<'_> {
             "verification",
             &self.plan.agents.verification,
             format!(
-                "Inspect the repository read-only. {guidance} Reason: {reason}. Return ONLY a JSON object following this schema with real values: {}. List relative paths of existing benchmark/test fixtures to freeze under protect. Run setup once per fresh checkout. Explain choices and proposed limits in rationale. Do not execute changes.",
+                "Inspect the repository read-only. {guidance} Reason: {reason}. Return ONLY a JSON object following this schema with real values: {}. Include one extra top-level field named title with a specific two to five word run title in the language of the objective, without punctuation. List relative paths of existing benchmark/test fixtures to freeze under protect. Run setup once per fresh checkout. Explain choices and proposed limits in rationale. Do not execute changes.",
                 serde_json::to_string(&self.plan.method)?
             ),
             false,
         )?;
-        let mut method: Method = object(&response)?;
+        let mut proposal: serde_json::Map<String, serde_json::Value> = object(&response)?;
+        let title = proposal.remove("title").and_then(|value| {
+            let text = value
+                .as_str()?
+                .split_whitespace()
+                .take(5)
+                .collect::<Vec<_>>()
+                .join(" ");
+            (!text.is_empty() && text.chars().count() <= 60).then_some(text)
+        });
+        let mut method: Method = serde_json::from_value(serde_json::Value::Object(proposal))?;
         if method.rationale.trim().is_empty() {
             method.rationale = reason.into();
         }
@@ -302,7 +312,7 @@ impl Job<'_> {
             );
         }
         method.validate()?;
-        Ok(method)
+        Ok((method, title))
     }
     pub(crate) fn select(&mut self, note: Option<&str>) -> Result<Decision> {
         self.store.checkout(&self.run.best)?;
