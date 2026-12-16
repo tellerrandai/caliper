@@ -140,6 +140,7 @@ impl Job<'_> {
                 .unwrap_or_default(),
             record.reason
         ))?;
+        crate::history::append(self.store, &record)?;
         self.run.candidate = None;
         self.run.remaining = 0;
         if outcome == Outcome::Improved {
@@ -188,10 +189,10 @@ impl Job<'_> {
         self.store.check_space(&self.plan.budget)?;
         self.baseline()?;
         let budget = &self.plan.budget;
-        let mut explored: HashSet<_> = self
-            .store
-            .records(self.run)?
-            .iter()
+        let records = self.store.records(self.run)?;
+        crate::history::rebuild(self.store, &records)?;
+        let mut explored: HashSet<_> = records
+            .into_iter()
             .map(|r| normalized(&r.hypothesis))
             .collect();
         if let Some(pending) = &self.run.pending {
