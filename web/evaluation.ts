@@ -516,8 +516,15 @@ export function experimentTitle(idea: { title?: string; hypothesis: string }) {
 
   const [phrase] = label
     .replace(/\s*\([^)]*\)/g, "")
-    .split(/[,;:]|\s+(?:with|by|using|to|so that)\s+/i);
-  const words = (phrase.trim() || label).split(/\s+/).slice(0, maxWords);
+    .split(/[,;:]|\s+(?:with|by|using|to|so that|in)\s+/i);
+  const phraseWords = (phrase.trim() || label).split(/\s+/);
+  const conjunction = phraseWords.indexOf("and");
+  const words = phraseWords.slice(
+    0,
+    phraseWords.length > maxWords && conjunction > 1 && conjunction < maxWords
+      ? conjunction
+      : maxWords,
+  );
 
   return Array.from(words.join(" "))
     .slice(0, maxCharacters)

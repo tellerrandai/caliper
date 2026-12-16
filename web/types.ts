@@ -235,6 +235,9 @@ export interface RunState {
   pending?: { idea: { title?: string; hypothesis: string } } | null;
 }
 export interface ActivityEntry {
+  page?: number;
+  turn?: number;
+  finished?: boolean;
   time: number;
   role: string;
   kind: string;
@@ -268,6 +271,7 @@ export interface Panel {
 export type CommandResult =
   | string
   | {
+      activity?: ActivityEntry[];
       result?: RecordEntry;
       idea?: { idea?: { rationale?: string; expected?: string } };
       report?: string;

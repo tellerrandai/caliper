@@ -710,7 +710,7 @@ export const testNativeDesktop = async (
         await review.getByLabel("Iterations", { exact: true }).inputValue(),
         "14",
       );
-      await clickButton(page, "Close");
+      await page.getByRole("tab", { name: "Summary" }).click();
 
       // Verify exact CLI args sent: no --provider, --model, or --experiments.
       const commandsAfterConfig = await page.evaluate(
@@ -747,7 +747,7 @@ export const testNativeDesktop = async (
         await review.getByLabel("Iterations", { exact: true }).inputValue(),
         "14",
       );
-      await clickButton(page, "Close");
+      await page.getByRole("tab", { name: "Summary" }).click();
 
       const commandsAfterOverride = await page.evaluate(
         () =>
