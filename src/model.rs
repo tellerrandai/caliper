@@ -263,6 +263,8 @@ pub enum Outcome {
 #[derive(Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Idea {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub hypothesis: String,
     pub rationale: String,
     pub expected: String,
@@ -284,6 +286,8 @@ pub struct Pending {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Record {
     pub id: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub hypothesis: String,
     pub parent: String,
     pub revision: Option<String>,

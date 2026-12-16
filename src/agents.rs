@@ -33,6 +33,7 @@ pub(crate) enum Decision {
 #[serde(default)]
 struct RawDecision {
     action: Option<String>,
+    title: Option<String>,
     hypothesis: String,
     rationale: String,
     expected: String,
@@ -53,6 +54,14 @@ struct RawDecision {
 impl RawDecision {
     fn into_idea(self) -> Idea {
         Idea {
+            title: self
+                .title
+                .map(|title| title.split_whitespace().collect::<Vec<_>>().join(" "))
+                .filter(|title| {
+                    !title.is_empty()
+                        && title.chars().count() <= 60
+                        && title.split_whitespace().count() <= 7
+                }),
             hypothesis: self.hypothesis,
             rationale: self.rationale,
             expected: self.expected,
@@ -417,7 +426,7 @@ impl Job<'_> {
             &self.plan.agents.orchestrator,
             format!(
                 "Decide the next step read-only; leave edits and measurements to the experiment agent and Looper. Inspect history, journal and scratchpad as needed. Current state {context}. Notes: {}. Return ONLY one JSON object:\n\
-- {{\"action\":\"experiment\",\"hypothesis\":\"...\",\"from\":null,\"rationale\":\"\",\"expected\":\"\",\"scratchpad\":\"\"}} to test one distinct hypothesis from best (or set \"from\" to a prior experiment id to revisit its revision)\n\
+- {{\"action\":\"experiment\",\"title\":\"short specific 2-5 word experiment title in the objective language\",\"hypothesis\":\"...\",\"from\":null,\"rationale\":\"\",\"expected\":\"\",\"scratchpad\":\"\"}} to test one distinct hypothesis from best (or set \"from\" to a prior experiment id to revisit its revision)\n\
 - {{\"action\":\"recheck\",\"experiment\":null,\"reason\":\"\",\"scratchpad\":\"\"}} to ask Looper to independently re-evaluate best or a prior experiment id\n\
 - {{\"action\":\"pause\",\"reason\":\"...\",\"scratchpad\":\"\"}} to pause for human input\n\
 - {{\"action\":\"finish\",\"reason\":\"...\",\"scratchpad\":\"\"}} to finish without further experiments",
@@ -496,12 +505,13 @@ mod tests {
     #[test]
     fn minimal_choices_and_legacy_ideas_parse_consistently() {
         let (decision, scratch) = parse_decision(
-            r#"{"action":"experiment","hypothesis":"Try A","from":2,"scratchpad":"notes"}"#,
+            r#"{"action":"experiment","title":"Cache query results","hypothesis":"Try A","from":2,"scratchpad":"notes"}"#,
         )
         .unwrap();
         assert_eq!(scratch, "notes");
         match decision {
             Decision::Experiment { idea, base } => {
+                assert_eq!(idea.title.as_deref(), Some("Cache query results"));
                 assert_eq!(idea.hypothesis, "Try A");
                 assert_eq!(base, Base::Experiment(2));
             }

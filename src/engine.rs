@@ -133,6 +133,7 @@ impl Job<'_> {
         };
         let record = Record {
             id: pending.id,
+            title: pending.idea.title.clone(),
             hypothesis: pending.idea.hypothesis.clone(),
             parent: pending.parent.clone(),
             revision: pending.revision.clone(),

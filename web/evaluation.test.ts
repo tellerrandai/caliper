@@ -8,6 +8,7 @@ import {
   describeGoal,
   evaluationMode,
   excerptOutput,
+  experimentTitle,
   formatChangeEvidence,
   formatRecordResult,
   hasBaseline,
@@ -559,5 +560,20 @@ test("uses nonnumeric wording for active work and cleans evidence and output exc
       evidence: ["src/a.rs:5", "cargo test passed cleanly"],
     }),
     ["cargo test passed cleanly"],
+  );
+});
+
+test("live and completed experiments use the same short title", () => {
+  const hypothesis =
+    "Upgrade the light volume (shaders/light.wgsl) and raymarcher (shaders/render.wgsl) with early occlusion checks and depth marching";
+  const idea = { title: "Adaptive light marching", hypothesis };
+  assert.equal(
+    experimentTitle({ hypothesis }),
+    "Upgrade the light volume and raymarcher",
+  );
+  assert.equal(experimentTitle(idea), idea.title);
+  assert.equal(
+    activeWorkStatus(makeRun({ pending: { idea } }), makeMethod()).title,
+    idea.title,
   );
 });

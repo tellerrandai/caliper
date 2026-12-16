@@ -77,6 +77,7 @@ mod tests {
         };
         let record = Record {
             id: 1,
+            title: None,
             hypothesis: "some\nidea".into(),
             parent: "baseline".into(),
             revision: None,

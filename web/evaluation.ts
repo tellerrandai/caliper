@@ -505,13 +505,33 @@ export function nonNumericTelemetry(
   };
 }
 
+export function experimentTitle(idea: { title?: string; hypothesis: string }) {
+  const maxWords = 7;
+  const maxCharacters = 60;
+  const label = idea.title?.trim() || idea.hypothesis.trim();
+
+  if (label.length <= maxCharacters && label.split(/\s+/).length <= maxWords) {
+    return label;
+  }
+
+  const [phrase] = label
+    .replace(/\s*\([^)]*\)/g, "")
+    .split(/[,;:]|\s+(?:with|by|using|to|so that)\s+/i);
+  const words = (phrase.trim() || label).split(/\s+/).slice(0, maxWords);
+
+  return Array.from(words.join(" "))
+    .slice(0, maxCharacters)
+    .join("")
+    .replace(/\s+(and|the|of|for|a)$/i, "");
+}
+
 export function activeWorkStatus(
   run: RunState,
   method: Method,
 ): { title: string; state: string } {
   const metric = hasMetric(method);
   const title =
-    run.pending?.idea.hypothesis ||
+    (run.pending && experimentTitle(run.pending.idea)) ||
     (run.phase === "orchestrator"
       ? "Choosing the next change"
       : hasBaseline(run)
