@@ -1,5 +1,5 @@
 use crate::{Action, Cli, Store, dispatch, ui::Monitor};
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Request, State},
@@ -102,6 +102,46 @@ async fn execute(State(app): State<Dashboard>, Json(args): Json<Vec<String>>) ->
 
 impl Dashboard {
     pub fn execute(&self, args: Vec<String>) -> Result<Value> {
+        if let [action, expected, payload] = args.as_slice()
+            && action == "save-plan"
+        {
+            let _lock = self.store.lock()?;
+            let run = self.store.state()?;
+            ensure!(
+                run.started_ms == 0 && run.pending.is_none(),
+                "Finish the active experiment before editing the plan"
+            );
+            let previous = self.store.plan()?;
+            ensure!(
+                crate::engine::signature(&previous)? == *expected,
+                "Plan changed since review. Reopen the plan before editing."
+            );
+            let next: crate::model::Plan = serde_json::from_str(payload).context("Invalid plan")?;
+            next.validate()?;
+            ensure!(
+                next.budget.experiments >= run.count,
+                "Iteration limit cannot be below the completed count"
+            );
+            if run.version > 0
+                && (next.objective != previous.objective
+                    || serde_json::to_value(&next.method)?
+                        != serde_json::to_value(&previous.method)?)
+            {
+                ensure!(
+                    !next.method.rationale.trim().is_empty(),
+                    "Explain the evaluation changes in Rationale"
+                );
+            }
+            let digest = crate::engine::signature(&next)?;
+            crate::store::write(&self.store.file("plan.json"), &next)?;
+            crate::agent_cli::record_plan_revised(
+                &self.store,
+                &run.status,
+                &digest,
+                "Edited in dashboard",
+            );
+            return Ok(json!({"plan": next, "digest":digest}));
+        }
         let action = command(args)?;
         if matches!(action, Action::Diff) {
             let run = self.store.state()?;

@@ -64,15 +64,47 @@ export const testRunLifecycle = async (
       "Reduce workload",
     );
     await clickButton(page, "Draft plan");
-    await page
-      .getByRole("dialog")
-      .getByText("head -n 1 score", { exact: true })
-      .waitFor();
-    await page.getByText("Full plan").click();
-    assert.match(
-      await page.locator("dialog pre").innerText(),
-      /"experiments": 7/,
+    const review = page.getByRole("article", { name: "Evaluation plan" });
+    assert.equal(
+      await review.getByLabel("Metric", { exact: true }).inputValue(),
+      "head -n 1 score",
     );
+    const previousPlan = await page.evaluate(async () => {
+      const response = await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(["plan"]),
+      });
+
+      return response.json();
+    });
+    await review.getByLabel("Verification model", { exact: true }).click();
+    await page.getByRole("option", { name: /Sonnet/ }).click();
+    await review.getByLabel("Setup", { exact: true }).fill("test -f score");
+    await review.getByLabel("Iterations", { exact: true }).fill("8");
+    await clickButton(page, "Save plan");
+    await review.getByRole("button", { name: "Approve plan" }).waitFor();
+    assert.equal(
+      await review.getByLabel("Setup", { exact: true }).inputValue(),
+      "test -f score",
+    );
+    await review
+      .getByLabel("Verification model", { exact: true })
+      .getByText(/Sonnet/)
+      .waitFor();
+    const staleResponse = await page.evaluate(async ({ digest, plan }) => {
+      const response = await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(["save-plan", digest, JSON.stringify(plan)]),
+      });
+
+      return { status: response.status, body: await response.text() };
+    }, previousPlan);
+    assert.equal(staleResponse.status, 400);
+    assert.match(staleResponse.body, /Plan changed since review/);
+    await page.getByText("Full plan").click();
+    assert.match(await review.locator("pre").innerText(), /"experiments": 8/);
     await page.getByText("Full plan").click();
     await clickButton(page, "Approve plan");
     await page
@@ -165,11 +197,10 @@ export const testChecksOnly = async (
     await clickButton(page, "Grok Build");
     await page.getByRole("option", { name: "Grok Test" }).click();
     await clickButton(page, "Draft plan");
-    await page
-      .getByRole("dialog")
-      .getByText("grep -qx 40 score")
-      .first()
-      .waitFor();
+    assert.equal(
+      await page.getByLabel("Check 1", { exact: true }).inputValue(),
+      "grep -qx 40 score",
+    );
     await clickButton(page, "Approve plan");
     await page
       .getByRole("heading", { name: "Workload optimization" })
