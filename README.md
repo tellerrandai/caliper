@@ -1,6 +1,6 @@
 # Looper
 
-Looper runs one optimization experiment at a time in a Git repository. Give it a measurable goal, review the proposed benchmark, and let it try changes in disposable worktrees. Looper reruns the checks and measurements itself. You decide whether to apply the best verified diff.
+Looper runs one optimization experiment at a time in a Git repository. Give it a goal with a numeric metric, checks, or a qualitative rubric, review the proposed evaluation, and let it try changes in disposable worktrees. Looper runs the evaluation itself. You decide whether to apply the best verified diff.
 
 **Status** · Alpha for macOS and Linux. Choose the native Tauri app, terminal UI or local Solid.js dashboard.
 
@@ -60,6 +60,27 @@ looper init "Reduce build time" --provider t3 --model codex/gpt-6.3-astra
 
 Use `provider/model` with a T3 provider ID (`codex`, `claudeAgent`, `cursor` or `antigravity`). Omitting the model on the CLI uses the fresh T3 project's default. The dashboard passes your configured T3 model when available. Each call starts a temporary loopback T3 host inside the same sandbox as its agent. This keeps experiments out of your desktop projects. The host does not inherit custom T3 settings or threads. A turn that needs user input fails instead of blocking. T3 replies lack cost information, so use time and iteration limits.
 
+## Choose a model for each role
+
+Run `looper config --json` inside a repository to see the settings paths, resolved roles and budget. Put defaults in `~/.looper/config.toml`, or use the reported `paths.project_config` for one repository. Neither file belongs in the checkout.
+
+```toml
+[roles.orchestrator]
+provider = "claude"
+model = "opus"
+
+[roles.experiment]
+provider = "claude"
+model = "sonnet"
+
+[roles.verification]
+provider = "codex"
+```
+
+Project values override global defaults. Switching providers clears inherited model and effort settings. Omit a model to use the provider default. A plan records its roles and budget when drafted. Changing defaults does not redirect an approved run.
+
+For additional guidance, edit `instructions.md` alongside the settings file. Each agent reads global, project and active loop instructions in that order. Loop instructions are archived with the run.
+
 ## Desktop app
 
 Open Looper or [build the desktop app](CONTRIBUTING.md#desktop-development), then choose **Open repository**. Use Command+O on macOS or Ctrl+O on Linux to switch projects. Looper remembers your last selection. Desktop and CLI share the same history and background workers. The desktop app needs no localhost server.
@@ -97,21 +118,41 @@ looper status
 looper journal
 ```
 
-Use `looper stop` and `looper resume --background` to interrupt and continue. A run can finish on a target, a limit, or lack of progress. Inspect a completed iteration with `looper experiment show 1`.
+Use `looper pause --wait`, `looper stop --wait`, and `looper resume --background` to pause, stop, and continue. A run can finish on a target, a limit, or lack of progress. Inspect results with `looper results` or a completed iteration with `looper experiment show 1`.
 
 ```sh
 looper diff
 looper benchmark best
 ```
 
-If you want the change, run `looper apply`. The checkout must be clean and still at the baseline commit. Review and commit the resulting working tree changes yourself. Run `looper archive` to keep the history and free the repository for another objective.
+If you want the change, run `looper apply` (or `looper apply --expected <revision>` to pin the reviewed winner). The checkout must be clean and still at the baseline commit. Review and commit the resulting working tree changes yourself. Run `looper archive` to keep the history and free the repository for another objective.
+
+## Agent CLI
+
+Coding agents and scripts can drive approved runs noninteractively with `--json`. Running `looper --json` with no subcommand returns `status`; interactive commands (`tui`, `web`) are rejected under `--json`.
+
+```sh
+looper init "Reduce search latency" \
+  --metric 'sh bench.sh' --unit ms --direction minimize \
+  --check 'sh test.sh' --protect bench.sh --protect test.sh --json
+looper plan --json
+# After review, set DIGEST to the reviewed plan digest.
+looper approve "${DIGEST:?}" --json
+looper start --background --digest "${DIGEST:?}" --json
+looper events --follow --since 0
+looper results --include-diff --include-reports --json
+```
+
+- **Manual approval** · `looper start` requires an approved plan in `ready` state and never approves implicitly, even with `--digest`. Revising or editing `plan.json` changes the digest and invalidates approval.
+- **Status, control, and events** · `looper status --json` reports `status`, `running`, `approved`, `can_start`, `can_resume`, `can_apply`, `next_action`, `event_seq`, and `plan_digest`. Use `looper events` (`--since`, `--limit`, `--kind`, `--ndjson`, `--follow`, `--timeout-ms`) to read or stream `plan.*`, `baseline.measured`, `experiment.*`, and `run.*` events. Use `looper pause --wait` to pause at the next checkpoint, `looper stop --wait` to stop an active or paused run, and `looper resume --background` to continue.
+- **Explicit apply and errors** · `looper results` is read-only and includes `can_apply` and `apply_command`; runs never edit your checkout. With `--json` or `--ndjson`, failures print JSON (`error`, `code`, `retryable`, optional `hint`/`details`, `exit_code`) with typed exit codes: `1` provider/runtime, `2` invalid input/plan/repo or interactive command, `3` approval/digest mismatch, `4` lifecycle state, `5` busy lock, `6` apply precondition, `7` wait timeout.
 
 ## How Looper decides
 
-1. The verifier proposes an evaluation. You can also supply a numeric shell command with `--metric`, repeat `--check` for correctness, and identify benchmark files with `--protect`.
-2. The orchestrator reads previous results and chooses a hypothesis. A fresh agent implements it and records exploratory measurements.
-3. Looper checks out the candidate again, validates protected inputs, runs the checks, and samples the metric. A gain must exceed the combined uncertainty margin and meet the minimum gain. An inconclusive result can trigger more samples.
-4. The engine saves the decision, updates the best revision when warranted, and removes the worktree. Limited follow-up iterations can explore a weaker candidate without displacing the best result.
+1. The verifier proposes an evaluation, or you supply your own with any valid combination of `--metric` (numeric shell command), repeatable `--check` (exit 0 passes), `--checks-only` (no metric or rubric), repeatable `--rubric` criteria (with optional `--rubric-instructions`), and `--protect` paths. `--target` and `--min-gain` require `--metric`.
+2. The orchestrator reads previous results and chooses a hypothesis. A fresh agent implements it in a disposable worktree and records exploratory notes. Looper maintains read-only run history in `$LOOPER_RUN` (`history.jsonl`, `journal.md`, `scratchpad.md`, `events.jsonl`, and `experiments/NNNNNN/` with `idea.json`, `report.md`, `changes.patch`, `evaluation.json`, `result.json`, plus `reevaluated-evaluation-<version>.json` after plan revisions) and exposes `$LOOPER_BIN` for `experiment show` and `experiment diff`.
+3. Looper checks out the candidate again, validates protected paths against baseline, runs `setup` and `--check` commands, samples `--metric` when configured, and runs independent read-only `--rubric` verification when configured. Numeric gains must exceed the combined uncertainty margin and meet `--min-gain`; inconclusive results can trigger more samples. Checks-only runs allow failing baselines and partial progress across checks while blocking regressions. Rubric verification requires concrete evidence for every reviewed criterion and ignores untrusted claims in experiment reports. When combining dimensions, promotion requires improvement without regressing any active check, metric, or rubric criterion.
+4. Only Looper's independent evaluation can update `best`. The engine saves the decision, appends `history.jsonl` and `events.jsonl`, and removes the worktree. Limited follow-up iterations can explore a weaker candidate without displacing the best result.
 
 ## Limits and storage
 
