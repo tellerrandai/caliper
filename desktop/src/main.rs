@@ -228,34 +228,7 @@ async fn update_settings(
     .map_err(|error| error.to_string())?
 }
 
-#[cfg(target_os = "macos")]
-fn desktop_paths(home: &Path, path: &std::ffi::OsStr) -> Vec<PathBuf> {
-    let mut paths = env::split_paths(path)
-        .filter(|path| !path.as_os_str().is_empty())
-        .collect::<Vec<_>>();
-    let shims = home.join(".local/share/mise/shims");
-    if shims.is_dir() && !paths.contains(&shims) {
-        // Finder can put legacy /usr/local/bin tools before the system paths.
-        let index = paths
-            .iter()
-            .position(|dir| {
-                dir == Path::new("/usr/local/bin")
-                    || dir == Path::new("/usr/bin")
-                    || dir == Path::new("/opt/homebrew/bin")
-            })
-            .unwrap_or(paths.len());
-        paths.insert(index, shims);
-    }
-    paths.extend([
-        home.join(".local/bin"),
-        home.join(".opencode/bin"),
-        home.join(".bun/bin"),
-        home.join(".cargo/bin"),
-        "/opt/homebrew/bin".into(),
-        "/usr/local/bin".into(),
-    ]);
-    paths
-}
+mod toolchain;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args_os().skip(1);
@@ -268,13 +241,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => None,
     };
-    #[cfg(target_os = "macos")]
     if let Some(home) = env::home_dir() {
         let path = env::var_os("PATH").unwrap_or_default();
-        let paths = desktop_paths(&home, &path);
-        // Finder omits user CLI directories. No runtime threads exist yet.
+        let paths = toolchain::desktop_path(&home, &path, |name| env::var_os(name))?;
+        // Desktop launchers omit user CLI directories. No runtime threads exist yet.
         unsafe {
-            env::set_var("PATH", env::join_paths(paths)?);
+            env::set_var("PATH", paths);
         }
     }
     let builder = tauri::Builder::default()
@@ -375,20 +347,6 @@ mod settings_tests {
         config::{AgentPatch, ConfigFile, RoleOverrides, Scope},
     };
     use std::process::Command;
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn finder_uses_mise_before_legacy_node_and_respects_explicit_toolchains() {
-        let home = env::temp_dir().join(format!("looper-path-{}", std::process::id()));
-        let _cleanup = TempDir(home.clone());
-        let shims = home.join(".local/share/mise/shims");
-        let finder = std::ffi::OsStr::new("/usr/local/bin:/usr/bin:/bin");
-        assert_eq!(desktop_paths(&home, finder)[0], Path::new("/usr/local/bin"));
-        fs::create_dir_all(&shims).unwrap();
-        assert_eq!(desktop_paths(&home, finder)[0], shims);
-        let explicit = std::ffi::OsStr::new("/custom/bin:/usr/local/bin:/usr/bin");
-        assert_eq!(desktop_paths(&home, explicit)[0], Path::new("/custom/bin"));
-    }
 
     struct TempDir(PathBuf);
 
