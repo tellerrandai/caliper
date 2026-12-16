@@ -55,6 +55,7 @@ import codexIcon from "./icons/openai.svg";
 import opencodeIcon from "./icons/opencode.svg";
 import t3Icon from "./icons/t3.png";
 import { Loop } from "./loop";
+import { Evidence, Notebook } from "./notebook";
 import { parsePatch } from "./patch";
 import {
   buildInitArgs,
@@ -1658,7 +1659,7 @@ function DesktopGeneralSettings() {
           />
         </div>
         <div class="setting-group-head">
-          <h2>Budget</h2>
+          <h2 id="part-Budget">Budget</h2>
           <button
             type="button"
             class="reset-button"
@@ -3489,7 +3490,12 @@ function Overview() {
         </button>
       </section>
       <Show when={run().message}>
-        <p>{run().message}</p>
+        <details class="run-notice">
+          <summary>
+            <b>{run().message?.replaceAll("`", "")}</b>
+          </summary>
+          <p>{run().message}</p>
+        </details>
       </Show>
       <section class="telemetry">
         <Show
@@ -3537,7 +3543,7 @@ function Overview() {
                   when={hasBaseline(run())}
                   fallback={<small>{nonNumeric().waitingMessage}</small>}
                 >
-                  <EvaluationDetails evaluation={bestEval()} compact={true} />
+                  <Evidence evaluation={bestEval()} />
                 </Show>
               </div>
             </>
@@ -3593,10 +3599,7 @@ function Overview() {
       </section>
       <Show when={mode() === "hybrid" && bestEval()?.qualitative}>
         <section class="evaluation-strip" aria-label="Rubric assessment">
-          <EvaluationDetails
-            evaluation={{ qualitative: bestEval()?.qualitative }}
-            compact={true}
-          />
+          <Evidence evaluation={bestEval()} />
         </section>
       </Show>
       <nav>
@@ -3777,324 +3780,346 @@ function Review(props: { plan: Plan }) {
       <Show when={failure()}>
         <p role="alert">{failure()}</p>
       </Show>
-      <form
-        id="plan-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const digest = panel()?.digest;
-
-          if (!digest || locked() || busy()) {
-            return;
-          }
-
-          if (dirty()) {
-            void execute(
-              "Saving",
-              "save-plan",
-              digest,
-              JSON.stringify(draft()),
-            );
-          } else if (!approved()) {
-            void execute("Approving", "approve", digest);
-          }
-        }}
-      >
-        <fieldset disabled={locked() || !!busy()}>
-          <input
-            class="plan-title"
-            aria-label="Run title"
-            placeholder={runTitle(draft().objective)}
-            value={draft().title ?? ""}
-            maxlength={60}
-            onInput={(event) =>
-              setDraft({
-                ...draft(),
-                title: event.currentTarget.value || undefined,
-              })
-            }
-          />
-          <textarea
-            aria-label="Description"
-            required
-            rows={2}
-            value={draft().objective}
-            onInput={(event) =>
-              setDraft({ ...draft(), objective: event.currentTarget.value })
-            }
-          />
-          <h2>Agents</h2>
-          <For each={ROLE_NAMES}>
-            {(role) => {
-              const agent = () => roles()[role];
-              const label = ROLE_META[role].label;
-
-              return (
-                <div data-review-role={role} class="plan-agent">
-                  <span>{label}</span>
-                  <Dropdown
-                    id={"plan-provider-" + role}
-                    label={label + " provider"}
-                    items={providers}
-                    value={agent().provider}
-                    onPick={(provider) => {
-                      if (provider !== agent().provider) {
-                        updateRole(role, {
-                          provider,
-                          model: null,
-                          effort: null,
-                        });
-                      }
-                    }}
-                  />
-                  <ModelSettingField
-                    id={"plan-model-" + role}
-                    label={label + " model"}
-                    providerId={agent().provider}
-                    configuredModel={agent().model ?? ""}
-                    inheritedModel={null}
-                    inheritLabel=""
-                    onChange={(model) =>
-                      updateRole(role, { ...agent(), model: model || null })
-                    }
-                  />
-                  <EffortSettingField
-                    id={"plan-effort-" + role}
-                    label={label + " effort"}
-                    configuredEffort={agent().effort ?? ""}
-                    inheritedEffort={null}
-                    inheritLabel=""
-                    onChange={(effort) =>
-                      updateRole(role, { ...agent(), effort: effort || null })
-                    }
-                  />
-                </div>
-              );
-            }}
+      <div class="plan-layout">
+        <aside aria-label="Plan sections">
+          <For each={["Objective", "Agents", "Evaluation", "Rubric", "Budget"]}>
+            {(label) => (
+              <button
+                onClick={() =>
+                  document
+                    .getElementById("part-" + label)
+                    ?.scrollIntoView({ block: "start" })
+                }
+              >
+                {label}
+              </button>
+            )}
           </For>
-          <h2>
-            Evaluation <small>{describeGoal(method())}</small>
-          </h2>
-          <label>
-            Setup
-            <textarea
-              aria-label="Setup"
-              rows={1}
-              placeholder="Optional setup command"
-              value={method().setup ?? ""}
+        </aside>
+        <form
+          id="plan-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const digest = panel()?.digest;
+
+            if (!digest || locked() || busy()) {
+              return;
+            }
+
+            if (dirty()) {
+              void execute(
+                "Saving",
+                "save-plan",
+                digest,
+                JSON.stringify(draft()),
+              );
+            } else if (!approved()) {
+              void execute("Approving", "approve", digest);
+            }
+          }}
+        >
+          <fieldset disabled={locked() || !!busy()}>
+            <input
+              id="part-Objective"
+              class="plan-title"
+              aria-label="Run title"
+              placeholder={runTitle(draft().objective)}
+              value={draft().title ?? ""}
+              maxlength={60}
               onInput={(event) =>
-                updateMethod({ setup: event.currentTarget.value })
-              }
-            />
-          </label>
-          <div class="plan-field">
-            Checks
-            <PlanList
-              label="Check"
-              values={method().checks}
-              change={(checks) => updateMethod({ checks })}
-            />
-          </div>
-          <label>
-            Metric
-            <textarea
-              aria-label="Metric"
-              rows={1}
-              placeholder="Optional command returning a number"
-              value={method().metric}
-              onInput={(event) => {
-                const metric = event.currentTarget.value;
-                updateMethod(
-                  metric.trim()
-                    ? { metric }
-                    : { metric, target: null, min_gain: 0 },
-                );
-              }}
-            />
-          </label>
-          <Show when={hasMetric(method())}>
-            <div class="plan-grid">
-              <div>
-                Direction
-                <Dropdown
-                  id="plan-direction"
-                  label="Direction"
-                  items={[
-                    { id: "minimize", name: "Minimize" },
-                    { id: "maximize", name: "Maximize" },
-                  ]}
-                  value={method().direction}
-                  onPick={(direction) => updateMethod({ direction })}
-                />
-              </div>
-              <label>
-                Unit
-                <input
-                  value={method().unit}
-                  onInput={(event) =>
-                    updateMethod({ unit: event.currentTarget.value })
-                  }
-                />
-              </label>
-              <label>
-                Target
-                <input
-                  type="number"
-                  step="any"
-                  value={method().target ?? ""}
-                  placeholder="Optional"
-                  onInput={(event) =>
-                    updateMethod({
-                      target: event.currentTarget.value
-                        ? event.currentTarget.valueAsNumber
-                        : null,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Minimum gain
-                <input
-                  type="number"
-                  min="0"
-                  required
-                  step="any"
-                  value={method().min_gain ?? 0}
-                  onInput={(event) =>
-                    updateMethod({
-                      min_gain: event.currentTarget.valueAsNumber,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Samples
-                <input
-                  type="number"
-                  min="1"
-                  max="1000"
-                  required
-                  value={method().samples}
-                  onInput={(event) =>
-                    updateMethod({ samples: event.currentTarget.valueAsNumber })
-                  }
-                />
-              </label>
-              <label>
-                Warmups
-                <input
-                  type="number"
-                  min="0"
-                  max="1000"
-                  required
-                  value={method().warmups}
-                  onInput={(event) =>
-                    updateMethod({ warmups: event.currentTarget.valueAsNumber })
-                  }
-                />
-              </label>
-            </div>
-          </Show>
-          <div class="plan-field">
-            Rubric
-            <PlanList
-              label="Criterion"
-              values={method().rubric?.criteria ?? []}
-              change={(criteria) =>
-                updateMethod({
-                  rubric: criteria.length
-                    ? { ...method().rubric, criteria }
-                    : null,
+                setDraft({
+                  ...draft(),
+                  title: event.currentTarget.value || undefined,
                 })
               }
             />
-          </div>
-          <Show when={method().rubric}>
+            <textarea
+              aria-label="Description"
+              required
+              rows={2}
+              value={draft().objective}
+              onInput={(event) =>
+                setDraft({ ...draft(), objective: event.currentTarget.value })
+              }
+            />
+            <h2 id="part-Agents">Agents</h2>
+            <For each={ROLE_NAMES}>
+              {(role) => {
+                const agent = () => roles()[role];
+                const label = ROLE_META[role].label;
+
+                return (
+                  <div data-review-role={role} class="plan-agent">
+                    <span>{label}</span>
+                    <Dropdown
+                      id={"plan-provider-" + role}
+                      label={label + " provider"}
+                      items={providers}
+                      value={agent().provider}
+                      onPick={(provider) => {
+                        if (provider !== agent().provider) {
+                          updateRole(role, {
+                            provider,
+                            model: null,
+                            effort: null,
+                          });
+                        }
+                      }}
+                    />
+                    <ModelSettingField
+                      id={"plan-model-" + role}
+                      label={label + " model"}
+                      providerId={agent().provider}
+                      configuredModel={agent().model ?? ""}
+                      inheritedModel={null}
+                      inheritLabel=""
+                      onChange={(model) =>
+                        updateRole(role, { ...agent(), model: model || null })
+                      }
+                    />
+                    <EffortSettingField
+                      id={"plan-effort-" + role}
+                      label={label + " effort"}
+                      configuredEffort={agent().effort ?? ""}
+                      inheritedEffort={null}
+                      inheritLabel=""
+                      onChange={(effort) =>
+                        updateRole(role, { ...agent(), effort: effort || null })
+                      }
+                    />
+                  </div>
+                );
+              }}
+            </For>
+            <h2 id="part-Evaluation">
+              Evaluation <small>{describeGoal(method())}</small>
+            </h2>
             <label>
-              Instructions
+              Setup
               <textarea
-                rows={2}
-                value={method().rubric?.instructions ?? ""}
+                aria-label="Setup"
+                rows={1}
+                placeholder="Optional setup command"
+                value={method().setup ?? ""}
                 onInput={(event) =>
-                  updateMethod({
-                    rubric: {
-                      criteria: method().rubric!.criteria,
-                      instructions: event.currentTarget.value,
-                    },
-                  })
+                  updateMethod({ setup: event.currentTarget.value })
                 }
               />
             </label>
-          </Show>
-          <div class="plan-field">
-            Protected paths
-            <PlanList
-              label="Path"
-              values={method().protect}
-              change={(protect) => updateMethod({ protect })}
-            />
-          </div>
-          <label>
-            Rationale
-            <textarea
-              rows={2}
-              value={method().rationale ?? ""}
-              onInput={(event) =>
-                updateMethod({ rationale: event.currentTarget.value })
-              }
-            />
-          </label>
-          <h2>Budget</h2>
-          <div class="plan-grid">
-            <For each={fields}>
-              {([field, label, minimum]) => (
+            <div class="plan-field">
+              Checks
+              <PlanList
+                label="Check"
+                values={method().checks}
+                change={(checks) => updateMethod({ checks })}
+              />
+            </div>
+            <label>
+              Metric
+              <textarea
+                aria-label="Metric"
+                rows={1}
+                placeholder="Optional command returning a number"
+                value={method().metric}
+                onInput={(event) => {
+                  const metric = event.currentTarget.value;
+                  updateMethod(
+                    metric.trim()
+                      ? { metric }
+                      : { metric, target: null, min_gain: 0 },
+                  );
+                }}
+              />
+            </label>
+            <Show when={hasMetric(method())}>
+              <div class="plan-grid">
+                <div>
+                  Direction
+                  <Dropdown
+                    id="plan-direction"
+                    label="Direction"
+                    items={[
+                      { id: "minimize", name: "Minimize" },
+                      { id: "maximize", name: "Maximize" },
+                    ]}
+                    value={method().direction}
+                    onPick={(direction) => updateMethod({ direction })}
+                  />
+                </div>
                 <label>
-                  {label}
+                  Unit
                   <input
-                    aria-label={label}
-                    type="number"
-                    min={minimum}
-                    step={field === "cost_usd" ? "any" : 1}
-                    required={field !== "cost_usd"}
-                    placeholder="Unlimited"
-                    value={budget()[field] ?? ""}
+                    value={method().unit}
                     onInput={(event) =>
-                      setDraft({
-                        ...draft(),
-                        budget: {
-                          ...budget(),
-                          [field]: event.currentTarget.value
-                            ? event.currentTarget.valueAsNumber
-                            : null,
-                        },
+                      updateMethod({ unit: event.currentTarget.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Target
+                  <input
+                    type="number"
+                    step="any"
+                    value={method().target ?? ""}
+                    placeholder="Optional"
+                    onInput={(event) =>
+                      updateMethod({
+                        target: event.currentTarget.value
+                          ? event.currentTarget.valueAsNumber
+                          : null,
                       })
                     }
                   />
                 </label>
-              )}
-            </For>
-          </div>
+                <label>
+                  Minimum gain
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    step="any"
+                    value={method().min_gain ?? 0}
+                    onInput={(event) =>
+                      updateMethod({
+                        min_gain: event.currentTarget.valueAsNumber,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Samples
+                  <input
+                    type="number"
+                    min="1"
+                    max="1000"
+                    required
+                    value={method().samples}
+                    onInput={(event) =>
+                      updateMethod({
+                        samples: event.currentTarget.valueAsNumber,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Warmups
+                  <input
+                    type="number"
+                    min="0"
+                    max="1000"
+                    required
+                    value={method().warmups}
+                    onInput={(event) =>
+                      updateMethod({
+                        warmups: event.currentTarget.valueAsNumber,
+                      })
+                    }
+                  />
+                </label>
+              </div>
+            </Show>
+            <h2 id="part-Rubric">Rubric</h2>
+            <div class="plan-field">
+              <PlanList
+                label="Criterion"
+                values={method().rubric?.criteria ?? []}
+                change={(criteria) =>
+                  updateMethod({
+                    rubric: criteria.length
+                      ? { ...method().rubric, criteria }
+                      : null,
+                  })
+                }
+              />
+            </div>
+            <Show when={method().rubric}>
+              <label>
+                Instructions
+                <textarea
+                  rows={2}
+                  value={method().rubric?.instructions ?? ""}
+                  onInput={(event) =>
+                    updateMethod({
+                      rubric: {
+                        criteria: method().rubric!.criteria,
+                        instructions: event.currentTarget.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+            </Show>
+            <div class="plan-field">
+              Protected paths
+              <PlanList
+                label="Path"
+                values={method().protect}
+                change={(protect) => updateMethod({ protect })}
+              />
+            </div>
+            <label>
+              Rationale
+              <textarea
+                rows={2}
+                value={method().rationale ?? ""}
+                onInput={(event) =>
+                  updateMethod({ rationale: event.currentTarget.value })
+                }
+              />
+            </label>
+            <h2 id="part-Budget">Budget</h2>
+            <div class="plan-grid">
+              <For each={fields}>
+                {([field, label, minimum]) => (
+                  <label>
+                    {label}
+                    <input
+                      aria-label={label}
+                      type="number"
+                      min={minimum}
+                      step={field === "cost_usd" ? "any" : 1}
+                      required={field !== "cost_usd"}
+                      placeholder="Unlimited"
+                      value={budget()[field] ?? ""}
+                      onInput={(event) =>
+                        setDraft({
+                          ...draft(),
+                          budget: {
+                            ...budget(),
+                            [field]: event.currentTarget.value
+                              ? event.currentTarget.valueAsNumber
+                              : null,
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                )}
+              </For>
+            </div>
+            <details>
+              <summary>Ask the verifier to revise</summary>
+              <textarea
+                aria-label="Revision request"
+                rows={2}
+                value={reason()}
+                onInput={(event) => setReason(event.currentTarget.value)}
+              />
+              <button
+                type="button"
+                disabled={dirty() || !reason().trim()}
+                onClick={() => execute("Revising", "revise", reason().trim())}
+              >
+                Revise
+              </button>
+            </details>
+          </fieldset>
           <details>
-            <summary>Ask the verifier to revise</summary>
-            <textarea
-              aria-label="Revision request"
-              rows={2}
-              value={reason()}
-              onInput={(event) => setReason(event.currentTarget.value)}
-            />
-            <button
-              type="button"
-              disabled={dirty() || !reason().trim()}
-              onClick={() => execute("Revising", "revise", reason().trim())}
-            >
-              Revise
-            </button>
+            <summary>Full plan</summary>
+            <pre>{JSON.stringify(draft(), null, 2)}</pre>
           </details>
-        </fieldset>
-        <details>
-          <summary>Full plan</summary>
-          <pre>{JSON.stringify(draft(), null, 2)}</pre>
-        </details>
-      </form>
+        </form>
+      </div>
     </article>
   );
 }
@@ -4486,6 +4511,11 @@ function App() {
           openSettings("General");
         } else if (
           event.key === "Escape" &&
+          ["Journal", "Scratchpad"].includes(panel()?.title ?? "")
+        ) {
+          closeInspector();
+        } else if (
+          event.key === "Escape" &&
           settingsPage() &&
           !document.querySelector(".setting-options")
         ) {
@@ -4671,11 +4701,27 @@ function App() {
               each={panel()?.plan ? [panel()!.plan!] : []}
               fallback={
                 <>
-                  <Show when={plan()} fallback={<Setup />}>
-                    <Overview />
-                  </Show>
-                  <Show when={panel()}>
-                    <Inspector />
+                  <Show
+                    when={
+                      panel()?.title === "Journal" ||
+                      panel()?.title === "Scratchpad"
+                    }
+                    fallback={
+                      <>
+                        <Show when={plan()} fallback={<Setup />}>
+                          <Overview />
+                        </Show>
+                        <Show when={panel()}>
+                          <Inspector />
+                        </Show>
+                      </>
+                    }
+                  >
+                    <Notebook
+                      title={panel()!.title}
+                      text={panel()!.text ?? ""}
+                      back={closeInspector}
+                    />
                   </Show>
                 </>
               }
