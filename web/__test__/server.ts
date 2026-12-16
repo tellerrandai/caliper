@@ -146,7 +146,7 @@ case "$*" in
 esac
 case "$*" in
 *verification.*) echo '${JSON.stringify({ ...method, title: "Workload optimization" })}';;
-*orchestrator.*) echo '{"hypothesis":"Simplify the implementation"}';;
+*orchestrator.*) echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Checking the fixture"}]}}'; echo '{"type":"result","result":"{\\"hypothesis\\":\\"Simplify the implementation\\"}"}' ;;
 *) (echo 40; echo unchanged) > score; echo done;;
 esac
 `,

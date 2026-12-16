@@ -168,7 +168,32 @@ fn decode_opencode(response: &str) -> Result<(String, Option<f64>)> {
 }
 
 fn decode(response: &str) -> Result<(String, Option<f64>)> {
-    let parsed = serde_json::from_str::<Value>(response).unwrap_or(Value::Null);
+    for line in response.lines().rev() {
+        let Ok(event) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if event["type"] == "result" {
+            return decode_result(line, event);
+        }
+        if event["type"] == "item.completed" && event["item"]["type"] == "agent_message" {
+            return Ok((
+                event["item"]["text"]
+                    .as_str()
+                    .context("Missing agent message")?
+                    .to_owned(),
+                None,
+            ));
+        }
+        if event["type"] == "turn.failed" {
+            bail!("Provider turn failed: {}", event["error"])
+        }
+    }
+    decode_result(
+        response,
+        serde_json::from_str::<Value>(response).unwrap_or(Value::Null),
+    )
+}
+fn decode_result(response: &str, parsed: Value) -> Result<(String, Option<f64>)> {
     ensure!(
         parsed["is_error"] != true,
         "Provider error: {}",
@@ -213,6 +238,7 @@ impl Job<'_> {
             "Agent brief too large; shorten the plan, instructions or scratchpad"
         );
         let (text, cost) = self.invoke(agent, role, prompt, writable)?;
+        crate::activity::record_reply(self.store, role, &text);
         if let Some(cost) = cost.filter(|cost| cost.is_finite() && *cost >= 0.) {
             self.run.spent += cost
         } else {
@@ -240,16 +266,24 @@ impl Job<'_> {
                 );
                 ("opencode", vec!["run", "--format", "json", "--auto"])
             }
-            Provider::Codex => ("codex", vec!["exec", "--ephemeral"]),
+            Provider::Codex => ("codex", vec!["exec", "--ephemeral", "--json"]),
             Provider::Claude => (
                 "claude",
-                vec!["--no-session-persistence", "--output-format", "json"],
+                vec![
+                    "--no-session-persistence",
+                    "--verbose",
+                    "--output-format",
+                    "stream-json",
+                ],
             ),
             Provider::Antigravity => (
                 "agy",
-                vec!["--output-format", "json", "--disable-slash-commands"],
+                vec!["--output-format", "stream-json", "--disable-slash-commands"],
             ),
-            Provider::Grok => ("grok", vec!["--output-format", "json", "--no-subagents"]),
+            Provider::Grok => (
+                "grok",
+                vec!["--output-format", "stream-json", "--no-subagents"],
+            ),
         };
         let mut options = args.drain(..).map(String::from).collect::<Vec<_>>();
         if let Some(model) = &agent.model {

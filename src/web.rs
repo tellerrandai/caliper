@@ -61,7 +61,7 @@ impl Dashboard {
         }
         Ok(json!({
             "project": self.store.root.file_name().unwrap_or_default().to_string_lossy(),
-            "run": monitor.run, "plan": monitor.plan, "records": monitor.records,
+            "activity": crate::activity::recent(&self.store), "run": monitor.run, "plan": monitor.plan, "records": monitor.records,
             "action": monitor.action(), "elapsed": monitor.elapsed(), "gain": monitor.gain()
         }))
     }

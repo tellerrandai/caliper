@@ -113,7 +113,7 @@ export const testRunLifecycle = async (
     await clickButton(page, "Start run");
 
     await page
-      .getByText("Simplify the implementation", { exact: true })
+      .getByRole("button", { name: /Simplify the implementation/ })
       .waitFor();
     await page.locator("button.row").waitFor();
     assert.equal(await page.locator(".plot circle").count(), 2);
@@ -172,6 +172,12 @@ export const testRunLifecycle = async (
     );
     await clickButton(page, "Close");
 
+    await page.locator(".agent-feed summary").click();
+    await page
+      .getByRole("list", { name: "Recent agent activity" })
+      .getByText("Checking the fixture")
+      .first()
+      .waitFor();
     await clickButton(page, "Journal");
     await page.getByRole("article", { name: "Journal" }).waitFor();
     await page.getByRole("searchbox").fill("no matching entry 567");

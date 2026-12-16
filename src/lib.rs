@@ -1,3 +1,4 @@
+mod activity;
 mod agent_cli;
 mod agents;
 mod codex;

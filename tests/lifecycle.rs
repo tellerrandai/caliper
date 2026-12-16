@@ -448,13 +448,14 @@ fn cost_ceiling_blocks_further_calls() {
 fn antigravity_uses_selected_model_for_all_roles() {
     let f = Fixture::new();
     f.provider("agy",r#"case "$*" in
-*"--output-format json"*"--model gemini-4-neon-high -p "*) ;;
+*"--output-format stream-json"*"--model gemini-4-neon-high -p "*) ;;
 *) exit 42;;
 esac
+echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Inspecting project"}]}}'
 case "$*" in
-*verification.*) echo '{"result":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}';;
-*orchestrator.*) echo '{"result":"{\"hypothesis\":\"Simplify\"}"}';;
-*) echo 85 > score; echo '{"result":"Simplified"}';;
+*verification.*) echo '{"type":"result","result":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}';;
+*orchestrator.*) echo '{"type":"result","result":"{\"hypothesis\":\"Simplify\"}"}';;
+*) echo 85 > score; echo '{"type":"result","result":"Simplified"}';;
 esac"#);
     let plan = f.run(&[
         "init",
@@ -922,4 +923,23 @@ esac"#,
     let result = f.run(&["run"]);
     assert_eq!(result["count"], 1);
     assert_eq!(result["message"], "No more ideas");
+}
+
+#[test]
+fn agent_activity_is_visible_before_the_final_response() {
+    let fixture = Fixture::new();
+    fixture.provider("codex",r#"echo '{"type":"item.completed","item":{"type":"agent_message","text":"Reviewing the baseline"}}'
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    if grep -q 'Reviewing the baseline' "$LOOPER_RUN/activity.json"; then
+        echo '{"type":"item.completed","item":{"type":"agent_message","text":"{\"action\":\"pause\",\"reason\":\"Ready to review\"}"}}'
+        echo '{"type":"turn.completed"}'
+        exit 0
+    fi
+    sleep 0.1
+done
+exit 1"#);
+    fixture.init(&[]);
+    let run = fixture.run(&["run"]);
+    assert_eq!(run["status"], "paused");
+    assert_eq!(run["message"], "Ready to review");
 }
