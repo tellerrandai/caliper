@@ -1,3 +1,4 @@
+import { record } from "./analytics";
 import { LooperMark } from "../web/icons/looper";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
@@ -40,10 +41,20 @@ const providers = [
   ["OpenCode", openCode],
 ];
 const builds = [
-  ["macOS", "Apple silicon", "Looper-aarch64-apple-darwin.zip"],
-  ["macOS", "Intel", "Looper-x86_64-apple-darwin.zip"],
-  ["Linux", "x86-64", "looper-desktop-x86_64-unknown-linux-gnu.deb"],
-  ["Linux", "ARM64", "looper-desktop-aarch64-unknown-linux-gnu.deb"],
+  ["macOS", "Apple silicon", "Looper-aarch64-apple-darwin.zip", "mac-arm"],
+  ["macOS", "Intel", "Looper-x86_64-apple-darwin.zip", "mac-intel"],
+  [
+    "Linux",
+    "x86-64",
+    "looper-desktop-x86_64-unknown-linux-gnu.deb",
+    "linux-x64",
+  ],
+  [
+    "Linux",
+    "ARM64",
+    "looper-desktop-aarch64-unknown-linux-gnu.deb",
+    "linux-arm",
+  ],
 ];
 const copyFeedbackInMs = 2_000;
 
@@ -342,7 +353,8 @@ function Example() {
 const [mode, setMode] = createSignal("desktop");
 
 const dialog = () => document.querySelector<HTMLDialogElement>("#install");
-function openInstaller(mode: "desktop" | "cli") {
+function openInstaller(mode: "desktop" | "cli", placement: "hero" | "footer") {
+  record(mode === "desktop" ? "download" : "cli", placement);
   setMode(mode);
   dialog()?.showModal();
 }
@@ -351,12 +363,18 @@ function Install() {
   return (
     <>
       <div class="actions">
-        <button class="primary" onClick={() => openInstaller("desktop")}>
+        <button
+          class="primary"
+          onClick={() => openInstaller("desktop", "hero")}
+        >
           <Icon src={download} />
           Download Looper
         </button>
         <CopyPrompt />
-        <button class="install-cli" onClick={() => openInstaller("cli")}>
+        <button
+          class="install-cli"
+          onClick={() => openInstaller("cli", "hero")}
+        >
           <Icon src={terminal} />
           Install CLI
         </button>
@@ -402,9 +420,15 @@ function Install() {
           }
         >
           <For each={builds}>
-            {([system, cpu, file]) => (
+            {([system, cpu, file, platform]) => (
               <a
                 class="build"
+                onClick={() => record("build", platform)}
+                onAuxClick={(event) => {
+                  if (event.button === 1) {
+                    record("build", platform);
+                  }
+                }}
                 href={releases + "/download/" + version + "/" + file}
               >
                 {system}
@@ -516,7 +540,7 @@ function App() {
               <div class="actions">
                 <button
                   class="primary"
-                  onClick={() => openInstaller("desktop")}
+                  onClick={() => openInstaller("desktop", "footer")}
                 >
                   <Icon src={download} />
                   Download app
@@ -565,4 +589,12 @@ const root = document.getElementById("app");
 if (root) {
   root.replaceChildren();
   render(App, root);
+  record(
+    "page",
+    location.pathname.startsWith("/docs/")
+      ? "docs"
+      : location.pathname === "/changelog"
+        ? "changelog"
+        : "home",
+  );
 }
