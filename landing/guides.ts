@@ -105,7 +105,7 @@ export const guides: Guide[] = [
       },
       {
         title: "Configure providers and iterations",
-        body: "Open Settings from the header or press Command+, on macOS or Ctrl+, on Linux. In General, choose the default provider and set Iterations to the maximum number of changes to try. Start with three for a short run. Changing this value does not update an existing plan.",
+        body: "Open Settings from the header or press Command+, on macOS or Ctrl+, on Linux. In General, choose Global for defaults across repositories or Project for the selected repository. Set the default provider, model and iteration limit. Changes apply to future plans.",
       },
       {
         title: "Choose a model",
@@ -114,8 +114,17 @@ export const guides: Guide[] = [
           alt: "Provider settings with the default model and enable switch for each coding agent",
           height: 1400,
         },
-        body: "In Settings → Providers, enable the providers you use and select a default model for each. Press Escape to return. In the prompt, click the model name, choose a provider icon and search by name or model ID.",
+        body: "In Settings → Providers, enable the providers you use. To change the model for one run, select it in the composer. This overrides all three roles for that run. Reset the override to use your configured roles again.",
         note: "If a model is missing, check that the provider CLI is installed, signed in and available to the app. Reopen Looper after installing a provider.",
+      },
+      {
+        title: "Assign models to roles",
+        body: "Open Settings → Roles. Choose a provider and model for the orchestrator, experiment agent and verifier. For example, choose a stronger model to plan experiments and a cheaper one to implement them. Reset a project override to inherit the global choice.",
+        note: "The composer shows Configured roles when the agents differ. Review the three assignments before approving the plan.",
+      },
+      {
+        title: "Add instructions",
+        body: "In Settings → Instructions, select Global, Project or Loop and save your guidance. Loop is available during an active run. Use it to answer an orchestrator question before resuming. Looper stores these instructions outside the checkout.",
       },
       {
         title: "Draft a plan",
