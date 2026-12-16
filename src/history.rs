@@ -70,6 +70,8 @@ mod tests {
     fn replay_repairs_a_partial_index_without_duplicating_results() {
         let temp = tempfile::tempdir().unwrap();
         let store = Store {
+            home: temp.path().into(),
+            project: temp.path().into(),
             root: temp.path().into(),
             dir: temp.path().into(),
         };

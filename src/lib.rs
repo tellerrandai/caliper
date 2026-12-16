@@ -1,6 +1,7 @@
 mod agent_cli;
 mod agents;
 mod codex;
+pub mod config;
 mod engine;
 mod evaluation;
 mod history;
@@ -10,6 +11,12 @@ mod store;
 mod t3;
 mod ui;
 mod web;
+pub use config::{
+    AgentPatch, BudgetOverrides, ConfigFile, ConfigPaths, InstructionLayer, ResolvedSettings,
+    RoleOverrides, Scope, ScopeSettings, ScopeUpdate, SettingsSnapshot, load_settings, save_config,
+    save_config_toml, save_instructions, update_settings,
+};
+pub use model::{Agent, Budget, Provider, Roles};
 pub use web::{Dashboard, discover_models};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -40,6 +47,8 @@ struct Cli {
 enum Action {
     /// Draft an evaluation with the verifier, or supply an explicit metric, checks or rubric
     Init(Box<Init>),
+    /// Show external settings paths, resolved agent roles and budget defaults
+    Config,
     /// Show the exact pending evaluation and its approval digest
     Plan,
     /// Ask the verification agent for a new methodology
@@ -193,19 +202,24 @@ struct Init {
     warmups: Option<usize>,
     #[arg(long)]
     min_gain: Option<f64>,
-    #[arg(long, default_value_t = 20)]
-    experiments: usize,
-    #[arg(long, default_value_t = 3600)]
-    seconds: u64,
-    #[arg(long, default_value_t = 3)]
-    explore: usize,
-    #[arg(long, default_value_t = 2048)]
-    disk_mb: u64,
+    /// Maximum experiments (defaults to config.toml or 20)
+    #[arg(long)]
+    experiments: Option<usize>,
+    /// Time limit in seconds (defaults to config.toml or 3600)
+    #[arg(long)]
+    seconds: Option<u64>,
+    /// Maximum follow-up experiments per candidate (defaults to config.toml or 3)
+    #[arg(long)]
+    explore: Option<usize>,
+    /// Disk budget in MiB (defaults to config.toml or 2048)
+    #[arg(long)]
+    disk_mb: Option<u64>,
     /// Stop after the provider reports this spend. Requires cost reporting.
     #[arg(long)]
     cost_usd: Option<f64>,
-    #[arg(long, value_enum, default_value = "codex")]
-    provider: Provider,
+    /// Provider for agent roles (defaults to config.toml or codex)
+    #[arg(long, value_enum)]
+    provider: Option<Provider>,
     #[arg(long)]
     model: Option<String>,
     /// JSON file with orchestrator, experiment and verification role settings
@@ -235,11 +249,8 @@ fn initialize(store: &Store, options: Init) -> Result<Value> {
         !store.dir.exists(),
         "An objective already exists. Use looper archive before initializing another."
     );
-    let staging = tempfile::tempdir_in(store.dir.parent().context("Missing project directory")?)?;
-    let draft = Store {
-        root: store.root.clone(),
-        dir: staging.path().join("current"),
-    };
+    let staging = tempfile::tempdir_in(store.project_dir())?;
+    let draft = store.staged(staging.path().join("current"));
     draft_plan(&draft, options)?;
     fs::rename(&draft.dir, &store.dir)?;
     let plan = store.plan()?;
@@ -295,31 +306,37 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
             "--rubric-instructions requires at least one --rubric criterion"
         );
     }
-    let agent = Agent {
-        provider: options.provider.clone(),
-        model: options.model.clone(),
-        effort: None,
-    };
+    let resolved = config::resolve_for_store(store)?;
     let agents = if let Some(path) = &options.agents {
         read(path)?
     } else {
-        Roles {
-            orchestrator: agent.clone(),
-            verification: agent.clone(),
-            experiment: agent,
-        }
+        config::apply_cli_agent_overrides(
+            &resolved.default_agent,
+            &resolved.agents,
+            options.provider.clone(),
+            options.model.clone(),
+        )
     };
+    let mut budget = resolved.budget;
+    if let Some(seconds) = options.seconds {
+        budget.seconds = seconds;
+    }
+    if let Some(experiments) = options.experiments {
+        budget.experiments = experiments;
+    }
+    if let Some(explore) = options.explore {
+        budget.explore = explore;
+    }
+    if let Some(disk_mb) = options.disk_mb {
+        budget.disk_mb = disk_mb;
+    }
+    if options.cost_usd.is_some() {
+        budget.cost_usd = options.cost_usd;
+    }
     let mut plan = Plan {
         objective: options.objective.clone(),
         agents,
-        budget: Budget {
-            seconds: options.seconds,
-            experiments: options.experiments,
-            explore: options.explore,
-            disk_mb: options.disk_mb,
-            cost_usd: options.cost_usd,
-            ..Budget::default()
-        },
+        budget,
         method: Method::default(),
     };
     plan.validate_request()?;
@@ -409,6 +426,14 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             store.clean()?;
             store.archive()?;
             return Ok(json!("Archived"));
+        }
+        Action::Config => {
+            let settings = config::load_settings_for_store(store)?;
+            return Ok(json!({
+                "paths": settings.paths,
+                "agents": settings.effective.agents,
+                "budget": settings.effective.budget,
+            }));
         }
         Action::Plan => return display_plan(store),
         Action::Journal { query, search } => {

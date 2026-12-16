@@ -31,6 +31,30 @@ pub fn read<T: DeserializeOwned>(path: &Path) -> Result<T> {
     )
     .with_context(|| format!("Invalid JSON in {}", path.display()))
 }
+pub fn global_home() -> Result<PathBuf> {
+    let path = match env::var_os("LOOPER_HOME")
+        .filter(|value| !value.is_empty())
+        .or_else(|| env::var_os("CALIPER_HOME").filter(|value| !value.is_empty()))
+    {
+        Some(path) => PathBuf::from(path),
+        None => PathBuf::from(env::var_os("HOME").context("HOME unset")?).join(".looper"),
+    };
+    Ok(std::path::absolute(path)?)
+}
+fn project_from_run_dir(dir: &Path) -> PathBuf {
+    let Some(parent) = dir.parent() else {
+        return dir.to_path_buf();
+    };
+    if parent
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with(".tmp"))
+        && let Some(grandparent) = parent.parent()
+    {
+        return grandparent.to_path_buf();
+    }
+    parent.to_path_buf()
+}
 fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let out = Command::new("git")
         .current_dir(dir)
@@ -67,6 +91,8 @@ fn line(dir: &Path, args: &[&str]) -> Result<String> {
 pub struct Store {
     pub root: PathBuf,
     pub dir: PathBuf,
+    pub project: PathBuf,
+    pub home: PathBuf,
 }
 impl Store {
     pub fn open() -> Result<Self> {
@@ -78,10 +104,17 @@ impl Store {
                 .context("Run Looper inside a Git repository")?,
         )
         .canonicalize()?;
+        let home = global_home()?;
         if let Some(path) = env::var_os("LOOPER_RUN") {
             let dir = PathBuf::from(path);
             if dir.join("work") == root && dir.join("run.json").is_file() {
-                return Ok(Self { root, dir });
+                let project = project_from_run_dir(&dir);
+                return Ok(Self {
+                    root,
+                    dir,
+                    project,
+                    home,
+                });
             }
         }
         let common = PathBuf::from(line(
@@ -90,13 +123,17 @@ impl Store {
         )?)
         .canonicalize()?;
         let id = digest(common.as_os_str().as_encoded_bytes());
-        let project = format!("projects/path--{}/v1", &id[..16]);
-        let target = match env::var_os("LOOPER_HOME").or_else(|| env::var_os("CALIPER_HOME")) {
-            Some(path) => PathBuf::from(path).join(project),
+        let project_rel = format!("projects/path--{}/v1", &id[..16]);
+        let target = match env::var_os("LOOPER_HOME")
+            .filter(|value| !value.is_empty())
+            .or_else(|| env::var_os("CALIPER_HOME").filter(|value| !value.is_empty()))
+        {
+            Some(_) => home.join(&project_rel),
             None => {
-                let home = PathBuf::from(env::var_os("HOME").context("HOME unset")?);
-                let preferred = home.join(".looper").join(&project);
-                let legacy = home.join(".caliper").join(project);
+                let preferred = home.join(&project_rel);
+                let legacy = PathBuf::from(env::var_os("HOME").context("HOME unset")?)
+                    .join(".caliper")
+                    .join(&project_rel);
                 if !preferred.try_exists()?
                     && legacy.try_exists()?
                     && fs::read_dir(&legacy)?.next().transpose()?.is_some()
@@ -109,19 +146,52 @@ impl Store {
         };
         let target = std::path::absolute(target)?;
         ensure!(
-            !target.starts_with(&root),
+            !target.starts_with(&root) && !home.starts_with(&root),
             "Select LOOPER_HOME outside the repository"
         );
+        crate::config::ensure_outside_repo(&target, &root)?;
         fs::create_dir_all(&target)?;
         let base = target.canonicalize()?;
         ensure!(
             !base.starts_with(&root),
             "Select LOOPER_HOME outside the repository"
         );
+        let home = if home.exists() {
+            let canonical_home = home.canonicalize()?;
+            ensure!(
+                !canonical_home.starts_with(&root),
+                "Select LOOPER_HOME outside the repository"
+            );
+            canonical_home
+        } else {
+            home
+        };
         Ok(Self {
             root,
             dir: base.join("current"),
+            project: base,
+            home,
         })
+    }
+    pub fn staged(&self, dir: PathBuf) -> Self {
+        Self {
+            root: self.root.clone(),
+            dir,
+            project: self.project.clone(),
+            home: self.home.clone(),
+        }
+    }
+    pub fn home_dir(&self) -> &Path {
+        &self.home
+    }
+    pub fn project_dir(&self) -> &Path {
+        &self.project
+    }
+    pub fn loop_dir(&self) -> &Path {
+        &self.dir
+    }
+    pub fn has_loop(&self) -> bool {
+        self.dir.is_dir() && self.file("run.json").is_file()
     }
     pub fn lock(&self) -> Result<File> {
         let lock = File::options()

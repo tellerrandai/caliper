@@ -439,6 +439,8 @@ mod tests {
     fn stop_signal_distinguishes_pause_from_stop() {
         let temp = tempfile::tempdir().unwrap();
         let store = Store {
+            home: temp.path().into(),
+            project: temp.path().into(),
             root: temp.path().to_path_buf(),
             dir: temp.path().join("current"),
         };
