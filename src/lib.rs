@@ -1,6 +1,7 @@
 mod agents;
 mod codex;
 mod engine;
+mod history;
 mod model;
 mod process;
 mod store;

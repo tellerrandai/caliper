@@ -103,11 +103,14 @@ fn bounded_regression_and_explicit_apply() {
 case "$*" in
 *"orchestrator."*)
     if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        grep 'Prepare cache' "$LOOPER_RUN/history.jsonl" >/dev/null
+        "$LOOPER_BIN" experiment diff 1 | grep '+120' >/dev/null
         echo '{"hypothesis":"Recover latency","expected":"faster","rationale":"build on prep","continue_candidate":true,"abandon_if":"slower","additional_experiments":1}'
     else
         echo '{"hypothesis":"Prepare cache","scratchpad":"look at cache"}'
     fi;;
 *"experiment."*)
+    if echo bad > "$LOOPER_RUN/history.jsonl" 2>/dev/null; then exit 30; fi
     if echo bad > "$LOOPER_RUN/plan.json" 2>/dev/null; then exit 31; fi
     if echo bad > "$ORIGINAL/score" 2>/dev/null; then exit 32; fi
     if [ "$(cat score)" = 100 ]; then echo 120 >score; else echo 60 >score; fi
@@ -124,6 +127,14 @@ esac"#);
     assert_eq!(records[0]["revision"], records[1]["parent"]);
     assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
     let path = PathBuf::from(f.run(&["status"])["directory"].as_str().unwrap());
+    let index = fs::read_to_string(path.join("history.jsonl")).unwrap();
+    let rows: Vec<Value> = index
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["outcome"], "regressed");
+    assert_eq!(rows[1]["score"], 60.);
     assert!(!path.join("work").exists());
     assert!(f.run(&["diff"]).as_str().unwrap().contains("+60"));
     f.run(&["apply"]);
