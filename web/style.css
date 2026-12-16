@@ -2475,41 +2475,6 @@ i.fail {
 .override-chip:hover {
   border-color: #494949;
 }
-.review-roles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.review-roles li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 9px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.review-role-name {
-  font:
-    500 12px/1.3 Geist,
-    sans-serif;
-  color: var(--muted);
-}
-.review-role-agent {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font:
-    400 12px/1.3 Geist,
-    sans-serif;
-  color: var(--text);
-}
-.review-role-agent img {
-  flex: none;
-}
 @media (max-width: 680px) {
   .effective-roles-bar,
   .role-fields {
@@ -2518,11 +2483,6 @@ i.fail {
   .role-card-head {
     flex-direction: column;
   }
-  .review-roles li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2530,5 +2490,135 @@ i.fail {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+.plan-view {
+  padding: 0 0 44px;
+}
+.plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding-block: 14px;
+}
+.plan-actions strong {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+.plan-view fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 20px 0;
+  padding: 0;
+}
+.plan-view h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  margin: 28px 0 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.plan-view :is(label, .plan-field, .plan-grid > div) {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 12px 0;
+}
+.plan-view :is(input, textarea, .setting-dropdown) {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+.plan-view textarea {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 38px;
+  max-height: 14rem;
+}
+.plan-view :is(input, textarea, .setting-dropdown):hover {
+  border-color: var(--line-strong);
+}
+.plan-view .plan-title {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+.plan-view fieldset > :is(input, textarea) {
+  border-color: transparent;
+  padding-inline: 0;
+}
+.plan-view fieldset > textarea {
+  color: var(--muted);
+}
+.plan-grid,
+.plan-agent {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.plan-agent {
+  grid-template-columns: 110px 1fr 1.6fr 1fr;
+  margin: 8px 0;
+}
+.plan-agent > span,
+.plan-view small,
+.plan-view .plan-add {
+  color: var(--muted);
+}
+.plan-list > div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.plan-view .plan-add {
+  padding-inline: 0;
+  font-size: 12px;
+}
+.plan-view details {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.plan-view summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.plan-view pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+@container (max-width: 640px) {
+  .plan-agent,
+  .plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plan-agent {
+    padding-block: 8px;
+  }
+  .plan-actions {
+    gap: 4px;
   }
 }

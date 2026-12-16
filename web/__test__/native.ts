@@ -688,20 +688,28 @@ export const testNativeDesktop = async (
       await page.getByLabel("Objective").fill("Respect configured roles");
       await clickButton(page, "Draft plan");
 
-      const reviewDialog = page.getByRole("dialog");
-      await reviewDialog
-        .locator('[data-review-role="orchestrator"]')
-        .getByText(/Claude · Cached Model · High/)
+      const review = page.getByRole("article", { name: "Evaluation plan" });
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      await review
+        .getByLabel("Orchestrator model")
+        .getByText(/Cached Model/)
         .waitFor();
-      await reviewDialog
-        .locator('[data-review-role="experiment"]')
-        .getByText(/Codex ·/)
+      await review
+        .getByLabel("Orchestrator effort")
+        .getByText(/High/)
         .waitFor();
-      await reviewDialog
-        .locator('[data-review-role="verification"]')
-        .getByText(/OpenCode ·/)
+      await review
+        .getByLabel("Experiment provider")
+        .getByText(/Codex/)
         .waitFor();
-      await reviewDialog.getByText(/14 iterations/).waitFor();
+      await review
+        .getByLabel("Verification provider")
+        .getByText(/OpenCode/)
+        .waitFor();
+      assert.equal(
+        await review.getByLabel("Iterations", { exact: true }).inputValue(),
+        "14",
+      );
       await clickButton(page, "Close");
 
       // Verify exact CLI args sent: no --provider, --model, or --experiments.
@@ -735,7 +743,10 @@ export const testNativeDesktop = async (
 
       await page.getByLabel("Objective").fill("One-run override check");
       await clickButton(page, "Draft plan");
-      await reviewDialog.getByText(/14 iterations/).waitFor();
+      assert.equal(
+        await review.getByLabel("Iterations", { exact: true }).inputValue(),
+        "14",
+      );
       await clickButton(page, "Close");
 
       const commandsAfterOverride = await page.evaluate(
