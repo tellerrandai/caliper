@@ -846,6 +846,62 @@ function modelLabel(agent: Agent) {
     : defaultModel(agent.provider);
   return displayName(agent.provider, agent.model || entry?.id, entry?.name);
 }
+const preloadDelayMs = 150;
+const catalogLifetimeMs = 15 * 60 * 1_000;
+const catalogKey = (provider: string) => "looper.catalog.v1." + provider;
+const localProviders = new Set(["codex", "t3"]);
+
+function cachedModels(provider: string): ModelEntry[] {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(catalogKey(provider)) ?? "null",
+    );
+    const ageMs = Date.now() - saved?.timestamp;
+    if (
+      ageMs >= 0 &&
+      ageMs < catalogLifetimeMs &&
+      Array.isArray(saved?.entries) &&
+      saved.entries.every(
+        (entry: ModelEntry) =>
+          typeof entry?.id === "string" &&
+          (entry.name == null || typeof entry.name === "string") &&
+          (entry.isDefault == null || typeof entry.isDefault === "boolean"),
+      )
+    ) {
+      return saved.entries;
+    }
+  } catch {
+    return [];
+  }
+  return [];
+}
+
+async function preloadModels(signal: AbortSignal) {
+  const pending: Provider[] = [];
+  for (const provider of enabledProviders()) {
+    if (!invoke || localProviders.has(provider.id)) {
+      void loadModels(provider);
+      continue;
+    }
+    const cached = cachedModels(provider.id);
+    if (cached.length) {
+      setCatalog((previous) => ({ ...previous, [provider.id]: cached }));
+    } else if (provider.id === preferences().provider) {
+      pending.unshift(provider);
+    } else {
+      pending.push(provider);
+    }
+  }
+  for (const provider of pending) {
+    await new Promise<void>((resolve) => setTimeout(resolve, preloadDelayMs));
+    if (signal.aborted) {
+      return;
+    }
+    if (!preferences().disabled.includes(provider.id)) {
+      await loadModels(provider);
+    }
+  }
+}
 async function loadModels(provider: Provider) {
   const id = provider.id;
   if (catalog()[id]?.length || loading.has(id)) return;
@@ -856,12 +912,20 @@ async function loadModels(provider: Provider) {
       : await fetch("/api/models/" + id).then((response) =>
           response.ok ? response.json() : [],
         );
-    setCatalog((previous) => ({
-      ...previous,
-      [id]: entries.map((entry) =>
-        typeof entry === "string" ? { id: entry } : entry,
-      ),
-    }));
+    const models = entries.map((entry) =>
+      typeof entry === "string" ? { id: entry } : entry,
+    );
+    setCatalog((previous) => ({ ...previous, [id]: models }));
+    if (invoke && !localProviders.has(id) && models.length) {
+      try {
+        localStorage.setItem(
+          catalogKey(id),
+          JSON.stringify({ timestamp: Date.now(), entries: models }),
+        );
+      } catch {
+        // Model discovery still works when storage is unavailable.
+      }
+    }
   } catch {
     setCatalog((previous) => ({ ...previous, [id]: [] }));
   } finally {
@@ -893,6 +957,9 @@ function AgentSettings() {
   const source = () =>
     providers.find((provider) => provider.id === choice().provider)!;
   const options = createMemo(() => {
+    if (!open()) {
+      return [];
+    }
     const term = normalize(query());
     const entries = providers
       .filter((provider) => provider.id === scope())
@@ -2064,10 +2131,8 @@ function App() {
     );
     const titleBar =
       invoke && root.classList.contains("mac") ? observeTitleBar() : null;
-    for (const provider of enabledProviders()) {
-      void loadModels(provider);
-    }
-    refresh();
+    void refresh();
+    void preloadModels(inputEvents.signal);
     const timer = setInterval(() => {
       if (!document.hidden && !busy() && !choosing() && snapshot() !== null)
         refresh();
