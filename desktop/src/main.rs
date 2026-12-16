@@ -1,10 +1,13 @@
 #[cfg(target_os = "macos")]
 mod titlebar;
-use looper::Dashboard;
+use looper::{
+    Dashboard,
+    config::{ScopeUpdate, SettingsSnapshot},
+};
 use serde_json::Value;
 use std::{
     env, fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, OnceLock},
 };
 use tauri::{AppHandle, Manager};
@@ -162,6 +165,69 @@ async fn models(provider: String) -> Vec<Value> {
     looper::discover_models(&provider).await
 }
 
+fn resolve_settings_target(
+    selected: Option<&Path>,
+    expected: Option<&Path>,
+    require_exact: bool,
+) -> Result<Option<PathBuf>, String> {
+    match expected {
+        Some(path) => {
+            if selected != Some(path) {
+                return Err("Selected repository changed".into());
+            }
+            Ok(Some(path.to_path_buf()))
+        }
+        None => {
+            if require_exact && selected.is_some() {
+                return Err("Selected repository changed".into());
+            }
+            Ok(selected.map(Path::to_path_buf))
+        }
+    }
+}
+
+fn load_settings_for(project: &Project, repo: Option<PathBuf>) -> Result<SettingsSnapshot, String> {
+    let selected = project
+        .ready()?
+        .first()
+        .map(|entry| entry.root().to_path_buf());
+    let target = resolve_settings_target(selected.as_deref(), repo.as_deref(), false)?;
+    looper::config::load_settings(target.as_deref()).map_err(|error| format!("{error:#}"))
+}
+
+fn update_settings_for(
+    project: &Project,
+    repo: Option<PathBuf>,
+    update: ScopeUpdate,
+) -> Result<SettingsSnapshot, String> {
+    let dashboards = project.ready()?;
+    let selected = dashboards.first().map(|entry| entry.root().to_path_buf());
+    let target = resolve_settings_target(selected.as_deref(), repo.as_deref(), true)?;
+    looper::config::update_settings(target.as_deref(), update).map_err(|error| format!("{error:#}"))
+}
+
+#[tauri::command]
+async fn load_settings(app: AppHandle, repo: Option<PathBuf>) -> Result<SettingsSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        load_settings_for(app.state::<Project>().inner(), repo)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn update_settings(
+    app: AppHandle,
+    repo: Option<PathBuf>,
+    update: ScopeUpdate,
+) -> Result<SettingsSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        update_settings_for(app.state::<Project>().inner(), repo, update)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args_os().skip(1);
     let initial = match args.next() {
@@ -217,6 +283,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .invoke_handler(tauri::generate_handler![
             dashboard,
             models,
+            load_settings,
+            update_settings,
             choose_repository,
             repositories,
             select_repository,
@@ -251,4 +319,197 @@ fn deferred_project_loading_reuses_the_same_dashboards() {
         }
     });
     assert!(project.dashboards.get().is_some());
+}
+
+#[test]
+fn settings_target_rejects_stale_repository_on_update() {
+    let repo_a = PathBuf::from("/repo-a");
+    let repo_b = PathBuf::from("/repo-b");
+
+    assert_eq!(resolve_settings_target(None, None, false), Ok(None));
+    assert_eq!(resolve_settings_target(None, None, true), Ok(None));
+    assert_eq!(
+        resolve_settings_target(Some(&repo_a), None, false),
+        Ok(Some(repo_a.clone()))
+    );
+    assert!(resolve_settings_target(Some(&repo_a), None, true).is_err());
+    assert_eq!(
+        resolve_settings_target(Some(&repo_a), Some(&repo_a), false),
+        Ok(Some(repo_a.clone()))
+    );
+    assert_eq!(
+        resolve_settings_target(Some(&repo_a), Some(&repo_a), true),
+        Ok(Some(repo_a.clone()))
+    );
+    assert!(resolve_settings_target(Some(&repo_b), Some(&repo_a), false).is_err());
+    assert!(resolve_settings_target(Some(&repo_b), Some(&repo_a), true).is_err());
+    assert!(resolve_settings_target(None, Some(&repo_a), true).is_err());
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+    use looper::{
+        Provider,
+        config::{AgentPatch, ConfigFile, RoleOverrides, Scope},
+    };
+    use std::process::Command;
+
+    struct TempDir(PathBuf);
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn init_git_repo(path: &Path) -> PathBuf {
+        fs::create_dir_all(path).unwrap();
+        let status = Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(path)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        path.canonicalize().unwrap()
+    }
+
+    #[test]
+    fn settings_commands_prevent_stale_writes_after_repo_switch() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = TempDir(env::temp_dir().join(format!(
+            "looper-desktop-settings-{}-{nanos}",
+            std::process::id()
+        )));
+        let home = root.0.join("home");
+        if env::var_os("LOOPER_DESKTOP_TEST_CHILD").is_none() {
+            let status = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "settings_tests::settings_commands_prevent_stale_writes_after_repo_switch",
+                ])
+                .env("LOOPER_HOME", &home)
+                .env("LOOPER_DESKTOP_TEST_CHILD", &home)
+                .status()
+                .unwrap();
+            assert!(status.success());
+            assert!(home.join("projects").is_dir());
+            return;
+        }
+        assert_eq!(
+            env::var_os("LOOPER_HOME"),
+            env::var_os("LOOPER_DESKTOP_TEST_CHILD")
+        );
+
+        let repo_a = init_git_repo(&root.0.join("repo-a"));
+        let repo_b = init_git_repo(&root.0.join("repo-b"));
+        let dashboard_a = Dashboard::open(&repo_a).unwrap();
+        let dashboard_b = Dashboard::open(&repo_b).unwrap();
+
+        let project = Project {
+            initial: None,
+            recent_file: None,
+            dashboards: OnceLock::new(),
+        };
+        let _ = project
+            .dashboards
+            .set(Mutex::new(vec![dashboard_a, dashboard_b]));
+
+        let initial = load_settings_for(&project, Some(repo_a.clone())).unwrap();
+        assert_eq!(
+            initial.effective.agents.orchestrator.provider,
+            Provider::Codex
+        );
+
+        let updated = update_settings_for(
+            &project,
+            Some(repo_a.clone()),
+            ScopeUpdate {
+                scope: Scope::Project,
+                config: Some(ConfigFile {
+                    roles: RoleOverrides {
+                        orchestrator: Some(AgentPatch {
+                            provider: Some(Provider::Claude),
+                            model: Some("opus".into()),
+                            effort: Some("high".into()),
+                        }),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                }),
+                config_toml: None,
+                instructions: Some("Keep project A safe.".into()),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            updated.effective.agents.orchestrator.provider,
+            Provider::Claude
+        );
+        assert_eq!(
+            updated.effective.agents.orchestrator.model.as_deref(),
+            Some("opus")
+        );
+        assert_eq!(
+            updated.effective.agents.orchestrator.effort.as_deref(),
+            Some("high")
+        );
+        assert_eq!(
+            updated.project.as_ref().unwrap().instructions,
+            "Keep project A safe."
+        );
+
+        // Simulate switching selected repository from repo_a to repo_b.
+        {
+            let mut entries = project.ready().unwrap();
+            entries.swap(0, 1);
+        }
+
+        // Stale load or write targeting repo_a must fail without touching disk.
+        let stale_load = load_settings_for(&project, Some(repo_a.clone()));
+        assert!(stale_load.is_err());
+
+        let stale_write = update_settings_for(
+            &project,
+            Some(repo_a.clone()),
+            ScopeUpdate {
+                scope: Scope::Project,
+                config: Some(ConfigFile {
+                    provider: Some(Provider::Grok),
+                    ..Default::default()
+                }),
+                config_toml: None,
+                instructions: Some("Stale overwrite".into()),
+            },
+        );
+        assert!(stale_write.is_err());
+
+        // Repo B should remain untouched, and Repo A should retain its earlier state.
+        let repo_b_settings = load_settings_for(&project, Some(repo_b.clone())).unwrap();
+        assert_eq!(
+            repo_b_settings.effective.agents.orchestrator.provider,
+            Provider::Codex
+        );
+        assert!(
+            repo_b_settings
+                .project
+                .as_ref()
+                .unwrap()
+                .instructions
+                .is_empty()
+        );
+
+        let repo_a_direct = looper::config::load_settings(Some(&repo_a)).unwrap();
+        assert_eq!(
+            repo_a_direct.effective.agents.orchestrator.provider,
+            Provider::Claude
+        );
+        assert_eq!(
+            repo_a_direct.project.as_ref().unwrap().instructions,
+            "Keep project A safe."
+        );
+    }
 }

@@ -56,10 +56,40 @@ import opencodeIcon from "./icons/opencode.svg";
 import t3Icon from "./icons/t3.png";
 import { Loop } from "./loop";
 import { parsePatch } from "./patch";
+import {
+  buildInitArgs,
+  createRepoSettingsGuard,
+  DEFAULT_AGENT,
+  effectivePatchEffortBase,
+  effectivePatchModelBase,
+  effectivePatchProvider,
+  effectiveRolesForPlan,
+  EFFORT_OPTIONS,
+  effortLabel,
+  hasDefaultOverride,
+  hasDistinctRoles,
+  hasRoleOverride,
+  INHERIT_VALUE,
+  MAX_INSTRUCTIONS_BYTES,
+  resetBudget,
+  resetDefaultPatch,
+  resetRolePatch,
+  resolveEffectiveProvenance,
+  resolveScopeContext,
+  ROLE_META,
+  ROLE_NAMES,
+  scopeLabel,
+  scopeSettingsFor,
+  updateBudgetField,
+  updateDefaultPatch,
+  updateRolePatch,
+} from "./settings";
 import type {
   Agent,
+  AgentPatch,
   Choice,
   CommandResult,
+  ConfigFile,
   Dashboard,
   DropdownProps,
   Evaluation,
@@ -71,6 +101,11 @@ import type {
   Plan,
   Preferences,
   Provider,
+  ProviderId,
+  RoleName,
+  ScopeUpdate,
+  SettingsScope,
+  SettingsSnapshot,
 } from "./types";
 
 const ariaBoolean = (isEnabled: boolean): "true" | "false" =>
@@ -110,6 +145,125 @@ const sortedRepositories = createMemo(() =>
   repositories().toSorted((left, right) => left.path.localeCompare(right.path)),
 );
 const repositoryName = (path: string) => path.split("/").at(-1);
+const selectedRepoPath = () =>
+  repositories().find((entry) => entry.selected)?.path ?? null;
+
+const settingsGuard = createRepoSettingsGuard();
+const [externalSettings, setExternalSettings] =
+  createSignal<SettingsSnapshot | null>(null);
+const [externalSettingsLoading, setExternalSettingsLoading] =
+  createSignal(false);
+const [externalSettingsSaving, setExternalSettingsSaving] = createSignal(false);
+const [externalSettingsError, setExternalSettingsError] = createSignal("");
+const [externalSettingsStatus, setExternalSettingsStatus] = createSignal("");
+const [settingsScope, setSettingsScope] = createSignal<SettingsScope>("global");
+const [oneRunAgent, setOneRunAgent] = createSignal<{
+  provider: string;
+  model: string;
+} | null>(null);
+
+async function loadExternalSettings(repoOverride?: string | null) {
+  if (!invoke) {
+    return;
+  }
+
+  const targetRepo =
+    repoOverride !== undefined ? repoOverride : selectedRepoPath();
+
+  if (settingsGuard.syncRepo(targetRepo)) {
+    setExternalSettings(null);
+    setExternalSettingsStatus("");
+  }
+
+  const token = settingsGuard.capture();
+  setExternalSettingsLoading(true);
+  setExternalSettingsError("");
+
+  try {
+    const result = await invoke<SettingsSnapshot>("load_settings", {
+      repo: token.repo,
+    });
+
+    if (!settingsGuard.isCurrent(token)) {
+      return;
+    }
+
+    setExternalSettings(result);
+
+    if (settingsScope() === "project" && !result.project) {
+      setSettingsScope("global");
+    } else if (settingsScope() === "loop" && !result.loop) {
+      setSettingsScope(result.project ? "project" : "global");
+    }
+  } catch (error) {
+    if (!settingsGuard.isCurrent(token)) {
+      return;
+    }
+
+    setExternalSettingsError(
+      error instanceof Error ? error.message : String(error),
+    );
+  } finally {
+    if (settingsGuard.isCurrent(token)) {
+      setExternalSettingsLoading(false);
+    }
+  }
+}
+
+async function saveExternalSettings(
+  scope: SettingsScope,
+  patch: Omit<ScopeUpdate, "scope">,
+): Promise<boolean> {
+  if (!invoke || !externalSettings()) {
+    return false;
+  }
+
+  const token = settingsGuard.capture();
+
+  if (scope !== "global" && !token.repo) {
+    setExternalSettingsError(
+      "Select a repository before changing project settings.",
+    );
+
+    return false;
+  }
+
+  setExternalSettingsSaving(true);
+  setExternalSettingsError("");
+  setExternalSettingsStatus("");
+
+  try {
+    if (!settingsGuard.canWrite(token)) {
+      return false;
+    }
+
+    const result = await invoke<SettingsSnapshot>("update_settings", {
+      repo: token.repo,
+      update: { scope, ...patch },
+    });
+
+    if (!settingsGuard.isCurrent(token)) {
+      return false;
+    }
+
+    setExternalSettings(result);
+    setExternalSettingsStatus("Saved");
+
+    return true;
+  } catch (error) {
+    if (settingsGuard.isCurrent(token)) {
+      setExternalSettingsError(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+
+    return false;
+  } finally {
+    if (settingsGuard.isCurrent(token)) {
+      setExternalSettingsSaving(false);
+    }
+  }
+}
 
 function RepositoryList() {
   return (
@@ -164,7 +318,7 @@ function RepositoryList() {
 }
 
 async function chooseRepository(maybePath?: string) {
-  if (!invoke || choosing() || busy() || panel()) {
+  if (!invoke || choosing() || busy() || panel() || externalSettingsSaving()) {
     return;
   }
 
@@ -180,6 +334,11 @@ async function chooseRepository(maybePath?: string) {
         : await invoke("choose_repository")
     ) {
       refreshState.version += 1;
+      settingsGuard.invalidate();
+      setExternalSettings(null);
+      setExternalSettingsError("");
+      setExternalSettingsStatus("");
+      setOneRunAgent(null);
       document.querySelector(".content")?.scrollTo(0, 0);
       const maybeEditor =
         document.querySelector<HTMLTextAreaElement>(".composer textarea");
@@ -242,6 +401,8 @@ async function refresh() {
       return;
     }
 
+    let activeRepo: string | null = null;
+
     if (invoke && result) {
       const entries = await invoke<Repository[]>("repositories");
 
@@ -250,10 +411,27 @@ async function refresh() {
       }
 
       setRepositories(entries);
+      activeRepo = entries.find((entry) => entry.selected)?.path ?? null;
     }
 
+    const hadPlan = Boolean(snapshot()?.plan);
     setSnapshot(result);
     setOffline("");
+
+    if (invoke) {
+      const repoChanged = settingsGuard.syncRepo(activeRepo);
+      const planChanged = hadPlan !== Boolean(result?.plan);
+
+      if (
+        repoChanged ||
+        planChanged ||
+        (!externalSettings() &&
+          !externalSettingsLoading() &&
+          !externalSettingsError())
+      ) {
+        void loadExternalSettings(activeRepo);
+      }
+    }
   } catch (error) {
     if (token !== refreshState.version) {
       return;
@@ -313,6 +491,10 @@ async function execute(title: string, ...args: string[]) {
         },
       });
     } else if (["plan", "init", "revise"].includes(action)) {
+      if (action === "init") {
+        setOneRunAgent(null);
+      }
+
       setPanel({
         title: "Evaluation plan",
         plan: result.plan,
@@ -500,11 +682,61 @@ function toggleProvider(provider: Provider, enabled: boolean) {
   }
 }
 
-const sections: [string, keyof typeof GLYPH_BY_NAME][] = [
+const browserSections: [string, keyof typeof GLYPH_BY_NAME][] = [
   ["General", "tune"],
   ["Providers", "plug"],
   ["Appearance", "monitor"],
 ];
+const desktopSections: [string, keyof typeof GLYPH_BY_NAME][] = [
+  ["General", "tune"],
+  ["Roles", "blocks"],
+  ["Instructions", "note"],
+  ["Providers", "plug"],
+  ["Appearance", "monitor"],
+];
+const sections = () => (invoke ? desktopSections : browserSections);
+
+function openSettings(page = "General") {
+  if (page !== "Instructions" && settingsScope() === "loop") {
+    setSettingsScope("project");
+  }
+
+  setSettingsPage(page);
+
+  if (invoke) {
+    setExternalSettingsStatus("");
+    void loadExternalSettings(selectedRepoPath());
+  }
+}
+
+const providerById = (id: string) =>
+  providers.find((provider) => provider.id === id);
+
+const providerName = (id: string) => providerById(id)?.name ?? id;
+
+const agentSummary = (agent: Agent) => {
+  const parts = [providerName(agent.provider), modelLabel(agent)];
+
+  if (agent.effort) {
+    parts.push(effortLabel(agent.effort));
+  }
+
+  return parts.join(" · ");
+};
+
+const shortPath = (path?: string | null) => {
+  if (!path) {
+    return "";
+  }
+
+  const parts = path.split("/").filter(Boolean);
+
+  if (parts.length <= 3) {
+    return path;
+  }
+
+  return "…/" + parts.slice(-3).join("/");
+};
 
 function DropdownList(props: ListProps) {
   onSettled(() => {
@@ -692,6 +924,7 @@ function Dropdown(props: DropdownProps) {
           if (expanded()) {
             close();
           } else {
+            props.onOpen?.();
             move(selected());
           }
         }}
@@ -767,6 +1000,1117 @@ function ProviderRow(props: { provider: Provider }) {
   );
 }
 
+function ScopeSwitcher(props: { kind: "config" | "instructions" }) {
+  const snapshotData = () => externalSettings();
+  const activeScopeData = () =>
+    scopeSettingsFor(snapshotData(), settingsScope());
+  const projectName = () =>
+    snapshot()?.project ??
+    (selectedRepoPath() ? repositoryName(selectedRepoPath()!) : null);
+
+  const filePath = () => {
+    const scope = activeScopeData();
+
+    if (!scope) {
+      return "";
+    }
+
+    return props.kind === "config"
+      ? scope.config_path
+      : scope.instructions_path;
+  };
+
+  const fileExists = () => {
+    const scope = activeScopeData();
+
+    if (!scope) {
+      return false;
+    }
+
+    return props.kind === "config"
+      ? scope.config_exists
+      : scope.instructions_exists;
+  };
+
+  return (
+    <div class="scope-bar">
+      <div class="scope-tabs" role="tablist" aria-label="Configuration scope">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={ariaBoolean(settingsScope() === "global")}
+          disabled={externalSettingsSaving()}
+          onClick={() => {
+            setSettingsScope("global");
+            setExternalSettingsStatus("");
+          }}
+        >
+          Global
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={ariaBoolean(settingsScope() === "project")}
+          disabled={externalSettingsSaving() || !snapshotData()?.project}
+          title={
+            snapshotData()?.project
+              ? "Overrides for " + (projectName() ?? "current repository")
+              : "Open a repository to configure project overrides"
+          }
+          onClick={() => {
+            setSettingsScope("project");
+            setExternalSettingsStatus("");
+          }}
+        >
+          Project
+          <Show when={projectName()}>
+            <span>{projectName()}</span>
+          </Show>
+        </button>
+        <Show when={props.kind === "instructions" && snapshotData()?.loop}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={ariaBoolean(settingsScope() === "loop")}
+            disabled={externalSettingsSaving()}
+            onClick={() => {
+              setSettingsScope("loop");
+              setExternalSettingsStatus("");
+            }}
+          >
+            Loop
+          </button>
+        </Show>
+      </div>
+      <div class="scope-meta">
+        <Show when={filePath()}>
+          <code title={filePath()}>{shortPath(filePath())}</code>
+        </Show>
+        <Show
+          when={externalSettingsSaving()}
+          fallback={
+            <Show
+              when={externalSettingsStatus()}
+              fallback={
+                <Show when={activeScopeData() && !fileExists()}>
+                  <small>Inheriting</small>
+                </Show>
+              }
+            >
+              <small class="scope-saved">{externalSettingsStatus()}</small>
+            </Show>
+          }
+        >
+          <small>Saving…</small>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+const CUSTOM_MODEL_ID = "__custom_model__";
+
+function ModelSettingField(props: {
+  id: string;
+  label: string;
+  providerId: string;
+  configuredModel: string | undefined;
+  inheritedModel: string | null;
+  inheritLabel: string;
+  disabled?: boolean;
+  onChange: (value: string | null) => void;
+}) {
+  const [editingCustom, setEditingCustom] = createSignal(false);
+  const [customDraft, setCustomDraft] = createSignal("");
+
+  const providerDefaultLabel = () => {
+    const entry = defaultModel(props.providerId);
+
+    return entry
+      ? "Provider default (" +
+          displayName(props.providerId, entry.id, entry.name) +
+          ")"
+      : "Provider default";
+  };
+
+  const inheritedDisplay = () =>
+    props.inheritedModel
+      ? displayName(props.providerId, props.inheritedModel)
+      : modelLabel({ provider: props.providerId, model: null });
+
+  const dropdownValue = () =>
+    props.configuredModel === undefined ? INHERIT_VALUE : props.configuredModel;
+
+  const displayText = () => {
+    if (props.configuredModel === undefined) {
+      return props.inheritLabel + " (" + inheritedDisplay() + ")";
+    }
+
+    if (props.configuredModel === "") {
+      return providerDefaultLabel();
+    }
+
+    return modelLabel({
+      provider: props.providerId,
+      model: props.configuredModel,
+    });
+  };
+
+  const items = createMemo<Choice[]>(() => {
+    const models = catalog()[props.providerId] ?? [];
+    const list: Choice[] = [
+      {
+        id: INHERIT_VALUE,
+        name: props.inheritLabel + " (" + inheritedDisplay() + ")",
+      },
+    ];
+
+    if (props.inheritedModel !== null || props.configuredModel === "") {
+      list.push({ id: "", name: providerDefaultLabel() });
+    }
+
+    if (
+      props.configuredModel &&
+      !models.some((entry) => entry.id === props.configuredModel)
+    ) {
+      list.push({
+        id: props.configuredModel,
+        name: displayName(props.providerId, props.configuredModel),
+      });
+    }
+
+    for (const entry of models) {
+      list.push({
+        id: entry.id,
+        name: displayName(props.providerId, entry.id, entry.name),
+      });
+    }
+
+    list.push({ id: CUSTOM_MODEL_ID, name: "Custom model ID…" });
+
+    return list;
+  });
+
+  const commitCustom = () => {
+    const trimmed = customDraft().trim();
+    setEditingCustom(false);
+
+    if (trimmed) {
+      props.onChange(trimmed);
+    }
+  };
+
+  return (
+    <Show
+      when={!editingCustom()}
+      fallback={
+        <div class="custom-model-row">
+          <input
+            type="text"
+            aria-label={props.label + " custom ID"}
+            placeholder="Model ID (e.g. opus or provider/model)"
+            value={customDraft()}
+            disabled={props.disabled}
+            onInput={(event) => setCustomDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitCustom();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setEditingCustom(false);
+              }
+            }}
+          />
+          <button
+            type="button"
+            class="inline-action"
+            disabled={props.disabled || !customDraft().trim()}
+            onClick={commitCustom}
+          >
+            Set
+          </button>
+          <button
+            type="button"
+            class="inline-action"
+            onClick={() => setEditingCustom(false)}
+          >
+            Cancel
+          </button>
+        </div>
+      }
+    >
+      <Dropdown
+        id={props.id}
+        label={props.label}
+        disabled={props.disabled}
+        value={dropdownValue()}
+        displayValue={displayText()}
+        items={items()}
+        onOpen={() => {
+          const maybeProvider = providerById(props.providerId);
+
+          if (maybeProvider) {
+            void loadModels(maybeProvider);
+          }
+        }}
+        onPick={(picked) => {
+          const maybeProvider = providerById(props.providerId);
+
+          if (maybeProvider) {
+            void loadModels(maybeProvider);
+          }
+
+          if (picked === CUSTOM_MODEL_ID) {
+            setCustomDraft(props.configuredModel ?? "");
+            setEditingCustom(true);
+
+            return;
+          }
+
+          if (picked === INHERIT_VALUE) {
+            props.onChange(null);
+
+            return;
+          }
+
+          props.onChange(picked);
+        }}
+      />
+    </Show>
+  );
+}
+
+function EffortSettingField(props: {
+  id: string;
+  label: string;
+  configuredEffort: string | undefined;
+  inheritedEffort: string | null;
+  inheritLabel: string;
+  disabled?: boolean;
+  onChange: (value: string | null) => void;
+}) {
+  const dropdownValue = () =>
+    props.configuredEffort === undefined
+      ? INHERIT_VALUE
+      : props.configuredEffort;
+
+  const displayText = () => {
+    if (props.configuredEffort === undefined) {
+      return (
+        props.inheritLabel + " (" + effortLabel(props.inheritedEffort) + ")"
+      );
+    }
+
+    if (props.configuredEffort === "") {
+      return "Provider default";
+    }
+
+    return effortLabel(props.configuredEffort);
+  };
+
+  const items = createMemo<Choice[]>(() => {
+    const list: Choice[] = [
+      {
+        id: INHERIT_VALUE,
+        name:
+          props.inheritLabel + " (" + effortLabel(props.inheritedEffort) + ")",
+      },
+    ];
+
+    if (props.inheritedEffort !== null || props.configuredEffort === "") {
+      list.push({ id: "", name: "Provider default" });
+    }
+
+    for (const option of EFFORT_OPTIONS) {
+      list.push(option);
+    }
+
+    if (
+      props.configuredEffort &&
+      !EFFORT_OPTIONS.some((option) => option.id === props.configuredEffort)
+    ) {
+      list.push({ id: props.configuredEffort, name: props.configuredEffort });
+    }
+
+    return list;
+  });
+
+  return (
+    <Dropdown
+      id={props.id}
+      label={props.label}
+      disabled={props.disabled}
+      value={dropdownValue()}
+      displayValue={displayText()}
+      items={items()}
+      onPick={(picked) => {
+        if (picked === INHERIT_VALUE) {
+          props.onChange(null);
+
+          return;
+        }
+
+        props.onChange(picked);
+      }}
+    />
+  );
+}
+
+function BudgetNumberField(props: {
+  label: string;
+  ariaLabel: string;
+  value: number | undefined;
+  inheritedValue: number | null | undefined;
+  inheritedFrom: string;
+  min?: number;
+  step?: string;
+  allowZero?: boolean;
+  allowFloat?: boolean;
+  disabled?: boolean;
+  onCommit: (value: number | null) => void;
+}) {
+  const placeholder = () =>
+    props.inheritedValue != null ? String(props.inheritedValue) : "Unset";
+
+  const commit = (input: HTMLInputElement) => {
+    const raw = input.value.trim();
+
+    if (!raw) {
+      if (props.value !== undefined) {
+        props.onCommit(null);
+      }
+
+      return;
+    }
+
+    const parsed = Number(raw);
+    const valid = props.allowFloat
+      ? Number.isFinite(parsed) && parsed > 0
+      : Number.isSafeInteger(parsed) &&
+        (props.allowZero ? parsed >= 0 : parsed > 0);
+
+    if (!valid) {
+      input.value = props.value != null ? String(props.value) : "";
+
+      return;
+    }
+
+    if (parsed !== props.value) {
+      props.onCommit(parsed);
+    }
+  };
+
+  return (
+    <div class="setting budget-setting">
+      <div class="setting-label">
+        <span>{props.label}</span>
+        <small>
+          {props.value != null
+            ? "Overridden"
+            : props.inheritedValue != null
+              ? "Inherits " +
+                props.inheritedValue +
+                " (" +
+                props.inheritedFrom +
+                ")"
+              : "No limit (" + props.inheritedFrom + ")"}
+        </small>
+      </div>
+      <div class="budget-controls">
+        <input
+          aria-label={props.ariaLabel}
+          type="number"
+          min={props.min ?? (props.allowZero ? 0 : 1)}
+          step={props.step ?? (props.allowFloat ? "any" : "1")}
+          placeholder={placeholder()}
+          disabled={props.disabled}
+          value={props.value != null ? String(props.value) : ""}
+          onChange={(event) => commit(event.currentTarget)}
+          onBlur={(event) => commit(event.currentTarget)}
+        />
+        <Show when={props.value !== undefined}>
+          <button
+            type="button"
+            class="reset-button"
+            disabled={props.disabled}
+            aria-label={"Reset " + props.label}
+            onClick={() => props.onCommit(null)}
+          >
+            Reset
+          </button>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+function DesktopGeneralSettings() {
+  const snapshotData = () => externalSettings();
+  const activeScope = () => scopeSettingsFor(snapshotData(), settingsScope());
+  const context = createMemo(() => {
+    const data = snapshotData();
+
+    return data ? resolveScopeContext(data, settingsScope()) : null;
+  });
+  const config = (): ConfigFile => activeScope()?.config ?? {};
+  const busyState = () =>
+    externalSettingsSaving() || externalSettingsLoading() || !activeScope();
+
+  const applyConfig = (next: ConfigFile) => {
+    void saveExternalSettings(settingsScope(), { config: next });
+  };
+
+  const defaultProviderItems = createMemo<Choice[]>(() => {
+    const inherited =
+      context()?.inheritedDefault.provider ?? DEFAULT_AGENT.provider;
+    const prefix =
+      settingsScope() === "global"
+        ? "Built-in (" + providerName(inherited) + ")"
+        : "Inherit (" + providerName(inherited) + ")";
+
+    return [{ id: INHERIT_VALUE, name: prefix }, ...providers];
+  });
+
+  const effectiveDefaultProvider = () =>
+    config().provider ??
+    context()?.inheritedDefault.provider ??
+    DEFAULT_AGENT.provider;
+
+  const defaultModelBase = () => {
+    const inherited = context()?.inheritedDefault;
+
+    if (!inherited) {
+      return null;
+    }
+
+    return config().provider && config().provider !== inherited.provider
+      ? null
+      : (inherited.model ?? null);
+  };
+
+  const defaultEffortBase = () => {
+    const inherited = context()?.inheritedDefault;
+
+    if (!inherited) {
+      return null;
+    }
+
+    return config().provider && config().provider !== inherited.provider
+      ? null
+      : (inherited.effort ?? null);
+  };
+
+  const inheritLabel = () =>
+    settingsScope() === "global" ? "Built-in" : "Inherit";
+
+  return (
+    <>
+      <p>
+        External defaults written outside the repository. Project settings
+        override Global settings; new plans inherit these unless overridden.
+      </p>
+      <ScopeSwitcher kind="config" />
+      <Show when={externalSettingsError()}>
+        <div class="settings-alert" role="alert">
+          <span>{externalSettingsError()}</span>
+          <button
+            type="button"
+            class="inline-action"
+            onClick={() => void loadExternalSettings()}
+          >
+            Retry
+          </button>
+        </div>
+      </Show>
+      <Show
+        when={activeScope() && context()}
+        fallback={
+          <p class="settings-loading">
+            {externalSettingsLoading()
+              ? "Loading external settings…"
+              : "External settings unavailable."}
+          </p>
+        }
+      >
+        <div class="setting-group-head">
+          <h2>Default agent</h2>
+          <button
+            type="button"
+            class="reset-button"
+            disabled={busyState() || !hasDefaultOverride(config())}
+            onClick={() => applyConfig(resetDefaultPatch(config()))}
+          >
+            Reset default
+          </button>
+        </div>
+        <div class="setting">
+          <div class="setting-label">
+            <span>Default provider</span>
+            <small>
+              {config().provider
+                ? "Set in " + scopeLabel(settingsScope())
+                : "Inherits from " +
+                  scopeLabel(context()!.inheritedDefaultScope)}
+            </small>
+          </div>
+          <Dropdown
+            id="default-provider"
+            label="Default provider"
+            disabled={busyState()}
+            value={config().provider ?? INHERIT_VALUE}
+            items={defaultProviderItems()}
+            displayValue={
+              config().provider
+                ? providerName(config().provider!)
+                : inheritLabel() +
+                  " (" +
+                  providerName(context()!.inheritedDefault.provider) +
+                  ")"
+            }
+            onPick={(picked) => {
+              if (picked === INHERIT_VALUE) {
+                applyConfig(updateDefaultPatch(config(), { provider: null }));
+
+                return;
+              }
+
+              const maybeProvider = providerById(picked);
+
+              if (maybeProvider) {
+                void loadModels(maybeProvider);
+              }
+
+              applyConfig(
+                updateDefaultPatch(config(), {
+                  provider: picked as ProviderId,
+                }),
+              );
+            }}
+          />
+        </div>
+        <div class="setting">
+          <div class="setting-label">
+            <span>Default model</span>
+            <small>
+              {config().model !== undefined
+                ? config().model === ""
+                  ? "Cleared to provider default"
+                  : "Set in " + scopeLabel(settingsScope())
+                : "Inherits from " +
+                  (config().provider
+                    ? providerName(config().provider!) + " default"
+                    : scopeLabel(context()!.inheritedDefaultScope))}
+            </small>
+          </div>
+          <ModelSettingField
+            id="default-model"
+            label="Default model"
+            providerId={effectiveDefaultProvider()}
+            configuredModel={config().model}
+            inheritedModel={defaultModelBase()}
+            inheritLabel={inheritLabel()}
+            disabled={busyState()}
+            onChange={(value) =>
+              applyConfig(updateDefaultPatch(config(), { model: value }))
+            }
+          />
+        </div>
+        <div class="setting">
+          <div class="setting-label">
+            <span>Default effort</span>
+            <small>
+              {config().effort !== undefined
+                ? config().effort === ""
+                  ? "Cleared to provider default"
+                  : "Set in " + scopeLabel(settingsScope())
+                : "Inherits from " +
+                  scopeLabel(context()!.inheritedDefaultScope)}
+            </small>
+          </div>
+          <EffortSettingField
+            id="default-effort"
+            label="Default effort"
+            configuredEffort={config().effort}
+            inheritedEffort={defaultEffortBase()}
+            inheritLabel={inheritLabel()}
+            disabled={busyState()}
+            onChange={(value) =>
+              applyConfig(updateDefaultPatch(config(), { effort: value }))
+            }
+          />
+        </div>
+        <div class="setting-group-head">
+          <h2>Budget</h2>
+          <button
+            type="button"
+            class="reset-button"
+            disabled={busyState() || !config().budget}
+            onClick={() => applyConfig(resetBudget(config()))}
+          >
+            Reset budget
+          </button>
+        </div>
+        <BudgetNumberField
+          label="Iterations"
+          ariaLabel="Default iterations"
+          value={config().budget?.experiments}
+          inheritedValue={context()!.inheritedBudget.experiments}
+          inheritedFrom={scopeLabel(
+            context()!.inheritedBudgetSources.experiments,
+          )}
+          disabled={busyState()}
+          onCommit={(value) =>
+            applyConfig(updateBudgetField(config(), "experiments", value))
+          }
+        />
+        <BudgetNumberField
+          label="Time limit (seconds)"
+          ariaLabel="Time limit seconds"
+          value={config().budget?.seconds}
+          inheritedValue={context()!.inheritedBudget.seconds}
+          inheritedFrom={scopeLabel(context()!.inheritedBudgetSources.seconds)}
+          disabled={busyState()}
+          onCommit={(value) =>
+            applyConfig(updateBudgetField(config(), "seconds", value))
+          }
+        />
+        <BudgetNumberField
+          label="Step timeout (seconds)"
+          ariaLabel="Step timeout seconds"
+          value={config().budget?.step_seconds}
+          inheritedValue={context()!.inheritedBudget.step_seconds}
+          inheritedFrom={scopeLabel(
+            context()!.inheritedBudgetSources.step_seconds,
+          )}
+          disabled={busyState()}
+          onCommit={(value) =>
+            applyConfig(updateBudgetField(config(), "step_seconds", value))
+          }
+        />
+        <BudgetNumberField
+          label="Cost cap (USD)"
+          ariaLabel="Cost cap USD"
+          value={config().budget?.cost_usd}
+          inheritedValue={context()!.inheritedBudget.cost_usd}
+          inheritedFrom={scopeLabel(context()!.inheritedBudgetSources.cost_usd)}
+          min={0.01}
+          step="any"
+          allowFloat={true}
+          disabled={busyState()}
+          onCommit={(value) =>
+            applyConfig(updateBudgetField(config(), "cost_usd", value))
+          }
+        />
+        <details class="budget-more">
+          <summary>
+            More budget limits
+            <Icon name="down" />
+          </summary>
+          <BudgetNumberField
+            label="Explore follow-ups"
+            ariaLabel="Explore follow-ups"
+            value={config().budget?.explore}
+            inheritedValue={context()!.inheritedBudget.explore}
+            inheritedFrom={scopeLabel(
+              context()!.inheritedBudgetSources.explore,
+            )}
+            allowZero={true}
+            disabled={busyState()}
+            onCommit={(value) =>
+              applyConfig(updateBudgetField(config(), "explore", value))
+            }
+          />
+          <BudgetNumberField
+            label="Disk limit (MiB)"
+            ariaLabel="Disk limit MiB"
+            value={config().budget?.disk_mb}
+            inheritedValue={context()!.inheritedBudget.disk_mb}
+            inheritedFrom={scopeLabel(
+              context()!.inheritedBudgetSources.disk_mb,
+            )}
+            disabled={busyState()}
+            onCommit={(value) =>
+              applyConfig(updateBudgetField(config(), "disk_mb", value))
+            }
+          />
+        </details>
+      </Show>
+    </>
+  );
+}
+
+function RoleRoutingRow(props: {
+  role: RoleName;
+  scope: SettingsScope;
+  config: ConfigFile;
+  inheritedAgent: Agent;
+  inheritedSource: string;
+  disabled: boolean;
+  onUpdate: (next: ConfigFile) => void;
+}) {
+  const meta = () => ROLE_META[props.role];
+  const patch = (): AgentPatch | undefined => props.config.roles?.[props.role];
+  const overridden = () => hasRoleOverride(props.config, props.role);
+  const effectiveProvider = () =>
+    effectivePatchProvider(props.inheritedAgent, patch());
+  const modelBase = () =>
+    effectivePatchModelBase(props.inheritedAgent, patch());
+  const effortBase = () =>
+    effectivePatchEffortBase(props.inheritedAgent, patch());
+
+  const providerItems = createMemo<Choice[]>(() => [
+    {
+      id: INHERIT_VALUE,
+      name: "Inherit (" + providerName(props.inheritedAgent.provider) + ")",
+    },
+    ...providers,
+  ]);
+
+  return (
+    <div class="role-card" data-role={props.role}>
+      <div class="role-card-head">
+        <div>
+          <h3>{meta().label}</h3>
+          <small>{meta().summary}</small>
+        </div>
+        <div class="role-card-actions">
+          <span class={overridden() ? "source-tag active" : "source-tag"}>
+            {overridden()
+              ? scopeLabel(props.scope) + " override"
+              : "Inherits " + props.inheritedSource}
+          </span>
+          <button
+            type="button"
+            class="reset-button"
+            disabled={props.disabled || !overridden()}
+            aria-label={"Reset " + meta().label + " override"}
+            onClick={() =>
+              props.onUpdate(resetRolePatch(props.config, props.role))
+            }
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+      <div class="role-fields">
+        <div class="role-field">
+          <label>Provider</label>
+          <Dropdown
+            id={"role-" + props.role + "-provider"}
+            label={meta().label + " provider"}
+            disabled={props.disabled}
+            value={patch()?.provider ?? INHERIT_VALUE}
+            displayValue={
+              patch()?.provider
+                ? providerName(patch()!.provider!)
+                : "Inherit (" +
+                  providerName(props.inheritedAgent.provider) +
+                  ")"
+            }
+            items={providerItems()}
+            onPick={(picked) => {
+              if (picked === INHERIT_VALUE) {
+                props.onUpdate(
+                  updateRolePatch(props.config, props.role, { provider: null }),
+                );
+
+                return;
+              }
+
+              const maybeProvider = providerById(picked);
+
+              if (maybeProvider) {
+                void loadModels(maybeProvider);
+              }
+
+              props.onUpdate(
+                updateRolePatch(props.config, props.role, {
+                  provider: picked as ProviderId,
+                }),
+              );
+            }}
+          />
+        </div>
+        <div class="role-field">
+          <label>Model</label>
+          <ModelSettingField
+            id={"role-" + props.role + "-model"}
+            label={meta().label + " model"}
+            providerId={effectiveProvider()}
+            configuredModel={patch()?.model}
+            inheritedModel={modelBase()}
+            inheritLabel="Inherit"
+            disabled={props.disabled}
+            onChange={(value) =>
+              props.onUpdate(
+                updateRolePatch(props.config, props.role, { model: value }),
+              )
+            }
+          />
+        </div>
+        <div class="role-field">
+          <label>Effort</label>
+          <EffortSettingField
+            id={"role-" + props.role + "-effort"}
+            label={meta().label + " effort"}
+            configuredEffort={patch()?.effort}
+            inheritedEffort={effortBase()}
+            inheritLabel="Inherit"
+            disabled={props.disabled}
+            onChange={(value) =>
+              props.onUpdate(
+                updateRolePatch(props.config, props.role, { effort: value }),
+              )
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DesktopRolesSettings() {
+  const snapshotData = () => externalSettings();
+  const activeScope = () => scopeSettingsFor(snapshotData(), settingsScope());
+  const context = createMemo(() => {
+    const data = snapshotData();
+
+    return data ? resolveScopeContext(data, settingsScope()) : null;
+  });
+  const provenance = createMemo(() => {
+    const data = snapshotData();
+
+    return data ? resolveEffectiveProvenance(data) : null;
+  });
+  const busyState = () =>
+    externalSettingsSaving() || externalSettingsLoading() || !activeScope();
+
+  const applyConfig = (next: ConfigFile) => {
+    void saveExternalSettings(settingsScope(), { config: next });
+  };
+
+  return (
+    <>
+      <p>
+        Route each loop phase to a specific provider, model and reasoning
+        effort. Unset fields inherit from the scope default and parent layers.
+      </p>
+      <ScopeSwitcher kind="config" />
+      <Show when={externalSettingsError()}>
+        <div class="settings-alert" role="alert">
+          <span>{externalSettingsError()}</span>
+          <button
+            type="button"
+            class="inline-action"
+            onClick={() => void loadExternalSettings()}
+          >
+            Retry
+          </button>
+        </div>
+      </Show>
+      <Show
+        when={activeScope() && context() && provenance()}
+        fallback={
+          <p class="settings-loading">
+            {externalSettingsLoading()
+              ? "Loading role routing…"
+              : "Role routing unavailable."}
+          </p>
+        }
+      >
+        <div class="effective-roles-bar" aria-label="Effective role routing">
+          <For each={ROLE_NAMES}>
+            {(roleName) => {
+              const info = () => provenance()![roleName];
+              const providerEntry = () => providerById(info().agent.provider);
+
+              return (
+                <div class="effective-role-cell" data-effective-role={roleName}>
+                  <div class="effective-role-title">
+                    <span>{ROLE_META[roleName].label}</span>
+                    <small>
+                      {scopeLabel(info().scope)}
+                      {info().fromRoleOverride ? " role" : ""}
+                    </small>
+                  </div>
+                  <div class="effective-role-value">
+                    <Show when={providerEntry()}>
+                      {(entry) => (
+                        <img
+                          src={entry().image}
+                          alt=""
+                          width="14"
+                          height="14"
+                        />
+                      )}
+                    </Show>
+                    <b>{agentSummary(info().agent)}</b>
+                  </div>
+                </div>
+              );
+            }}
+          </For>
+        </div>
+        <div class="role-list">
+          <For each={ROLE_NAMES}>
+            {(roleName) => (
+              <RoleRoutingRow
+                role={roleName}
+                scope={settingsScope()}
+                config={activeScope()!.config}
+                inheritedAgent={context()!.inheritedRoles[roleName]}
+                inheritedSource={scopeLabel(
+                  context()!.inheritedRoleSources[roleName],
+                )}
+                disabled={busyState()}
+                onUpdate={applyConfig}
+              />
+            )}
+          </For>
+        </div>
+      </Show>
+    </>
+  );
+}
+
+function DesktopInstructionsSettings() {
+  const snapshotData = () => externalSettings();
+  const activeScope = () => scopeSettingsFor(snapshotData(), settingsScope());
+  const savedText = () => activeScope()?.instructions ?? "";
+  const [edited, setEdited] = createSignal<{
+    key: string;
+    text: string;
+  } | null>(null);
+
+  const currentKey = () =>
+    [
+      selectedRepoPath() ?? "",
+      settingsScope(),
+      activeScope()?.instructions_path ?? "",
+      savedText(),
+    ].join("\0");
+
+  const draft = () => {
+    const entry = edited();
+
+    return entry && entry.key === currentKey() ? entry.text : savedText();
+  };
+
+  const isDirty = () => draft() !== savedText();
+  const byteLength = () => new TextEncoder().encode(draft()).length;
+  const tooLarge = () => byteLength() > MAX_INSTRUCTIONS_BYTES;
+  const busyState = () =>
+    externalSettingsSaving() || externalSettingsLoading() || !activeScope();
+
+  return (
+    <>
+      <p>
+        External agent instructions stored outside the repository. Layered
+        Global → Project → Loop; cannot override Looper safety, protected paths
+        or benchmark rules.
+      </p>
+      <ScopeSwitcher kind="instructions" />
+      <Show when={externalSettingsError()}>
+        <div class="settings-alert" role="alert">
+          <span>{externalSettingsError()}</span>
+          <button
+            type="button"
+            class="inline-action"
+            onClick={() => void loadExternalSettings()}
+          >
+            Retry
+          </button>
+        </div>
+      </Show>
+      <Show
+        when={activeScope()}
+        fallback={
+          <p class="settings-loading">
+            {externalSettingsLoading()
+              ? "Loading instructions…"
+              : "External instructions unavailable."}
+          </p>
+        }
+      >
+        <div class="instructions-editor">
+          <textarea
+            aria-label={scopeLabel(settingsScope()) + " instructions"}
+            placeholder={
+              "Optional guidance for " +
+              scopeLabel(settingsScope()).toLowerCase() +
+              " runs (coding conventions, forbidden patterns, benchmark notes)…"
+            }
+            rows="10"
+            disabled={busyState()}
+            value={draft()}
+            onInput={(event) => {
+              setEdited({
+                key: currentKey(),
+                text: event.currentTarget.value,
+              });
+              setExternalSettingsStatus("");
+            }}
+          />
+          <div class="instructions-footer">
+            <small class={tooLarge() ? "over-limit" : ""}>
+              {byteLength().toLocaleString()} /{" "}
+              {MAX_INSTRUCTIONS_BYTES.toLocaleString()} bytes
+            </small>
+            <div class="instructions-actions">
+              <Show when={savedText().trim().length > 0}>
+                <button
+                  type="button"
+                  disabled={busyState()}
+                  onClick={() => {
+                    setEdited(null);
+                    void saveExternalSettings(settingsScope(), {
+                      instructions: "",
+                    });
+                  }}
+                >
+                  Clear
+                </button>
+              </Show>
+              <Show when={isDirty()}>
+                <button
+                  type="button"
+                  disabled={busyState()}
+                  onClick={() => setEdited(null)}
+                >
+                  Discard
+                </button>
+              </Show>
+              <button
+                type="button"
+                class="primary"
+                disabled={busyState() || !isDirty() || tooLarge()}
+                onClick={() => {
+                  void saveExternalSettings(settingsScope(), {
+                    instructions: draft(),
+                  });
+                }}
+              >
+                {externalSettingsSaving() ? "Saving…" : "Save instructions"}
+              </button>
+            </div>
+          </div>
+        </div>
+        <Show when={snapshotData()?.effective.instructions.trim()}>
+          <details class="instructions-preview">
+            <summary>
+              Effective merged instructions
+              <Icon name="down" />
+            </summary>
+            <pre>{snapshotData()!.effective.instructions}</pre>
+          </details>
+        </Show>
+      </Show>
+    </>
+  );
+}
+
 function Settings() {
   return (
     <section class="settings" aria-label="Settings">
@@ -776,11 +2120,18 @@ function Settings() {
           Back to Looper
         </button>
         <div role="navigation" aria-label="Settings sections">
-          <For each={sections}>
+          <For each={sections()}>
             {([name, icon]) => (
               <button
                 aria-current={settingsPage() === name ? "page" : undefined}
-                onClick={() => setSettingsPage(name)}
+                onClick={() => {
+                  if (name !== "Instructions" && settingsScope() === "loop") {
+                    setSettingsScope("project");
+                  }
+
+                  setSettingsPage(name);
+                  setExternalSettingsStatus("");
+                }}
               >
                 <Icon name={icon} />
                 {name}
@@ -792,45 +2143,63 @@ function Settings() {
       <div class="preferences">
         <h1>{settingsPage()}</h1>
         <Show when={settingsPage() === "General"}>
-          <p>Defaults for new objectives on this device.</p>
-          <div class="setting">
-            Default provider
-            <Dropdown
-              id="default-provider"
-              label="Default provider"
-              value={preferences().provider}
-              items={enabledProviders()}
-              onPick={(provider) => savePreferences({ provider })}
-            />
-          </div>
-          <label class="setting">
-            Iterations
-            <input
-              aria-label="Default iterations"
-              type="number"
-              min="1"
-              required
-              value={preferences().iterations}
-              onInput={(event) => {
-                const input = event.currentTarget;
+          <Show
+            when={invoke}
+            fallback={
+              <>
+                <p>Defaults for new objectives on this device.</p>
+                <div class="setting">
+                  Default provider
+                  <Dropdown
+                    id="default-provider"
+                    label="Default provider"
+                    value={preferences().provider}
+                    items={enabledProviders()}
+                    onPick={(provider) => savePreferences({ provider })}
+                  />
+                </div>
+                <label class="setting">
+                  Iterations
+                  <input
+                    aria-label="Default iterations"
+                    type="number"
+                    min="1"
+                    required
+                    value={preferences().iterations}
+                    onInput={(event) => {
+                      const input = event.currentTarget;
 
-                if (
-                  input.validity.valid &&
-                  Number.isSafeInteger(input.valueAsNumber)
-                ) {
-                  savePreferences({ iterations: input.valueAsNumber });
-                }
-              }}
-              onBlur={(event) => {
-                event.currentTarget.value = String(preferences().iterations);
-              }}
-            />
-          </label>
+                      if (
+                        input.validity.valid &&
+                        Number.isSafeInteger(input.valueAsNumber)
+                      ) {
+                        savePreferences({ iterations: input.valueAsNumber });
+                      }
+                    }}
+                    onBlur={(event) => {
+                      event.currentTarget.value = String(
+                        preferences().iterations,
+                      );
+                    }}
+                  />
+                </label>
+              </>
+            }
+          >
+            <DesktopGeneralSettings />
+          </Show>
+        </Show>
+        <Show when={invoke && settingsPage() === "Roles"}>
+          <DesktopRolesSettings />
+        </Show>
+        <Show when={invoke && settingsPage() === "Instructions"}>
+          <DesktopInstructionsSettings />
         </Show>
         <Show when={settingsPage() === "Providers"}>
           <p>
-            Choose which providers appear in the model picker and set their
-            preferred models. Sign in through each provider’s CLI.
+            {invoke
+              ? "Choose which providers appear in the quick picker. Configure default and per-role routing in General and Roles."
+              : "Choose which providers appear in the model picker and set their preferred models. Sign in through each provider’s CLI."}
           </p>
           <For each={providers}>
             {(provider) => <ProviderRow provider={provider} />}
@@ -1058,7 +2427,33 @@ function AgentSettings() {
     model: string;
   } | null>(null);
 
+  const effectiveRoles = () =>
+    externalSettings()?.effective.agents ?? {
+      orchestrator: DEFAULT_AGENT,
+      experiment: DEFAULT_AGENT,
+      verification: DEFAULT_AGENT,
+    };
+
+  const desktopOverride = () => (invoke ? oneRunAgent() : null);
+  const splitRoles = () =>
+    Boolean(invoke && !desktopOverride() && hasDistinctRoles(effectiveRoles()));
+
   const choice = () => {
+    if (invoke) {
+      const override = desktopOverride();
+
+      if (override) {
+        return override;
+      }
+
+      const experiment = effectiveRoles().experiment;
+
+      return {
+        provider: experiment.provider,
+        model: experiment.model ?? "",
+      };
+    }
+
     const provider = preferences().provider;
     const maybeSelection = selection();
 
@@ -1077,7 +2472,50 @@ function AgentSettings() {
   const [open, setOpen] = createSignal(false);
   const [cursor, setCursor] = createSignal(0);
   const source = () =>
-    providers.find((provider) => provider.id === choice().provider)!;
+    providers.find((provider) => provider.id === choice().provider) ??
+    providers[0];
+  const triggerLabel = () =>
+    splitRoles() ? "Configured roles" : modelLabel(choice());
+
+  const triggerTitle = () => {
+    if (invoke) {
+      if (desktopOverride()) {
+        return (
+          "One-run override · " + source().name + " · " + modelLabel(choice())
+        );
+      }
+
+      if (splitRoles()) {
+        const roles = effectiveRoles();
+
+        return [
+          "Configured roles",
+          "Orchestrator: " + agentSummary(roles.orchestrator),
+          "Experiment: " + agentSummary(roles.experiment),
+          "Verification: " + agentSummary(roles.verification),
+        ].join(" · ");
+      }
+
+      return "Configured · " + agentSummary(effectiveRoles().experiment);
+    }
+
+    return source().name + " · " + modelLabel(choice());
+  };
+
+  const triggerAriaLabel = () => {
+    if (invoke && desktopOverride()) {
+      return (
+        "One-run model override, " + source().name + ", " + modelLabel(choice())
+      );
+    }
+
+    if (splitRoles()) {
+      return "Model, Configured roles";
+    }
+
+    return "Model, " + source().name + ", " + modelLabel(choice());
+  };
+
   const options = createMemo(() => {
     if (!open()) {
       return [];
@@ -1222,7 +2660,12 @@ function AgentSettings() {
   };
 
   const submit = (entry: Choice) => {
-    choose({ provider: scope(), model: entry.id });
+    if (invoke) {
+      setOneRunAgent({ provider: scope(), model: entry.id });
+    } else {
+      choose({ provider: scope(), model: entry.id });
+    }
+
     close(true);
   };
 
@@ -1300,14 +2743,26 @@ function AgentSettings() {
 
   return (
     <div class="provider">
-      <input type="hidden" name="provider" value={choice().provider} />
+      <input
+        type="hidden"
+        name="provider"
+        value={invoke ? (desktopOverride()?.provider ?? "") : choice().provider}
+      />
       <input
         type="hidden"
         name="model"
         value={
-          choice().model ||
-          (choice().provider === "t3" ? defaultModel("t3")?.id : "") ||
-          ""
+          invoke
+            ? desktopOverride()
+              ? desktopOverride()!.model ||
+                (desktopOverride()!.provider === "t3"
+                  ? defaultModel("t3")?.id
+                  : "") ||
+                ""
+              : ""
+            : choice().model ||
+              (choice().provider === "t3" ? defaultModel("t3")?.id : "") ||
+              ""
         }
       />
       <button
@@ -1317,8 +2772,8 @@ function AgentSettings() {
         aria-haspopup="dialog"
         aria-controls="model-menu"
         aria-expanded={ariaBoolean(open())}
-        aria-label={"Model, " + source().name + ", " + modelLabel(choice())}
-        title={source().name + " · " + modelLabel(choice())}
+        aria-label={triggerAriaLabel()}
+        title={triggerTitle()}
         onClick={() => {
           if (open()) {
             close(true);
@@ -1331,9 +2786,20 @@ function AgentSettings() {
         }}
       >
         <img src={source().image} alt="" width="17" height="17" />
-        <span>{modelLabel(choice())}</span>
+        <span>{triggerLabel()}</span>
         <Icon name="down" />
       </button>
+      <Show when={desktopOverride()}>
+        <button
+          type="button"
+          class="override-chip"
+          aria-label="Reset one-run model override"
+          title="One-run override active. Click to use configured roles."
+          onClick={() => setOneRunAgent(null)}
+        >
+          1-run ×
+        </button>
+      </Show>
       <div
         id="model-menu"
         role="dialog"
@@ -1371,7 +2837,9 @@ function AgentSettings() {
             )}
           </For>
         </div>
-        <div class="model-content">
+        <div
+          class={invoke ? "model-content with-override-bar" : "model-content"}
+        >
           <div class="search">
             <Icon name="search" />
             <input
@@ -1402,7 +2870,8 @@ function AgentSettings() {
                   id={"model-row-" + index()}
                   role="option"
                   aria-selected={ariaBoolean(
-                    choice().provider === scope() &&
+                    (!invoke || Boolean(desktopOverride())) &&
+                      choice().provider === scope() &&
                       entry.id === choice().model,
                   )}
                   class={current() === index() ? "active" : ""}
@@ -1415,6 +2884,7 @@ function AgentSettings() {
                   <span>{entry.name}</span>
                   <Show
                     when={
+                      (!invoke || Boolean(desktopOverride())) &&
                       choice().provider === scope() &&
                       entry.id === choice().model
                     }
@@ -1442,6 +2912,26 @@ function AgentSettings() {
               </li>
             </Show>
           </ul>
+          <Show when={invoke}>
+            <div class="override-bar">
+              <span>
+                {desktopOverride()
+                  ? "One-run override active"
+                  : "Overrides all roles for this run only"}
+              </span>
+              <Show when={desktopOverride()}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOneRunAgent(null);
+                    close(true);
+                  }}
+                >
+                  Use config
+                </button>
+              </Show>
+            </div>
+          </Show>
         </div>
       </div>
     </div>
@@ -1489,19 +2979,26 @@ function Setup() {
 
         drafts.delete(projectKey());
         const form = new FormData(event.currentTarget);
-        const options = [
-          "--provider",
-          String(form.get("provider") ?? ""),
-          "--experiments",
-          String(preferences().iterations),
-        ];
-        const model = String(form.get("model") ?? "").trim();
+        const args = invoke
+          ? buildInitArgs({
+              mode: "desktop",
+              objective: objective().trim(),
+              overrideAgent: oneRunAgent()
+                ? {
+                    provider: String(form.get("provider") ?? ""),
+                    model: String(form.get("model") ?? ""),
+                  }
+                : null,
+            })
+          : buildInitArgs({
+              mode: "browser",
+              objective: objective().trim(),
+              browserProvider: String(form.get("provider") ?? ""),
+              browserModel: String(form.get("model") ?? ""),
+              browserExperiments: preferences().iterations,
+            });
 
-        if (model) {
-          options.push("--model", model);
-        }
-
-        execute("Drafting plan", "init", ...options, "--", objective().trim());
+        execute("Drafting plan", ...args);
       }}
     >
       <Loop paused={!preferences().animate || !!settingsPage()} />
@@ -1533,6 +3030,7 @@ function Setup() {
         />
         <div class="tools">
           <AgentSettings />
+
           <button
             class="primary"
             title="Draft plan (Cmd or Ctrl + Enter)"
@@ -1883,6 +3381,9 @@ function Overview() {
               {(entry) => <img src={entry().image} alt={entry().name} />}
             </Show>
             {modelLabel(activeAgent())}
+            <Show when={activeAgent().effort}>
+              {" · " + effortLabel(activeAgent().effort)}
+            </Show>
             <span>{snapshot()!.elapsed}</span>
           </div>
           <h1>{plan().objective}</h1>
@@ -2089,56 +3590,53 @@ const countLabel = (count: number, unit: string) =>
 
 function Review(props: { plan: Plan }) {
   const method = () => props.plan.method;
-
-  const verifier = () => {
-    const verification = props.plan.agents.verification;
-    const experiment = props.plan.agents.experiment;
-
-    if (
-      !verification ||
-      (verification.provider === experiment.provider &&
-        (verification.model ?? "") === (experiment.model ?? ""))
-    ) {
-      return null;
-    }
-
-    return verification;
-  };
+  const roles = () => effectiveRolesForPlan(props.plan);
 
   return (
     <section class="review">
       <h3>{props.plan.objective}</h3>
       <dl>
-        <dt>Model</dt>
+        <dt>Roles</dt>
         <dd>
-          {
-            providers.find(
-              (provider) =>
-                provider.id === props.plan.agents.experiment.provider,
-            )?.name
-          }{" "}
-          · {modelLabel(props.plan.agents.experiment)}
+          <ul class="review-roles" aria-label="Effective roles">
+            <For each={ROLE_NAMES}>
+              {(roleName) => {
+                const agent = () => roles()[roleName];
+                const providerEntry = () => providerById(agent().provider);
+
+                return (
+                  <li data-review-role={roleName}>
+                    <span class="review-role-name">
+                      {ROLE_META[roleName].label}
+                    </span>
+                    <span class="review-role-agent">
+                      <Show when={providerEntry()}>
+                        {(entry) => (
+                          <img
+                            src={entry().image}
+                            alt=""
+                            width="13"
+                            height="13"
+                          />
+                        )}
+                      </Show>
+                      {agentSummary(agent())}
+                    </span>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
         </dd>
-        <Show when={verifier()}>
-          {(agent) => (
-            <>
-              <dt>Verifier</dt>
-              <dd>
-                {
-                  providers.find((provider) => provider.id === agent().provider)
-                    ?.name
-                }{" "}
-                · {modelLabel(agent())}
-              </dd>
-            </>
-          )}
-        </Show>
         <dt>Goal</dt>
         <dd>{describeGoal(method())}</dd>
         <dt>Budget</dt>
         <dd>
           {countLabel(props.plan.budget.experiments, "iteration")} ·{" "}
           {countLabel(props.plan.budget.seconds, "second")}
+          <Show when={props.plan.budget.cost_usd != null}>
+            {" · $" + format(props.plan.budget.cost_usd)}
+          </Show>
         </dd>
         <Show when={hasMetric(method())}>
           <dt>Sampling</dt>
@@ -2621,7 +4119,7 @@ function App() {
           document
             .querySelector<HTMLButtonElement>(".settings-button")
             ?.focus();
-          setSettingsPage("General");
+          openSettings("General");
         } else if (
           event.key === "Escape" &&
           settingsPage() &&
@@ -2753,7 +4251,13 @@ function App() {
             aria-keyshortcuts="Meta+, Control+,"
             aria-pressed={ariaBoolean(!!settingsPage())}
             disabled={choosing()}
-            onClick={() => setSettingsPage(settingsPage() ? "" : "General")}
+            onClick={() => {
+              if (settingsPage()) {
+                setSettingsPage("");
+              } else {
+                openSettings("General");
+              }
+            }}
           >
             <Icon name="settings" />
           </button>

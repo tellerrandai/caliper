@@ -1,6 +1,103 @@
 export interface Agent {
   provider: string;
   model?: string | null;
+  effort?: string | null;
+}
+export type ProviderId =
+  | "codex"
+  | "claude"
+  | "grok"
+  | "antigravity"
+  | "opencode"
+  | "t3";
+export type RoleName = "orchestrator" | "experiment" | "verification";
+export type SettingsScope = "global" | "project" | "loop";
+export interface Roles {
+  orchestrator: Agent;
+  experiment: Agent;
+  verification: Agent;
+}
+export interface AgentPatch {
+  provider?: ProviderId;
+  model?: string;
+  effort?: string;
+}
+export interface RoleOverrides {
+  orchestrator?: AgentPatch;
+  experiment?: AgentPatch;
+  verification?: AgentPatch;
+}
+export interface Budget {
+  experiments: number;
+  seconds: number;
+  step_seconds: number;
+  explore: number;
+  reflect_after: number;
+  reflections: number;
+  disk_mb: number;
+  cost_usd?: number | null;
+}
+export interface BudgetOverrides {
+  experiments?: number;
+  seconds?: number;
+  step_seconds?: number;
+  explore?: number;
+  disk_mb?: number;
+  cost_usd?: number;
+}
+export interface ConfigFile {
+  provider?: ProviderId;
+  model?: string;
+  effort?: string;
+  roles?: RoleOverrides;
+  budget?: BudgetOverrides;
+}
+export interface InstructionLayer {
+  scope: SettingsScope;
+  path: string;
+  content: string;
+}
+export interface ConfigPaths {
+  home: string;
+  global_config: string;
+  global_instructions: string;
+  project_dir?: string | null;
+  project_config?: string | null;
+  project_instructions?: string | null;
+  loop_dir?: string | null;
+  loop_config?: string | null;
+  loop_instructions?: string | null;
+  loop_active: boolean;
+}
+export interface ScopeSettings {
+  scope: SettingsScope;
+  config_path: string;
+  config_exists: boolean;
+  config: ConfigFile;
+  config_toml: string;
+  instructions_path: string;
+  instructions_exists: boolean;
+  instructions: string;
+}
+export interface ResolvedSettings {
+  default_agent: Agent;
+  agents: Roles;
+  budget: Budget;
+  instructions: string;
+  instruction_layers: InstructionLayer[];
+}
+export interface SettingsSnapshot {
+  paths: ConfigPaths;
+  global: ScopeSettings;
+  project?: ScopeSettings | null;
+  loop?: ScopeSettings | null;
+  effective: ResolvedSettings;
+}
+export interface ScopeUpdate {
+  scope: SettingsScope;
+  config?: ConfigFile;
+  config_toml?: string;
+  instructions?: string;
 }
 export interface ModelEntry {
   id: string;
@@ -23,6 +120,7 @@ export interface DropdownProps {
   value: string;
   disabled?: boolean;
   onPick: (id: string) => void;
+  onOpen?: () => void;
   displayValue?: string;
 }
 export interface ListProps extends Omit<DropdownProps, "onPick"> {
@@ -99,7 +197,16 @@ export interface Method {
 export interface Plan {
   objective: string;
   agents: { experiment: Agent; orchestrator?: Agent; verification?: Agent };
-  budget: { seconds: number; experiments: number };
+  budget: {
+    seconds: number;
+    experiments: number;
+    step_seconds?: number;
+    explore?: number;
+    reflect_after?: number;
+    reflections?: number;
+    disk_mb?: number;
+    cost_usd?: number | null;
+  };
   method: Method;
 }
 export interface RecordEntry {
