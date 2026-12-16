@@ -60,6 +60,14 @@ pub fn desktop_path(
         }
     }
     if system_only {
+        // An unpinned shim delegates to the next executable on PATH.
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            let native = PathBuf::from("/opt/homebrew/bin");
+            if native.is_dir() && !paths.contains(&native) {
+                additions.push(native);
+            }
+        }
         paths.splice(0..0, additions);
     } else {
         paths.extend(additions);
