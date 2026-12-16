@@ -11,7 +11,7 @@ download() {
 }
 
 main() {
-    version=0.2.0
+    version=0.3.0
     base="https://github.com/tellerrandai/looper/releases/download/v$version"
     destination="${LOOPER_INSTALL_DIR:-$HOME/.local/bin}"
     case "$(uname -s)" in
