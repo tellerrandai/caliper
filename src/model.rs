@@ -359,4 +359,63 @@ mod tests {
             assert!(Reading::new(values).is_err())
         }
     }
+    fn reading(mean: f64, margin: f64) -> Reading {
+        Reading {
+            mean,
+            margin,
+            ..Reading::default()
+        }
+    }
+
+    #[test]
+    fn uncertainty_in_either_measurement_prevents_promotion() {
+        let method = Method::default();
+        for (baseline_margin, trial_margin) in [(0., 2.), (2., 0.), (3., 4.)] {
+            let best = reading(10., baseline_margin);
+            assert_eq!(
+                method.classify(&best, &reading(9., trial_margin)),
+                Outcome::Inconclusive
+            );
+            assert_eq!(
+                method.classify(&best, &reading(1., trial_margin)),
+                Outcome::Improved
+            );
+        }
+    }
+
+    #[test]
+    fn the_entire_confidence_interval_must_reach_the_target() {
+        for (direction, sign) in [(Direction::Minimize, -1.), (Direction::Maximize, 1.)] {
+            let method = Method {
+                direction,
+                target: Some(10.),
+                ..Method::default()
+            };
+            assert!(!method.reached(&reading(10. + sign, 2.)));
+            assert!(method.reached(&reading(10. + sign * 2., 2.)));
+            assert!(method.reached(&reading(10., 0.)));
+        }
+        assert!(!Method::default().reached(&reading(0., 0.)));
+    }
+
+    #[test]
+    fn protection_is_only_defined_for_paths_within_the_repository() {
+        let mut method = Method {
+            metric: "echo 1".into(),
+            protect: vec!["tests/benchmark.sh".into()],
+            ..Method::default()
+        };
+        method.validate().unwrap();
+        for path in [
+            "",
+            ".",
+            "..",
+            "/tmp/script",
+            "../script",
+            "tests/../../script",
+        ] {
+            method.protect = vec![path.into()];
+            assert!(method.validate().is_err(), "{path:?}");
+        }
+    }
 }

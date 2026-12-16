@@ -191,3 +191,43 @@ impl Job<'_> {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{decode, decode_opencode};
+
+    #[test]
+    fn provider_errors_and_empty_replies_never_become_reports() {
+        for reply in [
+            r#"{"is_error":true,"result":"failed"}"#,
+            r#"{"response":" "}"#,
+            "",
+        ] {
+            assert!(decode(reply).is_err());
+        }
+    }
+
+    #[test]
+    fn unreported_cost_is_distinct_from_free_usage() {
+        assert_eq!(decode("report").unwrap(), ("report".into(), None));
+        assert_eq!(
+            decode(r#"{"result":"report","total_cost_usd":0}"#).unwrap(),
+            ("report".into(), Some(0.))
+        );
+        assert_eq!(
+            decode(r#"{"response":"report","cost_usd":0.25}"#).unwrap(),
+            ("report".into(), Some(0.25))
+        );
+    }
+
+    #[test]
+    fn missing_step_cost_keeps_the_entire_bill_unknown() {
+        let reply = r#"{"type":"step_start"}
+{"type":"text","part":{"text":"draft"}}
+{"type":"step_finish","part":{}}
+{"type":"step_start"}
+{"type":"text","part":{"text":"final"}}
+{"type":"step_finish","part":{"cost":0.5}}"#;
+        assert_eq!(decode_opencode(reply).unwrap(), ("final".into(), None));
+    }
+}
