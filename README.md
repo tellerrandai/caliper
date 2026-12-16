@@ -6,7 +6,7 @@ Looper runs one optimization experiment at a time in a Git repository. Give it a
 
 ## Install
 
-Download [v0.2.0](https://github.com/tellerrandai/looper/releases/tag/v0.2.0). Choose `aarch64` for Apple silicon or ARM64 and `x86_64` for Intel or AMD.
+Download [v0.3.0](https://github.com/tellerrandai/looper/releases/tag/v0.3.0). Choose `aarch64` for Apple silicon or ARM64 and `x86_64` for Intel or AMD.
 
 - **macOS desktop** · Extract the ZIP and move Looper.app to Applications. Requires macOS 14 or later. These builds are unsigned and not notarized.
 - **Linux desktop** · Install the matching Debian package on a compatible system with WebKitGTK 4.1.
