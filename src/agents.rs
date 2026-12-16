@@ -1,7 +1,134 @@
 use crate::{model::*, process::Job, store::*};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::fs;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Base {
+    Best,
+    Experiment(usize),
+    Candidate,
+}
+
+#[derive(Clone)]
+pub(crate) enum Decision {
+    Experiment {
+        idea: Idea,
+        base: Base,
+    },
+    Recheck {
+        experiment: Option<usize>,
+        reason: String,
+    },
+    Pause {
+        reason: String,
+    },
+    Finish {
+        reason: String,
+    },
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct RawDecision {
+    action: Option<String>,
+    hypothesis: String,
+    rationale: String,
+    expected: String,
+    scratchpad: String,
+    #[serde(alias = "from_experiment", alias = "parent_experiment")]
+    from: Option<usize>,
+    #[serde(alias = "experiment_id")]
+    experiment: Option<usize>,
+    #[serde(alias = "message", alias = "question")]
+    reason: String,
+    continue_candidate: bool,
+    abandon_if: String,
+    additional_experiments: usize,
+    blocked: String,
+    stop: bool,
+}
+
+impl RawDecision {
+    fn into_idea(self) -> Idea {
+        Idea {
+            hypothesis: self.hypothesis,
+            rationale: self.rationale,
+            expected: self.expected,
+            scratchpad: self.scratchpad,
+            continue_candidate: self.continue_candidate,
+            abandon_if: self.abandon_if,
+            additional_experiments: self.additional_experiments,
+            blocked: self.blocked,
+            stop: self.stop,
+        }
+    }
+}
+
+fn first_nonempty(values: &[&str]) -> String {
+    values
+        .iter()
+        .map(|value| value.trim())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn target_experiment(from: Option<usize>, experiment: Option<usize>) -> Result<Option<usize>> {
+    let id = match (from, experiment) {
+        (Some(a), Some(b)) => {
+            ensure!(a == b, "Conflicting experiment ids: {a} vs {b}");
+            Some(a)
+        }
+        (a, b) => a.or(b),
+    };
+    if let Some(id) = id {
+        ensure!(id > 0, "Experiment id must be at least 1");
+    }
+    Ok(id)
+}
+
+fn parse_decision(response: &str) -> Result<(Decision, String)> {
+    let raw: RawDecision = object(response)?;
+    let scratchpad = raw.scratchpad.clone();
+    let action = raw
+        .action
+        .as_deref()
+        .map(|value| value.trim().to_ascii_lowercase())
+        .filter(|value| !value.is_empty());
+    let decision = match action.as_deref() {
+        Some("recheck") => Decision::Recheck {
+            experiment: target_experiment(raw.from, raw.experiment)?,
+            reason: first_nonempty(&[&raw.reason, &raw.rationale]),
+        },
+        Some("pause") => Decision::Pause {
+            reason: first_nonempty(&[&raw.reason, &raw.blocked, &raw.rationale]),
+        },
+        Some("finish") => Decision::Finish {
+            reason: first_nonempty(&[&raw.reason, &raw.rationale]),
+        },
+        None if !raw.blocked.trim().is_empty() => Decision::Pause {
+            reason: raw.blocked.trim().to_owned(),
+        },
+        None if raw.stop => Decision::Finish {
+            reason: first_nonempty(&[&raw.reason, &raw.rationale]),
+        },
+        Some("experiment") | None => {
+            let base = match target_experiment(raw.from, raw.experiment)? {
+                Some(id) => Base::Experiment(id),
+                None if raw.continue_candidate => Base::Candidate,
+                None => Base::Best,
+            };
+            Decision::Experiment {
+                idea: raw.into_idea(),
+                base,
+            }
+        }
+        Some(other) => bail!("Unknown orchestrator action: {other}"),
+    };
+    Ok((decision, scratchpad))
+}
 
 pub fn opencode_model(id: &str) -> bool {
     !id.contains(char::is_whitespace)
@@ -177,7 +304,7 @@ impl Job<'_> {
         method.validate()?;
         Ok(method)
     }
-    pub fn select(&mut self, reflect: bool) -> Result<Idea> {
+    pub(crate) fn select(&mut self, note: Option<&str>) -> Result<Decision> {
         self.store.checkout(&self.run.best)?;
         let scratch = fs::read_to_string(self.store.file("scratchpad.md"))?;
         let latest = if self.run.count > 0 {
@@ -186,29 +313,40 @@ impl Job<'_> {
             None
         };
         let context = json!({
+            "best_revision": self.run.best,
             "best": self.run.score,
             "best_evaluation": self.run.best_evaluation,
             "last": latest,
-            "candidate": self.run.candidate,
-            "available_followups": self.run.remaining,
+            "last_note": note,
             "elapsed_seconds": self.run.elapsed() / 1000,
             "experiments": self.run.count,
-            "stale": self.run.stale,
-            "budget": self.plan.budget,
-            "method": self.plan.method
+            "budget": {
+                "experiments": self.plan.budget.experiments,
+                "seconds": self.plan.budget.seconds,
+                "step_seconds": self.plan.budget.step_seconds,
+                "followups_per_non_best_revision": self.plan.budget.explore,
+                "cost_usd": self.plan.budget.cost_usd,
+            },
+            "method": self.plan.method,
         });
-        let action = if reflect {
-            "REFLECT: Review the journal for stagnation, abandon the current approach and choose a fundamentally different direction."
-        } else {
-            "Choose one new hypothesis."
-        };
-        let response=self.ask("orchestrator",&self.plan.agents.orchestrator,format!(
-            "{action} Plan only. Inspect files read-only. Leave implementation, temporary prototypes, tests and measurements to the experiment agent. Consult the scratchpad, index and journal as needed. Never repeat an experiment. Current state {context}. Notes: {}. Return ONLY JSON shaped like {}. Supply a short distinct hypothesis, rationale, expected outcome and updated scratchpad (preserve user instructions, consolidate findings, rejected approaches and strategy). Set continue_candidate only to pursue the unpromoted candidate, with nonempty abandon_if and additional_experiments within the available limit. Otherwise start from best. If blocked, explain in blocked. If exhausted, set stop true.",scratch.chars().take(12000).collect::<String>(),serde_json::to_string(&Idea::default())?),false)?;
-        let idea: Idea = object(&response)?;
-        if !idea.scratchpad.trim().is_empty() {
-            save(&self.store.file("scratchpad.md"), &idea.scratchpad)?;
+        let response = self.ask(
+            "orchestrator",
+            &self.plan.agents.orchestrator,
+            format!(
+                "Decide the next step read-only; leave edits and measurements to the experiment agent and Looper. Inspect history, journal and scratchpad as needed. Current state {context}. Notes: {}. Return ONLY one JSON object:\n\
+- {{\"action\":\"experiment\",\"hypothesis\":\"...\",\"from\":null,\"rationale\":\"\",\"expected\":\"\",\"scratchpad\":\"\"}} to test one distinct hypothesis from best (or set \"from\" to a prior experiment id to revisit its revision)\n\
+- {{\"action\":\"recheck\",\"experiment\":null,\"reason\":\"\",\"scratchpad\":\"\"}} to ask Looper to independently re-evaluate best or a prior experiment id\n\
+- {{\"action\":\"pause\",\"reason\":\"...\",\"scratchpad\":\"\"}} to pause for human input\n\
+- {{\"action\":\"finish\",\"reason\":\"...\",\"scratchpad\":\"\"}} to finish without further experiments",
+                scratch.chars().take(12000).collect::<String>(),
+            ),
+            false,
+        )?;
+        let (decision, scratchpad) = parse_decision(&response)?;
+        if !scratchpad.trim().is_empty() {
+            save(&self.store.file("scratchpad.md"), &scratchpad)?;
         }
-        Ok(idea)
+        Ok(decision)
     }
     pub fn implement(&mut self, pending: &Pending) -> Result<()> {
         self.store.checkout(&pending.parent)?;
@@ -235,7 +373,7 @@ impl Job<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, decode_opencode};
+    use super::{Base, Decision, decode, decode_opencode, parse_decision};
 
     #[test]
     fn provider_errors_and_empty_replies_never_become_reports() {
@@ -270,5 +408,78 @@ mod tests {
 {"type":"text","part":{"text":"final"}}
 {"type":"step_finish","part":{"cost":0.5}}"#;
         assert_eq!(decode_opencode(reply).unwrap(), ("final".into(), None));
+    }
+
+    #[test]
+    fn minimal_choices_and_legacy_ideas_parse_consistently() {
+        let (decision, scratch) = parse_decision(
+            r#"{"action":"experiment","hypothesis":"Try A","from":2,"scratchpad":"notes"}"#,
+        )
+        .unwrap();
+        assert_eq!(scratch, "notes");
+        match decision {
+            Decision::Experiment { idea, base } => {
+                assert_eq!(idea.hypothesis, "Try A");
+                assert_eq!(base, Base::Experiment(2));
+            }
+            _ => panic!("expected experiment decision"),
+        }
+
+        let (decision, _) =
+            parse_decision(r#"{"action":"recheck","experiment":3,"reason":"noisy"}"#).unwrap();
+        match decision {
+            Decision::Recheck { experiment, reason } => {
+                assert_eq!(experiment, Some(3));
+                assert_eq!(reason, "noisy");
+            }
+            _ => panic!("expected recheck decision"),
+        }
+
+        let (decision, _) = parse_decision(r#"{"action":"recheck"}"#).unwrap();
+        assert!(matches!(
+            decision,
+            Decision::Recheck {
+                experiment: None,
+                ..
+            }
+        ));
+
+        let (decision, _) =
+            parse_decision(r#"{"action":"pause","question":"Approve tradeoff?"}"#).unwrap();
+        assert!(matches!(
+            decision,
+            Decision::Pause { reason } if reason == "Approve tradeoff?"
+        ));
+
+        let (decision, _) = parse_decision(r#"{"action":"finish","reason":"Converged"}"#).unwrap();
+        assert!(matches!(
+            decision,
+            Decision::Finish { reason } if reason == "Converged"
+        ));
+
+        // Legacy Idea compatibility without elaborate continuation fields.
+        let (decision, _) =
+            parse_decision(r#"{"hypothesis":"Follow up","continue_candidate":true}"#).unwrap();
+        assert!(matches!(
+            decision,
+            Decision::Experiment {
+                base: Base::Candidate,
+                ..
+            }
+        ));
+
+        let (decision, _) = parse_decision(r#"{"blocked":"Need credentials"}"#).unwrap();
+        assert!(matches!(
+            decision,
+            Decision::Pause { reason } if reason == "Need credentials"
+        ));
+
+        let (decision, _) = parse_decision(r#"{"stop":true}"#).unwrap();
+        assert!(matches!(decision, Decision::Finish { .. }));
+
+        // Invalid actions and ids are rejected.
+        assert!(parse_decision(r#"{"action":"promote","experiment":1}"#).is_err());
+        assert!(parse_decision(r#"{"action":"experiment","hypothesis":"X","from":0}"#).is_err());
+        assert!(parse_decision(r#"{"action":"recheck","from":1,"experiment":2}"#).is_err());
     }
 }

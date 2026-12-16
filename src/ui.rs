@@ -280,10 +280,7 @@ impl Monitor {
                     "{} experiments   ·   {}s total   ·   {}s per command   ·   {} MB",
                     budget.experiments, budget.seconds, budget.step_seconds, budget.disk_mb
                 ),
-                format!(
-                    "{} follow-ups   ·   reflect after {}   ·   {} redirections",
-                    budget.explore, budget.reflect_after, budget.reflections
-                ),
+                format!("{} follow-ups per non-best revision", budget.explore),
             ]);
             if let Some(cost) = budget.cost_usd {
                 lines.push(format!("Cost limit   ${cost:.2} (reported spend)"))
