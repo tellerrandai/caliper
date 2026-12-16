@@ -40,53 +40,110 @@ export interface Preferences {
   wrap: boolean;
   sidebar?: boolean;
 }
-interface Reading {
+export interface Reading {
+  samples?: number[];
   mean: number;
+  margin?: number;
+}
+export interface Rubric {
+  criteria: string[];
+  instructions?: string;
+}
+export interface CheckResult {
+  command: string;
+  passed: boolean;
+  exit_code?: number | null;
+  output?: string;
+}
+export interface CheckSummary {
+  passed: number;
+  total: number;
+  results: CheckResult[];
+}
+export type QualitativeVerdict =
+  | "improved"
+  | "regressed"
+  | "inconclusive"
+  | "invalid";
+export interface CriterionAssessment {
+  criterion: string;
+  met: boolean;
+  evidence: string;
+}
+export interface QualitativeAssessment {
+  verdict?: QualitativeVerdict | null;
+  satisfied: boolean;
+  summary: string;
+  evidence?: string[];
+  criteria?: CriterionAssessment[];
+}
+export interface Evaluation {
+  checks?: CheckSummary | null;
+  reading?: Reading | null;
+  qualitative?: QualitativeAssessment | null;
+}
+export interface Method {
+  direction: string;
+  unit: string;
+  target?: number | null;
+  setup?: string;
+  metric: string;
+  checks: string[];
+  protect: string[];
+  rationale?: string;
+  samples: number;
+  warmups: number;
+  min_gain?: number;
+  rubric?: Rubric | null;
 }
 export interface Plan {
   objective: string;
-  agents: { experiment: Agent; orchestrator?: Agent };
+  agents: { experiment: Agent; orchestrator?: Agent; verification?: Agent };
   budget: { seconds: number; experiments: number };
-  method: {
-    direction: string;
-    unit: string;
-    target?: number | null;
-    setup?: string;
-    metric: string;
-    checks: string[];
-    protect: string[];
-    rationale?: string;
-    samples: number;
-    warmups: number;
-  };
+  method: Method;
+}
+export interface RecordEntry {
+  id: number;
+  hypothesis: string;
+  outcome: string;
+  reading?: Reading | null;
+  evaluation?: Evaluation | null;
+  reason?: string;
+}
+export interface RunState {
+  baseline?: string;
+  best?: string;
+  applied_revision?: string | null;
+  initial?: Reading | null;
+  score?: Reading | null;
+  baseline_evaluation?: Evaluation | null;
+  best_evaluation?: Evaluation | null;
+  status: string;
+  phase?: string;
+  message?: string;
+  approved?: string;
+  count: number;
+  pending?: { idea: { hypothesis: string } } | null;
 }
 export interface Dashboard {
   project: string;
   plan?: Plan | null;
-  records: {
-    id: number;
-    hypothesis: string;
-    outcome: string;
-    reading?: Reading | null;
-  }[];
+  records: RecordEntry[];
   gain: string;
   elapsed: string;
   action: "init" | "run" | "stop" | "resume" | "diff" | "plan";
-  run: {
-    best?: string;
-    initial?: Reading | null;
-    score?: Reading | null;
-    status: string;
-    phase?: string;
-    message?: string;
-    approved?: string;
-    count: number;
-    pending?: { idea: { hypothesis: string } } | null;
-  };
+  run: RunState;
+}
+export interface ExperimentDetail {
+  record: RecordEntry;
+  rationale?: string;
+  expected?: string;
+  report?: string;
 }
 export interface Panel {
   title: string;
   plan?: Plan;
+  experiment?: ExperimentDetail;
   text?: string;
   digest?: string;
   applied?: boolean;
@@ -95,8 +152,8 @@ export interface Panel {
 export type CommandResult =
   | string
   | {
-      result?: NonNullable<Dashboard["records"]>[number] & { reason?: string };
-      idea?: { idea?: { rationale?: string } };
+      result?: RecordEntry;
+      idea?: { idea?: { rationale?: string; expected?: string } };
       report?: string;
       patch?: string;
       revision?: string;

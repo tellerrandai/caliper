@@ -7,7 +7,7 @@
     "format": "(cd .. && oxfmt --write web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json) && oxlint --fix --deny-warnings . && (cd .. && oxfmt --write web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json)",
     "format:check": "cd .. && oxfmt --check web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json",
     "lint": "oxlint --deny-warnings .",
-    "test": "node --test patch.test.ts && node test.ts",
+    "test": "node --test patch.test.ts evaluation.test.ts && node test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
