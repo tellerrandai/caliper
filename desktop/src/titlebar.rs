@@ -1,6 +1,6 @@
 use block2::RcBlock;
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSEvent, NSEventMask, NSEventType, NSWindowStyleMask};
+use objc2_app_kit::{NSEvent, NSEventMask, NSEventType, NSView, NSWindow, NSWindowStyleMask};
 use std::ptr::{NonNull, null_mut};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -9,8 +9,31 @@ const CONTROL_END: f64 = 84.0;
 static RIGHT_INSET: AtomicUsize = AtomicUsize::new(usize::MAX);
 
 #[tauri::command]
-pub fn set_header_inset(inset: usize) {
+pub async fn set_header_inset(inset: usize) {
     RIGHT_INSET.store(inset, Ordering::Relaxed);
+}
+
+pub fn focus_webview(webview: &tauri::Webview) {
+    let _ = webview.with_webview(|platform| {
+        let ns_window = platform.ns_window().cast::<NSWindow>();
+        let wk_view = platform.inner().cast::<NSView>();
+        if ns_window.is_null() || wk_view.is_null() {
+            return;
+        }
+        // `with_webview` runs on the AppKit main thread while both objects are alive.
+        let (window, view) = unsafe { (&*ns_window, &*wk_view) };
+        window.setInitialFirstResponder(Some(view));
+        if window.isKeyWindow() {
+            let webview_is_responder = window
+                .firstResponder()
+                .and_then(|responder| responder.downcast::<NSView>().ok())
+                .is_some_and(|responder| responder.isDescendantOf(view));
+            if !webview_is_responder {
+                window.makeFirstResponder(Some(view));
+            }
+            window.invalidateCursorRectsForView(view);
+        }
+    });
 }
 
 fn draggable(x: f64, top: f64, width: f64, inset: usize) -> bool {
@@ -93,6 +116,7 @@ pub fn install(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::
         )
     }
     .ok_or("Could not install title bar event handler")?;
+    focus_webview(window.as_ref());
     Ok(())
 }
 
@@ -133,5 +157,12 @@ mod tests {
             assert!(!draggable(150., 20., width, usize::MAX));
             assert!(draggable(width - 20., 20., width, 0));
         }
+    }
+
+    #[test]
+    fn set_header_inset_updates_right_inset_asynchronously() {
+        tauri::async_runtime::block_on(set_header_inset(180));
+        assert_eq!(RIGHT_INSET.load(Ordering::Relaxed), 180);
+        tauri::async_runtime::block_on(set_header_inset(usize::MAX));
     }
 }
