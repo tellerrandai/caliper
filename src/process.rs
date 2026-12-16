@@ -1,10 +1,12 @@
 use crate::{model::*, store::*};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
-    env, fs,
+    env,
+    ffi::OsStr,
+    fs,
     io::{Read, Seek, SeekFrom},
-    os::unix::process::CommandExt,
-    path::PathBuf,
+    os::unix::{fs::DirBuilderExt, process::CommandExt},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
     thread,
@@ -13,6 +15,57 @@ use std::{
 
 pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 const MAX_OUTPUT: u64 = 256 * 1024;
+const PNPM_ENV_DIRS: &[(&str, &str)] = &[
+    ("store_dir", "store"),
+    ("cache_dir", "cache"),
+    ("state_dir", "state"),
+    ("global_dir", "global"),
+    ("global_bin_dir", "global-bin"),
+    ("global_virtual_store_dir", "global-virtual-store"),
+];
+
+fn is_overridden_pnpm_env(key: &OsStr) -> bool {
+    let Some(name) = key.to_str() else {
+        return false;
+    };
+    let lower = name.to_ascii_lowercase();
+    let Some(suffix) = lower
+        .strip_prefix("pnpm_config_")
+        .or_else(|| lower.strip_prefix("npm_config_"))
+    else {
+        return false;
+    };
+    let normalized = suffix.replace('-', "_");
+    normalized == "virtual_store_dir"
+        || PNPM_ENV_DIRS
+            .iter()
+            .any(|(setting, _)| *setting == normalized)
+}
+
+fn configure_sandbox_env(command: &mut Command, temp: &Path) -> Result<()> {
+    let runtime = temp.join("runtime");
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&runtime)?;
+    ensure!(
+        runtime.symlink_metadata()?.is_dir(),
+        "Invalid runtime directory"
+    );
+    let pnpm = temp.join("pnpm");
+    for (key, _) in env::vars_os() {
+        if is_overridden_pnpm_env(&key) {
+            command.env_remove(key);
+        }
+    }
+    command
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .env("PNPM_HOME", pnpm.join("home"));
+    for (setting, dir) in PNPM_ENV_DIRS {
+        command.env(format!("pnpm_config_{setting}"), pnpm.join(dir));
+    }
+    Ok(())
+}
 #[cfg(target_os = "macos")]
 fn sandbox(program: &str, paths: &[PathBuf], protected: &[PathBuf]) -> Result<Command> {
     let mut profile = String::from(
@@ -101,6 +154,7 @@ impl Job<'_> {
         self.check()?;
         let temp = self.store.file("temp");
         fs::create_dir_all(&temp)?;
+        let temp = temp.canonicalize()?;
         let work = self.store.file("work");
         let mut paths = vec![temp.clone()];
         if writable {
@@ -155,6 +209,7 @@ impl Job<'_> {
         }
         let mut command = sandbox(program, &paths, &protected)?;
         command.envs(overrides);
+        configure_sandbox_env(&mut command, &temp)?;
         if matches!(agent.map(|agent| &agent.provider), Some(Provider::T3)) {
             for (key, _) in env::vars_os() {
                 if key.as_encoded_bytes().starts_with(b"T3CODE_") {
@@ -263,4 +318,44 @@ fn tail(file: &mut fs::File) -> Result<String> {
     let mut bytes = Vec::new();
     file.take(MAX_OUTPUT).read_to_end(&mut bytes)?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overridden_pnpm_env_matches_path_settings_case_insensitively() {
+        for key in [
+            "pnpm_config_store_dir",
+            "PNPM_CONFIG_STORE_DIR",
+            "npm_config_store_dir",
+            "NPM_CONFIG_STORE_DIR",
+            "pnpm_config_store-dir",
+            "pnpm_config_cache_dir",
+            "PNPM_CONFIG_STATE_DIR",
+            "pnpm_config_global_dir",
+            "PNPM_CONFIG_GLOBAL_BIN_DIR",
+            "pnpm_config_global_virtual_store_dir",
+            "PNPM_CONFIG_GLOBAL_VIRTUAL_STORE_DIR",
+            "pnpm_config_virtual_store_dir",
+            "PNPM_CONFIG_VIRTUAL_STORE_DIR",
+            "npm_config_virtual_store_dir",
+        ] {
+            assert!(is_overridden_pnpm_env(OsStr::new(key)), "{key}");
+        }
+
+        for key in [
+            "pnpm_config_registry",
+            "PNPM_CONFIG__AUTH",
+            "npm_config_registry",
+            "npm_config_cafile",
+            "pnpm_config_lockfile_dir",
+            "pnpm_config_config_dir",
+            "HOME",
+            "PATH",
+        ] {
+            assert!(!is_overridden_pnpm_env(OsStr::new(key)), "{key}");
+        }
+    }
 }
