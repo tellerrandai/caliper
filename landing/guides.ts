@@ -205,7 +205,26 @@ export const guides: Guide[] = [
         body: "Use a provider/model ID with codex, claudeAgent, cursor or antigravity. Each call starts a temporary local T3 host. Your desktop threads and custom settings stay separate. Without --model the CLI uses the fresh project’s default. T3 does not report costs, so set time and iteration limits.",
       },
       {
-        title: "Configure agents by role",
+        title: "Set defaults outside your repository",
+        body: "Run looper config --json in your checkout to see the resolved roles, budget and file paths. Use ~/.looper/config.toml for global defaults and paths.project_config for overrides specific to this repository. For example, use Opus to choose experiments, Sonnet to implement them and Codex to verify results.",
+        command: `[roles.orchestrator]
+provider = "claude"
+model = "opus"
+
+[roles.experiment]
+provider = "claude"
+model = "sonnet"
+
+[roles.verification]
+provider = "codex"`,
+        note: "Switching providers clears the inherited model and effort. New defaults apply to future plans. Existing plans keep their recorded roles and budget.",
+      },
+      {
+        title: "Give agents persistent instructions",
+        body: "Place instructions.md beside config.toml. Looper reads global, project and loop instructions in that order on each agent call. Use paths.loop_instructions for guidance that should expire when you archive this run.",
+      },
+      {
+        title: "Override roles for a single plan",
         body: "The verifier defines the benchmark, the orchestrator decides what to try next, and the experiment agent edits the code. To assign a provider to each role, save this JSON outside the repository and pass its path to looper init --agents.",
         command: JSON.stringify(
           {
@@ -224,7 +243,7 @@ export const guides: Guide[] = [
     group: "Experiments",
     title: "Benchmarks",
     summary:
-      "The metric measures what you want to improve. Checks define what must still work. Looper rejects changes that fail a check, even if the score improves.",
+      "Evaluate experiments with a numeric metric, deterministic checks, a qualitative rubric, or a combination of all three. Looper runs every evaluation independently in a fresh checkout.",
     sections: [
       {
         title: "Define a metric and checks",
@@ -239,12 +258,41 @@ looper plan`,
       {
         title: "Sampling and minimum gain",
         body: "One sample is enough for file size. For latency, use a fixed workload and repeat the measurement. Looper defaults to one warmup and three samples. An improvement must exceed the combined uncertainty of both measurements and meet --min-gain. If the metric is in milliseconds, --min-gain 5 requires a reduction of at least 5 ms when minimizing latency.",
+        note: "Numeric --target and --min-gain options require --metric. An inconclusive metric reading can trigger extra samples up to twice the sample count.",
+      },
+      {
+        title: "Checks-only runs",
+        body: "Use --checks-only when passing deterministic commands is the goal and a numeric score would be artificial. Repeat --check for each command that must exit 0, or pass --checks-only without --check to let the verification agent draft checks for your review.",
+        command: `looper init "Fix failing integration tests" \\
+  --checks-only \\
+  --check 'cargo test --test api' \\
+  --check 'cargo test --test auth' \\
+  --protect tests/api.rs --protect tests/auth.rs
+looper plan`,
+        note: "Checks-only runs allow a failing baseline and promote partial progress as additional checks pass without breaking already-passing ones. The run succeeds once all checks pass. --checks-only cannot be combined with --metric, --rubric, --target or --min-gain.",
+      },
+      {
+        title: "Qualitative rubrics",
+        body: "Use repeatable --rubric criteria when quality cannot be reduced to a number. Add --rubric-instructions for extra review guidance. After each candidate is committed, Looper runs its verification agent read-only against the fresh checkout, the diff from best, and any check or metric outputs.",
+        command: `looper init "Improve CLI error messages" \\
+  --check 'cargo test' \\
+  --rubric 'Errors explain what failed and how to fix it' \\
+  --rubric 'No unwrap or panic in CLI argument handling' \\
+  --rubric-instructions 'Verify directly against src/ and test output' \\
+  --protect tests/cli.rs
+looper plan`,
+        note: "The verifier must assess every reviewed criterion with concrete repository evidence and never invents numeric scores. Missing evidence, verifier failures or regressing a previously met criterion block promotion.",
+      },
+      {
+        title: "Combining evaluation signals",
+        body: "Looper runs setup, validates protected paths against the baseline, runs checks, samples the metric when configured, and runs rubric verification when configured. Promotion requires improvement in at least one active dimension with no failure or regression in any other. Only Looper’s independent evaluation can update the best revision.",
+        note: "When a numeric metric is present, baseline checks must pass before optimization starts. A run stops with status success once all active checks pass, any metric target is reached with its confidence interval, and all rubric criteria are satisfied.",
       },
       {
         title: "Measure the baseline",
         body: "After reviewing the plan, approve it and benchmark the original commit. Replace baseline with best or an iteration number to remeasure a revision without changing which one Looper keeps.",
         command: "looper approve\nlooper benchmark baseline",
-        note: "Protect the benchmark inputs as well as the script. A test that reads an editable expected-output file can still reward the wrong change.",
+        note: "Protect the benchmark inputs as well as the script. For metric-only plans, benchmark prints the metric reading; for checks-only or rubric plans, it prints the full evaluation object.",
       },
     ],
   },
@@ -253,7 +301,7 @@ looper plan`,
     group: "Experiments",
     title: "Managing runs",
     summary:
-      "Looper runs one objective at a time per Git repository. Linked worktrees share that limit.",
+      "Looper runs one objective at a time per Git repository and records read-only experiment history for review and reuse.",
     sections: [
       {
         title: "Time, iteration and cost limits",
@@ -262,16 +310,21 @@ looper plan`,
       },
       {
         title: "Status and iteration history",
-        body: "Use status for the current run, journal for individual attempts and scratchpad for findings the agents reuse. To inspect the first attempt and its patch, use iteration ID 1.",
+        body: "Use status for the current run, results for structured metrics and evaluations, journal for chronological logs and scratchpad for consolidated notes. Pass search text to journal to filter entries, or inspect an iteration and its patch by ID.",
         command:
-          "looper status --json\nlooper journal\nlooper scratchpad\nlooper experiment show 1\nlooper experiment diff 1",
+          'looper status --json\nlooper results --limit 5 --json\nlooper journal search "Improved"\nlooper scratchpad\nlooper experiment show 1\nlooper experiment diff 1',
         note: "An inconclusive result did not clear the improvement threshold. Looper may explore a weaker candidate without replacing the best verified revision.",
       },
       {
-        title: "Stop and resume",
-        body: "Run looper stop, then check the status before resuming. Closing the terminal UI with q leaves background runs active.",
-        command: "looper stop\nlooper status",
-        note: "Continue with looper resume --background. A target, a budget limit or a lack of progress can also end a run.",
+        title: "Read-only experiment history",
+        body: "Each run directory stores plan.json, run.json, journal.md, scratchpad.md, events.jsonl, history.jsonl, baseline-evaluation-<version>.json and per-experiment directories under experiments/NNNNNN/ (idea.json, report.md, changes.patch, evaluation.json and result.json). history.jsonl indexes one compact JSON record per completed experiment with its method_version, hypothesis, parent, revision, outcome, score and reason.",
+        note: "Looper passes the run directory in $LOOPER_RUN and its executable in $LOOPER_BIN to agent processes. $LOOPER_RUN stays read-only inside the sandbox so agents can search history.jsonl, inspect reevaluated-evaluation-<version>.json after plan revisions, and run experiment show or experiment diff without mutating run state.",
+      },
+      {
+        title: "Pause, stop and resume",
+        body: "Use pause --wait to stop cleanly at the next checkpoint and leave the run paused, or stop --wait to stop an active worker or transition a paused run to stopped. Closing the terminal UI with q leaves background runs active.",
+        command: "looper pause --wait\nlooper stop --wait\nlooper status",
+        note: "Continue a paused, stopped, interrupted or blocked run with looper resume --background. A target, a budget limit or a lack of progress can also end a run.",
       },
     ],
   },
@@ -280,12 +333,14 @@ looper plan`,
     group: "Experiments",
     title: "Applying changes",
     summary:
-      "Review the best patch before applying it. Looper leaves the changes uncommitted so you can test them locally.",
+      "Review the best patch before applying it. Looper never edits your working tree during a run and leaves applied changes uncommitted so you can test them locally.",
     sections: [
       {
-        title: "Review the diff",
-        body: "Compare the best revision with the baseline. For timing benchmarks, repeat the measurement under the same conditions. Remeasuring does not change the selected revision.",
-        command: "looper diff\nlooper benchmark best",
+        title: "Review the diff and results",
+        body: "Compare the best revision with the baseline using diff or results --include-diff. For timing benchmarks, repeat the measurement under the same conditions. Remeasuring does not change the selected revision.",
+        command:
+          "looper diff\nlooper results --include-diff --json\nlooper benchmark best",
+        note: "When can_apply is true, looper results includes the exact apply_command pinned to the best revision.",
       },
       {
         title: "Apply the patch",
@@ -301,6 +356,64 @@ looper plan`,
     ],
   },
   {
+    slug: "agents",
+    group: "Reference",
+    title: "Agent CLI",
+    summary:
+      "Drive approved Looper runs noninteractively from coding agents or scripts with JSON output, structured lifecycle events, read-only results and typed error codes.",
+    sections: [
+      {
+        title: "Manual approval and noninteractive start",
+        body: "Pass --json to any noninteractive command. Running looper --json with no subcommand returns status; interactive tui and web commands fail with interactive_unsupported. After init drafts or records a plan, inspect looper plan --json and have a human explicitly approve the reviewed digest before calling looper start.",
+        command: `looper init "Lower search latency" \\
+  --metric 'sh bench.sh' --unit ms --direction minimize \\
+  --check 'sh test.sh' --protect bench.sh --protect test.sh --json
+looper plan --json
+# Set DIGEST to the reviewed plan digest.
+looper approve "$DIGEST" --json
+looper start --background --digest "$DIGEST" --json`,
+        note: "looper start requires an approved plan in ready state and never approves implicitly, even when --digest matches. Revising or editing plan.json changes the digest and invalidates approval for start, run, resume, benchmark and apply.",
+      },
+      {
+        title: "Check status and stream events",
+        body: "Use looper status --json for current state, approval flags, can_start, can_resume, can_apply, next_action and the latest event_seq. Use looper events to read or follow events.jsonl with --since, --limit, --kind prefix filtering, --ndjson, --follow and --timeout-ms.",
+        command:
+          "looper status --json\nlooper events --since 0 --kind experiment. --json\nlooper events --since 0 --follow --timeout-ms 60000",
+        note: "With --follow, Looper streams NDJSON events until the active worker settles, --limit is reached or --timeout-ms expires (0 waits indefinitely). Event types cover plan.initialized, plan.revised, plan.approved, run.started, run.resumed, baseline.measured, experiment.started, experiment.committed, experiment.completed, run.pause_requested, run.paused, run.stop_requested, run.stopped, run.blocked, run.finished, run.applied and run.archived.",
+      },
+      {
+        title: "Pause, stop and resume",
+        body: "Use pause --wait to pause cleanly at the next checkpoint and wait for the worker to persist paused state. Use stop --wait to stop an active worker or transition a paused run to stopped. Continue any paused, stopped, interrupted or blocked run with resume --background.",
+        command:
+          "looper pause --wait --timeout-ms 10000 --json\nlooper stop --wait --json\nlooper resume --background --json",
+        note: "Without --wait, pause and stop return immediately with settled: false and status pausing or stopping. --timeout-ms defaults to 10000.",
+      },
+      {
+        title: "Inspect results and apply explicitly",
+        body: "looper results returns baseline and best readings or evaluations, method metadata, outcome counts, experiments and whether the winner can be applied. Pass --include-diff for the cumulative unified diff, --include-reports for per-experiment Markdown reports and --limit to bound returned experiments.",
+        command:
+          "looper results --include-diff --include-reports --limit 5 --json",
+        note: "Looper never modifies the working tree during a run (start reports applied: false). After review, use looper apply --expected with the reviewed revision on a clean checkout still at the baseline commit.",
+      },
+      {
+        title: "Structured errors and exit codes",
+        body: "When --json or --ndjson is passed, argument and runtime errors print a single JSON object on stdout and exit with a typed status code.",
+        command: JSON.stringify(
+          {
+            error: "Review plan.json with looper plan, then run looper approve",
+            code: "approval_required",
+            retryable: false,
+            hint: "Review with `looper plan --json`, then explicitly approve with `looper approve <digest>`.",
+            exit_code: 3,
+          },
+          null,
+          2,
+        ),
+        note: "Exit codes: 1 provider or runtime error (provider_error is retryable), 2 invalid arguments, plan, budget, non-Git repo or interactive_unsupported, 3 approval_required or plan_digest_mismatch, 4 lifecycle state error (not_initialized, already_initialized, already_running, not_running, invalid_state, pending_experiment), 5 busy lock (retryable), 6 apply precondition (no_improvement, dirty_working_tree, head_moved, best_revision_changed), 7 wait_timeout (retryable).",
+      },
+    ],
+  },
+  {
     slug: "cli",
     group: "Reference",
     title: "CLI reference",
@@ -309,19 +422,20 @@ looper plan`,
     sections: [
       {
         title: "Create and approve a plan",
-        body: "Use init to set the objective and plan to print the benchmark and its digest. To approve only the version you reviewed, pass that digest to approve. After revise changes the plan, review and approve it again.",
+        body: "Use init to set the objective with --metric, --checks-only, --check, --rubric, --rubric-instructions and --protect, then plan to print the evaluation and its digest. Pass that digest to approve to pin your review. After revise changes the plan, review and approve it again.",
         command: "looper init --help\nlooper plan\nlooper approve --help",
       },
       {
-        title: "Start, stop and resume runs",
-        body: "Use run to start an approved objective, stop to pause it and resume to continue. Add --background to run or resume to keep working in the same terminal.",
-        command: "looper status --json",
+        title: "Start, control and stream runs",
+        body: "Use start (--background, --digest) or run (--background) to begin an approved objective, pause (--wait, --timeout-ms) to pause at a checkpoint, stop (--wait, --timeout-ms) to stop an active or paused run and resume (--background) to continue. Use status and events (--since, --limit, --kind, --ndjson, --follow, --timeout-ms) to track progress.",
+        command:
+          "looper start --help\nlooper pause --help\nlooper status --json\nlooper events --help",
       },
       {
-        title: "List and inspect iterations",
-        body: "Use the ID from looper experiments to inspect the result or diff. A failed iteration may have no patch.",
+        title: "Inspect results and history",
+        body: "Use results (--include-diff, --include-reports, --limit) for structured summaries, experiments and experiment show/diff for individual iterations, journal (or journal search) for logs and scratchpad (--set) for notes. A failed iteration may have no patch.",
         command:
-          "looper experiments\nlooper experiment show 1\nlooper experiment diff 1",
+          "looper results --help\nlooper experiments\nlooper experiment show 1\nlooper experiment diff 1",
       },
       {
         title: "Benchmark and apply revisions",
