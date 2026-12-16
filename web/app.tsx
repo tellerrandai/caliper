@@ -32,6 +32,7 @@ import {
   describeGoal,
   evaluationMode,
   excerptOutput,
+  experimentTitle,
   formatChangeEvidence,
   formatChecksProgress,
   formatNumber,
@@ -3678,7 +3679,7 @@ function Overview() {
       <Show when={isRunning() || run().pending}>
         <div class="row active-work">
           <span>{run().pending ? "#" + (run().count + 1) : "—"}</span>
-          <b>{activeWork().title}</b>
+          <b title={run().pending?.idea.hypothesis}>{activeWork().title}</b>
           <span>{activeWork().state}</span>
           <em aria-hidden="true">—</em>
         </div>
@@ -3709,7 +3710,7 @@ function Overview() {
             }
           >
             <span>#{record().id}</span>
-            <b>{record().hypothesis}</b>
+            <b title={record().hypothesis}>{experimentTitle(record())}</b>
             <span class={record().outcome}>{record().outcome}</span>
             <em>{formatRecordResult(record(), plan().method)}</em>
           </button>
@@ -4183,7 +4184,10 @@ function ExperimentInspector(props: {
 
   return (
     <section class="review experiment-detail">
-      <h3>{record().hypothesis}</h3>
+      <h3>{experimentTitle(record())}</h3>
+      <Show when={experimentTitle(record()) !== record().hypothesis}>
+        <p>{record().hypothesis}</p>
+      </Show>
       <div class="experiment-meta">
         <span class={record().outcome}>{record().outcome}</span>
         <Show when={summary() !== "—"}>

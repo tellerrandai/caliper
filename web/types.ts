@@ -212,6 +212,7 @@ export interface Plan {
 }
 export interface RecordEntry {
   id: number;
+  title?: string;
   hypothesis: string;
   outcome: string;
   reading?: Reading | null;
@@ -231,7 +232,7 @@ export interface RunState {
   message?: string;
   approved?: string;
   count: number;
-  pending?: { idea: { hypothesis: string } } | null;
+  pending?: { idea: { title?: string; hypothesis: string } } | null;
 }
 export interface ActivityEntry {
   time: number;
