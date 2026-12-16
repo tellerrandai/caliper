@@ -2,12 +2,48 @@
 mod titlebar;
 use looper::Dashboard;
 use serde_json::Value;
-use std::{env, fs, path::PathBuf, sync::Mutex};
+use std::{
+    env, fs,
+    path::PathBuf,
+    sync::{Mutex, MutexGuard, OnceLock},
+};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
-#[derive(Default)]
-struct Project(Mutex<Vec<Dashboard>>);
+struct Project {
+    initial: Option<PathBuf>,
+    recent_file: Option<PathBuf>,
+    dashboards: OnceLock<Mutex<Vec<Dashboard>>>,
+}
+
+impl Project {
+    fn ready(&self) -> Result<MutexGuard<'_, Vec<Dashboard>>, &'static str> {
+        self.dashboards
+            .get_or_init(|| {
+                let saved = self
+                    .recent_file
+                    .as_ref()
+                    .and_then(|file| fs::read(file).ok())
+                    .map(|bytes| saved_paths(&bytes))
+                    .unwrap_or_default();
+                Mutex::new(open_dashboards(self.initial.iter().cloned().chain(saved)))
+            })
+            .lock()
+            .map_err(|_| "Project unavailable")
+    }
+}
+
+fn open_dashboards(paths: impl IntoIterator<Item = PathBuf>) -> Vec<Dashboard> {
+    let mut projects = Vec::<Dashboard>::new();
+    for path in paths {
+        if let Ok(entry) = Dashboard::open(&path)
+            && !projects.iter().any(|other| other.root() == entry.root())
+        {
+            projects.push(entry);
+        }
+    }
+    projects
+}
 
 fn saved_paths(bytes: &[u8]) -> Vec<PathBuf> {
     serde_json::from_slice(bytes)
@@ -19,10 +55,10 @@ fn select(app: &AppHandle, dashboard: Dashboard) -> Result<(), String> {
     let file = recent(app)?;
     fs::create_dir_all(file.parent().unwrap()).map_err(|error| error.to_string())?;
     let state = app.state::<Project>();
-    let mut projects = state.0.lock().map_err(|_| "Project unavailable")?;
+    let mut project = state.ready()?;
     let paths = std::iter::once(dashboard.root())
         .chain(
-            projects
+            project
                 .iter()
                 .map(Dashboard::root)
                 .filter(|path| *path != dashboard.root()),
@@ -35,8 +71,8 @@ fn select(app: &AppHandle, dashboard: Dashboard) -> Result<(), String> {
     )
     .and_then(|_| fs::rename(temporary, file))
     .map_err(|error| error.to_string())?;
-    projects.retain(|entry| entry.root() != dashboard.root());
-    projects.insert(0, dashboard);
+    project.retain(|entry| entry.root() != dashboard.root());
+    project.insert(0, dashboard);
     Ok(())
 }
 
@@ -45,9 +81,7 @@ async fn select_repository(app: AppHandle, path: PathBuf) -> Result<(), String> 
     tauri::async_runtime::spawn_blocking(move || {
         let dashboard = app
             .state::<Project>()
-            .0
-            .lock()
-            .map_err(|_| "Project unavailable")?
+            .ready()?
             .iter()
             .find(|entry| entry.root() == path)
             .cloned()
@@ -64,12 +98,7 @@ async fn select_repository(app: AppHandle, path: PathBuf) -> Result<(), String> 
 #[tauri::command]
 async fn repositories(app: AppHandle) -> Result<Vec<Value>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let entries = app
-            .state::<Project>()
-            .0
-            .lock()
-            .map_err(|_| "Project unavailable")?
-            .clone();
+        let entries = app.state::<Project>().ready()?.clone();
         entries
             .iter()
             .enumerate()
@@ -112,20 +141,12 @@ async fn choose_repository(app: AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn dashboard(
-    project: tauri::State<'_, Project>,
-    args: Option<Vec<String>>,
-) -> Result<Value, String> {
-    let selected = project
-        .0
-        .lock()
-        .map_err(|_| "Project unavailable")?
-        .first()
-        .cloned();
-    let Some(selected) = selected else {
-        return Ok(Value::Null);
-    };
+async fn dashboard(app: AppHandle, args: Option<Vec<String>>) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let selected = app.state::<Project>().ready()?.first().cloned();
+        let Some(selected) = selected else {
+            return Ok(Value::Null);
+        };
         match args {
             Some(args) => selected.execute(args),
             None => selected.snapshot(),
@@ -169,7 +190,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             env::set_var("PATH", env::join_paths(paths)?);
         }
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             #[cfg(target_os = "macos")]
@@ -177,18 +198,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 &app.get_webview_window("main")
                     .ok_or("Missing main window")?,
             )?;
-            let saved = saved_paths(&fs::read(recent(app.handle())?).unwrap_or_default());
-            let mut projects = Vec::<Dashboard>::new();
-            for path in initial.into_iter().chain(saved) {
-                if let Ok(entry) = Dashboard::open(&path)
-                    && !projects.iter().any(|other| other.root() == entry.root())
-                {
-                    projects.push(entry);
-                }
-            }
-            app.manage(Project(Mutex::new(projects)));
+            app.manage(Project {
+                initial,
+                recent_file: recent(app.handle()).ok(),
+                dashboards: OnceLock::new(),
+            });
             Ok(())
-        })
+        });
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_page_load(|webview, payload| {
+        if webview.label() == "main"
+            && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+        {
+            titlebar::focus_webview(webview);
+        }
+    });
+    builder
         .invoke_handler(tauri::generate_handler![
             dashboard,
             models,
@@ -210,4 +235,20 @@ fn restores_legacy_and_multiple_repositories() {
         [PathBuf::from("/b"), PathBuf::from("/a")]
     );
     assert!(saved_paths(b"").is_empty());
+}
+
+#[test]
+fn deferred_project_loading_reuses_the_same_dashboards() {
+    let project = Project {
+        initial: None,
+        recent_file: None,
+        dashboards: OnceLock::new(),
+    };
+    assert!(project.dashboards.get().is_none());
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| assert!(project.ready().unwrap().is_empty()));
+        }
+    });
+    assert!(project.dashboards.get().is_some());
 }
