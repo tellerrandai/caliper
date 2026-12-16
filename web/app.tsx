@@ -2957,6 +2957,42 @@ const prompts = [
 ] satisfies { label: string; icon: keyof typeof GLYPH_BY_NAME; text: string }[];
 const drafts = new Map<string, string>();
 
+function DraftProgress(props: { objective: string }) {
+  const startedAtMs = performance.now();
+  const [seconds, setSeconds] = createSignal(0);
+
+  onSettled(() => {
+    const timer = setInterval(() => {
+      setSeconds(Math.floor((performance.now() - startedAtMs) / 1_000));
+    }, 1_000);
+
+    return () => clearInterval(timer);
+  });
+
+  return (
+    <article class="run-view drafting" aria-label="Plan preparation">
+      <section class="heading">
+        <div>
+          <div class="run-state">
+            <i class="running" />
+            <b role="status">Drafting plan</b>
+            <span role="timer">
+              {Math.floor(seconds() / 60)}:
+              {String(seconds() % 60).padStart(2, "0")}
+            </span>
+          </div>
+          <h1>{props.objective}</h1>
+        </div>
+      </section>
+      <div
+        class="draft-progress"
+        role="progressbar"
+        aria-label="Drafting evaluation plan"
+      />
+    </article>
+  );
+}
+
 function Setup() {
   const projectKey = () =>
     repositories().find((entry) => entry.selected)?.path ??
@@ -2967,107 +3003,120 @@ function Setup() {
   );
   const [editor, setEditor] = createSignal<HTMLTextAreaElement>();
 
+  const [isDrafting, setDrafting] = createSignal(false);
+
   return (
-    <form
-      class="setup"
-      onSubmit={(event) => {
-        event.preventDefault();
+    <>
+      <Show when={isDrafting()}>
+        <DraftProgress objective={objective().trim()} />
+      </Show>
+      <form
+        hidden={isDrafting()}
+        class="setup"
+        onSubmit={(event) => {
+          event.preventDefault();
 
-        if (!objective().trim() || busy() || choosing()) {
-          return;
-        }
-
-        drafts.delete(projectKey());
-        const form = new FormData(event.currentTarget);
-        const args = invoke
-          ? buildInitArgs({
-              mode: "desktop",
-              objective: objective().trim(),
-              overrideAgent: oneRunAgent()
-                ? {
-                    provider: String(form.get("provider") ?? ""),
-                    model: String(form.get("model") ?? ""),
-                  }
-                : null,
-            })
-          : buildInitArgs({
-              mode: "browser",
-              objective: objective().trim(),
-              browserProvider: String(form.get("provider") ?? ""),
-              browserModel: String(form.get("model") ?? ""),
-              browserExperiments: preferences().iterations,
-            });
-
-        execute("Drafting plan", ...args);
-      }}
-    >
-      <Loop paused={!preferences().animate || !!settingsPage()} />
-      <h1>What are we looping?</h1>
-      <div class="composer">
-        <textarea
-          ref={(element) => {
-            setEditor(element);
-          }}
-          value={objective()}
-          onInput={(event) => setObjective(event.currentTarget.value)}
-          readonly={!!busy()}
-          name="objective"
-          aria-label="Objective"
-          required
-          rows="3"
-          placeholder="What should change, and what must stay the same?"
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              (event.metaKey || event.ctrlKey) &&
-              !event.isComposing &&
-              !busy()
-            ) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-          }}
-        />
-        <div class="tools">
-          <AgentSettings />
-
-          <button
-            class="primary"
-            title="Draft plan (Cmd or Ctrl + Enter)"
-            disabled={!!busy() || !objective().trim() || choosing()}
-          >
-            {busy() || "Draft plan"}
-            <Icon name="forward" />
-          </button>
-        </div>
-      </div>
-      <div class="starters">
-        <Show
-          when={!objective().trim()}
-          fallback={
-            <small>
-              {navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} + Enter to
-              draft
-            </small>
+          if (!objective().trim() || busy() || choosing()) {
+            return;
           }
-        >
-          <For each={prompts}>
-            {(prompt) => (
-              <button
-                type="button"
-                onClick={() => {
-                  setObjective(prompt.text);
-                  editor()?.focus();
-                }}
-              >
-                <Icon name={prompt.icon} />
-                {prompt.label}
-              </button>
-            )}
-          </For>
-        </Show>
-      </div>
-    </form>
+
+          drafts.delete(projectKey());
+          const form = new FormData(event.currentTarget);
+          const args = invoke
+            ? buildInitArgs({
+                mode: "desktop",
+                objective: objective().trim(),
+                overrideAgent: oneRunAgent()
+                  ? {
+                      provider: String(form.get("provider") ?? ""),
+                      model: String(form.get("model") ?? ""),
+                    }
+                  : null,
+              })
+            : buildInitArgs({
+                mode: "browser",
+                objective: objective().trim(),
+                browserProvider: String(form.get("provider") ?? ""),
+                browserModel: String(form.get("model") ?? ""),
+                browserExperiments: preferences().iterations,
+              });
+
+          setDrafting(true);
+          void execute("Drafting plan", ...args).finally(() => {
+            setDrafting(false);
+          });
+        }}
+      >
+        <Loop
+          paused={isDrafting() || !preferences().animate || !!settingsPage()}
+        />
+        <h1>What are we looping?</h1>
+        <div class="composer">
+          <textarea
+            ref={(element) => {
+              setEditor(element);
+            }}
+            value={objective()}
+            onInput={(event) => setObjective(event.currentTarget.value)}
+            readonly={!!busy()}
+            name="objective"
+            aria-label="Objective"
+            required
+            rows="3"
+            placeholder="What should change, and what must stay the same?"
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                (event.metaKey || event.ctrlKey) &&
+                !event.isComposing &&
+                !busy()
+              ) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <div class="tools">
+            <AgentSettings />
+
+            <button
+              class="primary"
+              title="Draft plan (Cmd or Ctrl + Enter)"
+              disabled={!!busy() || !objective().trim() || choosing()}
+            >
+              {busy() || "Draft plan"}
+              <Icon name="forward" />
+            </button>
+          </div>
+        </div>
+        <div class="starters">
+          <Show
+            when={!objective().trim()}
+            fallback={
+              <small>
+                {navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} + Enter to
+                draft
+              </small>
+            }
+          >
+            <For each={prompts}>
+              {(prompt) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setObjective(prompt.text);
+                    editor()?.focus();
+                  }}
+                >
+                  <Icon name={prompt.icon} />
+                  {prompt.label}
+                </button>
+              )}
+            </For>
+          </Show>
+        </div>
+      </form>
+    </>
   );
 }
 
