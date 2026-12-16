@@ -173,6 +173,15 @@ export const testRunLifecycle = async (
     await clickButton(page, "Close");
 
     await clickButton(page, "Journal");
+    await page.getByRole("article", { name: "Journal" }).waitFor();
+    await page.getByRole("searchbox").fill("no matching entry 567");
+    await page.getByText("No matching entries.").waitFor();
+    await page.getByRole("searchbox").clear();
+    await page.locator(".timeline summary").first().click();
+    await page.locator(".timeline details[open] .prose").waitFor();
+    await page.keyboard.press("Escape");
+    await clickButton(page, "Scratchpad");
+    await page.getByRole("article", { name: "Scratchpad" }).waitFor();
     await clickButton(page, "Close");
     await page.setViewportSize({ width: 375, height: 740 });
     assert(
@@ -208,6 +217,8 @@ export const testChecksOnly = async (
     await clickButton(page, "Start run");
     await page.locator("button.row").waitFor();
     await page.locator(".stats").getByText("1/1", { exact: true }).waitFor();
+    await page.locator(".verdicts summary").first().click();
+    await page.locator(".verdicts details[open]").waitFor();
     assert.equal(await page.locator(".plot").count(), 0);
     await clickButton(page, "Review changes");
     await page.getByText("Verification evidence").click();
