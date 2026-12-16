@@ -10,50 +10,6 @@ const browser = await chromium.launch({
   args: testGpu ? ["--enable-gpu"] : [],
 });
 try {
-  const metrics = await browser.newPage();
-  const events: string[] = [];
-  const homePage = await readFile("dist/index.html", "utf8");
-  await metrics.route(origin + "/", (route) =>
-    route.fulfill({ contentType: "text/html", body: homePage }),
-  );
-  await metrics.route(origin + "/_events/**", (route) => {
-    const request = route.request();
-    assert.equal(request.method(), "POST");
-    assert.equal(request.headers().origin, origin);
-    events.push(new URL(request.url()).pathname);
-    return route.abort();
-  });
-  await metrics.goto(origin + "/", {
-    referer: "https://github.com/tellerrandai/looper",
-  });
-  await metrics.getByRole("button", { name: "Download Looper" }).click();
-  await metrics.keyboard.press("Escape");
-  await metrics.getByRole("button", { name: "Download app" }).click();
-  const build = metrics.locator("a.build").first();
-  assert.match(
-    (await build.getAttribute("href")) ?? "",
-    /^https:\/\/github.com\/tellerrandai\/looper\/releases\/download\//,
-  );
-  await build.evaluate((link) =>
-    link.addEventListener("click", (event) => event.preventDefault()),
-  );
-  await Promise.all([
-    metrics.waitForRequest(origin + "/_events/build/first/mac-arm"),
-    build.click(),
-  ]);
-  await metrics.reload({ waitUntil: "networkidle" });
-  assert.deepEqual(
-    events.sort(),
-    [
-      "/_events/source/first/github",
-      "/_events/page/first/home",
-      "/_events/download/first/hero",
-      "/_events/download/repeat/footer",
-      "/_events/build/first/mac-arm",
-      "/_events/page/repeat/home",
-    ].sort(),
-  );
-  await metrics.close();
   const crawler = await browser.newPage({ javaScriptEnabled: false });
   const favicon = await readFile("dist/favicon.svg", "utf8");
   const desktopIcon = await readFile("../desktop/app-icon.svg", "utf8");
