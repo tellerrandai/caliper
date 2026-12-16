@@ -102,6 +102,11 @@ async fn execute(State(app): State<Dashboard>, Json(args): Json<Vec<String>>) ->
 
 impl Dashboard {
     pub fn execute(&self, args: Vec<String>) -> Result<Value> {
+        if let [action, page] = args.as_slice()
+            && action == "activity-page"
+        {
+            return Ok(json!({"activity": crate::activity::older(&self.store, page.parse()?)?}));
+        }
         if let [action, expected, payload] = args.as_slice()
             && action == "save-plan"
         {
