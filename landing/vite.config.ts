@@ -1,8 +1,10 @@
-import { resources } from "./resources.ts";
-import { defineConfig } from "vite";
-import solid from "@solidjs/vite-plugin";
-import { viteSingleFile } from "vite-plugin-singlefile";
 import { readFileSync } from "node:fs";
+
+import solid from "@solidjs/vite-plugin";
+import { defineConfig } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
+
+import { resources } from "./resources.ts";
 
 const notices = [
   "markdown-it",
@@ -23,9 +25,11 @@ export default defineConfig({
         server.middlewares.use((request, response, next) => {
           const path = new URL(request.url ?? "/", "http://localhost").pathname;
           const maybeText = resources.get(path);
+
           if (!maybeText) {
             return next();
           }
+
           response.setHeader(
             "Content-Type",
             (path.endsWith(".xml")

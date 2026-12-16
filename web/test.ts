@@ -1,16 +1,18 @@
-import { chromium } from "playwright";
+import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import {
-  mkdtempSync,
   mkdirSync,
-  writeFileSync,
+  mkdtempSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { once } from "node:events";
-import assert from "node:assert/strict";
+
+import { chromium } from "playwright";
+
 const root = mkdtempSync(join(tmpdir(), "looper-"));
 const cwd = join(root, "example");
 mkdirSync(cwd);
@@ -128,6 +130,7 @@ esac
 `,
   { mode: 0o755 },
 );
+
 for (const args of [
   ["init", "-q"],
   ["add", "score"],
@@ -142,8 +145,10 @@ for (const args of [
     "-qm",
     "start",
   ],
-])
+]) {
   execFileSync("git", args, { cwd });
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const server = spawn(
   resolve(process.env.LOOPER_TEST_BIN ?? "../target/release/looper"),
@@ -165,10 +170,12 @@ page.setDefaultTimeout(6000);
 const errors: Error[] = [];
 page.on("pageerror", (error) => errors.push(error));
 page.on("console", (message) => console.log(message.text().slice(0, 200)));
+
 try {
   const [line] = await once(server.stdout, "data");
   const url = line.toString().trim().split(/\s+/).at(-1);
   const endpoint = url + "/api/command";
+
   for (const origin of ["https://example.org", "null"]) {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -177,6 +184,7 @@ try {
     });
     assert.equal(response.status, 403);
   }
+
   const startup = [
     "codex",
     "grok",
@@ -187,9 +195,11 @@ try {
   ].map((provider) => page.waitForResponse(url + "/api/models/" + provider));
   await page.goto(url);
   await page.getByRole("heading", { name: "What are we looping?" }).waitFor();
+
   for (const response of await Promise.all(startup)) {
     assert((await response.json()).length > 0);
   }
+
   await fetch(url + "/api/models/antigravity");
   assert.equal(readFileSync(join(root, "discovery"), "utf8"), "agy\n");
   assert(
@@ -212,7 +222,9 @@ try {
       if (!(svg instanceof SVGSVGElement)) {
         throw new Error("Missing loopLogo SVG");
       }
+
       svg.setCurrentTime(time);
+
       return svg.querySelector("path")!.getBBox().width;
     }, seconds);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -228,6 +240,7 @@ try {
     await models.evaluate((trigger) =>
       [trigger, trigger.parentElement!].every((element) => {
         const style = getComputedStyle(element);
+
         return (
           style.backgroundColor === "rgba(0, 0, 0, 0)" &&
           style.borderWidth === "0px"
@@ -256,6 +269,7 @@ try {
       ),
     ]);
   await page.evaluate(() => document.fonts.ready);
+
   for (const [width, height] of [
     [1280, 720],
     [760, 530],
@@ -279,6 +293,7 @@ try {
     const menu = page.getByRole("listbox");
     await page.waitForFunction(() => {
       const list = document.querySelector("[role=listbox]:not([hidden])");
+
       return (
         list && list.scrollTop + list.clientHeight >= list.scrollHeight - 6
       );
@@ -288,6 +303,7 @@ try {
     assert(
       await menu.evaluate((element) => {
         const styles = getComputedStyle(element);
+
         return (
           ((styles.scrollbarWidth === "thin" ||
             (styles.scrollbarWidth === "none" &&
@@ -326,6 +342,7 @@ try {
       "solid",
     );
   }
+
   await page.setViewportSize({ width: 1280, height: 720 });
   await models.click();
   await search.fill("test-codex");
@@ -433,6 +450,7 @@ try {
         if (!(image instanceof HTMLImageElement)) {
           throw new Error("Expected image");
         }
+
         return image.decode();
       }),
     ),
@@ -574,6 +592,7 @@ try {
   assert(
     await page.locator(".setting-options").evaluate((list) => {
       const bounds = list.getBoundingClientRect();
+
       return (
         list.scrollTop > 0 &&
         bounds.top >= 0 &&
@@ -614,9 +633,11 @@ try {
   await click("Providers");
   assert.equal(await claudeModel.innerText(), "Claude Opus 5.5");
   assert.equal(await openCodeModel.innerText(), "GPT-5.3 · openai");
+
   for (const name of ["Grok Build", "Antigravity", "T3 Code", "OpenCode"]) {
     await page.getByLabel("Enable " + name).uncheck();
   }
+
   assert(await page.getByLabel("Enable Claude").isDisabled());
   await page.keyboard.press("Escape");
   await page.getByLabel("Objective").waitFor();
@@ -635,26 +656,35 @@ try {
               if (document.body.dataset.inset === String(args.inset)) {
                 document.documentElement.dataset.duplicateInset = "true";
               }
+
               document.body.dataset.inset = String(args.inset);
+
               return;
             }
+
             if (name === "models") {
               const { dataset } = document.documentElement;
+
               if (!dataset.dashboardLoaded) {
                 dataset.earlyModels = "true";
               }
+
               if (args.provider === "codex" || args.provider === "t3") {
                 return ["local-model"];
               }
+
               if (dataset.discovering) {
                 dataset.overlap = "true";
               }
+
               dataset.discovering = args.provider;
               await new Promise((resolve) => requestAnimationFrame(resolve));
               delete dataset.discovering;
               dataset.loads = String(Number(dataset.loads ?? 0) + 1);
+
               return args.provider === "grok" ? [] : ["cached-model"];
             }
+
             if (name === "repositories") {
               return ["native-test", "other"].map((name) => ({
                 path: "/" + name,
@@ -665,20 +695,27 @@ try {
                 gain: "14%",
               }));
             }
+
             if (name === "select_repository") {
               project.name = args.path!.slice(1);
+
               return;
             }
+
             if (name === "choose_repository") {
               project.selected = true;
+
               return true;
             }
+
             if (name === "dashboard") {
               document.documentElement.dataset.dashboardLoaded = "true";
+
               return project.selected
                 ? { project: project.name, records: [] }
                 : null;
             }
+
             throw new Error(name);
           },
         },

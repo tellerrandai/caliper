@@ -1,6 +1,8 @@
-import { createSignal, For, onSettled } from "solid-js";
 import MarkdownIt from "markdown-it";
+import { createSignal, For, onSettled } from "solid-js";
+
 import snapshot from "./releases.json";
+
 import "./changelog.css";
 
 const endpoint =
@@ -15,13 +17,17 @@ async function getReleases() {
   const response = await fetch(endpoint, {
     signal: AbortSignal.timeout(5_000),
   });
+
   if (!response.ok) {
     return snapshot;
   }
+
   const releases: unknown = await response.json();
+
   if (!Array.isArray(releases)) {
     return snapshot;
   }
+
   const published = releases.flatMap((release: unknown) => {
     if (
       !release ||
@@ -38,6 +44,7 @@ async function getReleases() {
     ) {
       return [];
     }
+
     return [
       {
         version: release.tag_name,
@@ -46,6 +53,7 @@ async function getReleases() {
       },
     ];
   });
+
   return published.length ? published : snapshot;
 }
 
@@ -56,10 +64,12 @@ export function Changelog() {
     void getReleases()
       .then(setReleases)
       .catch(() => setReleases(snapshot));
+
     return () => {
       document.title = "Looper · Run loops.";
     };
   });
+
   return (
     <main class="changelog">
       <h1>Changelog</h1>

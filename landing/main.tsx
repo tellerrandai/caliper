@@ -1,32 +1,34 @@
-import { builds, version } from "./downloads";
-import { LooperMark } from "../web/icons/looper";
-import tellerrandWordmark from "./tellerrand-logo-text.svg";
-import { home, link, getRoute } from "./routes";
-import { Changelog } from "./changelog";
-import { Docs } from "./docs";
-import { setupPrompt } from "./prompt";
-import { installCommand } from "./guides";
-import githubMark from "./github-mark-white.svg";
 import { render } from "@solidjs/web";
-import { createSignal, For, Show, onSettled } from "solid-js";
+import arrow from "lucide-static/icons/arrow-up-right.svg";
+import check from "lucide-static/icons/check.svg";
+import copy from "lucide-static/icons/copy.svg";
 import download from "lucide-static/icons/download.svg";
-import timer from "lucide-static/icons/timer.svg";
+import gauge from "lucide-static/icons/gauge.svg";
 import hammer from "lucide-static/icons/hammer.svg";
 import memoryStick from "lucide-static/icons/memory-stick.svg";
-import gauge from "lucide-static/icons/gauge.svg";
 import terminal from "lucide-static/icons/terminal.svg";
-import arrow from "lucide-static/icons/arrow-up-right.svg";
-import copy from "lucide-static/icons/copy.svg";
-import check from "lucide-static/icons/check.svg";
+import timer from "lucide-static/icons/timer.svg";
 import close from "lucide-static/icons/x.svg";
-import codex from "../web/icons/openai.svg";
+import { createSignal, For, onSettled, Show } from "solid-js";
+
+import agy from "../web/icons/antigravity.svg";
 import claude from "../web/icons/claude.svg";
 import grok from "../web/icons/cursor.svg";
-import agy from "../web/icons/antigravity.svg";
-import t3 from "../web/icons/t3.png";
+import { LooperMark } from "../web/icons/looper";
+import codex from "../web/icons/openai.svg";
 import openCode from "../web/icons/opencode.svg";
-import { Workflow } from "./workflow";
+import t3 from "../web/icons/t3.png";
+import { Changelog } from "./changelog";
+import { Docs } from "./docs";
+import { builds, version } from "./downloads";
+import githubMark from "./github-mark-white.svg";
+import { installCommand } from "./guides";
 import { HeroLoop } from "./hero";
+import { setupPrompt } from "./prompt";
+import { getRoute, home, link } from "./routes";
+import tellerrandWordmark from "./tellerrand-logo-text.svg";
+import { Workflow } from "./workflow";
+
 import "./style.css";
 
 const repo = "https://github.com/tellerrandai/looper";
@@ -44,6 +46,7 @@ const copyFeedbackInMs = 2_000;
 
 function CopyPrompt() {
   const [isCopied, setIsCopied] = createSignal(false);
+
   return (
     <>
       <button
@@ -53,6 +56,7 @@ function CopyPrompt() {
         onClick={async () => {
           const dialog =
             document.querySelector<HTMLDialogElement>(".prompt-dialog");
+
           try {
             await navigator.clipboard.writeText(setupPrompt);
             setIsCopied(true);
@@ -94,9 +98,11 @@ function Brand() {
     </a>
   );
 }
+
 function Icon(props: { src: string }) {
   return <img class="icon" alt="" width="17" height="17" src={props.src} />;
 }
+
 const plotWidth = 600;
 const tooltipInset = 47;
 const tooltipOffset = 32;
@@ -154,6 +160,7 @@ const examples = [
     y: 14 + (160 * (high - score)) / (high - low),
     score,
   }));
+
   return {
     ...example,
     baseline,
@@ -165,8 +172,10 @@ const examples = [
   };
 });
 const [initialExample] = examples;
+
 function Example() {
   const [selected, select] = createSignal(initialExample);
+
   return (
     <section class="examples" aria-label="Example runs">
       <div class="example-header">
@@ -334,6 +343,7 @@ function Example() {
     </section>
   );
 }
+
 const [mode, setMode] = createSignal("desktop");
 
 const dialog = () => document.querySelector<HTMLDialogElement>("#install");
@@ -368,6 +378,7 @@ async function refreshRelease() {
     // The bundled release remains available offline.
   }
 }
+
 function openInstaller(mode: "desktop" | "cli") {
   setMode(mode);
   dialog()?.showModal();
@@ -376,8 +387,10 @@ function openInstaller(mode: "desktop" | "cli") {
     void refreshRelease();
   }
 }
+
 function Install() {
   const [status, setStatus] = createSignal("Copy");
+
   return (
     <>
       <div class="actions">
@@ -468,11 +481,14 @@ function Install() {
     </>
   );
 }
+
 const threadCount = 22;
 const threadPaths = Array.from({ length: threadCount }, (_, index) => {
   const depth = index / (threadCount - 1);
+
   return `M-12 ${214 - 156 * depth} C110 ${264 - 114 * depth} 192 ${-34 + 130 * depth} 420 ${84 + 98 * depth} S 887 ${312 - 110 * depth} 1132 ${55 + 106 * depth}`;
 });
+
 function App() {
   const [route, setRoute] = createSignal(getRoute());
   onSettled(() => {
@@ -480,7 +496,9 @@ function App() {
       setRoute(getRoute());
       window.scrollTo(0, 0);
     };
+
     window.addEventListener("hashchange", navigate);
+
     return () => window.removeEventListener("hashchange", navigate);
   });
 
@@ -595,7 +613,9 @@ function App() {
     </>
   );
 }
+
 const root = document.getElementById("app");
+
 if (root) {
   root.replaceChildren();
   render(App, root);

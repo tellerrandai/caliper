@@ -1,9 +1,11 @@
-import { link } from "./routes";
-import { createMemo, createSignal, For, Show, createEffect } from "solid-js";
-import { guides } from "./guides";
-import copy from "lucide-static/icons/copy.svg";
 import check from "lucide-static/icons/check.svg";
+import copy from "lucide-static/icons/copy.svg";
 import search from "lucide-static/icons/search.svg";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+
+import { guides } from "./guides";
+import { link } from "./routes";
+
 import "./docs.css";
 
 const groups = Array.from(new Set(guides.map((guide) => guide.group)));
@@ -32,9 +34,12 @@ function Command(props: { command: string }) {
     if (status === "Copy") {
       return;
     }
+
     const timeout = window.setTimeout(() => setState("Copy"), 2_000);
+
     return () => clearTimeout(timeout);
   });
+
   return (
     <div class="snippet">
       <pre>
@@ -72,6 +77,7 @@ export function Docs(props: { route: string }) {
   const position = () => guides.indexOf(guide());
   const matches = createMemo(() => {
     const terms = query().trim().toLowerCase().split(/\s+/);
+
     return guides.filter((item) =>
       terms.every((term) => searchIndex.get(item)?.includes(term)),
     );
@@ -86,10 +92,12 @@ export function Docs(props: { route: string }) {
       .querySelector(".docs [aria-current]")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     window.scrollTo(0, 0);
+
     return () => {
       document.title = "Looper · Run loops.";
     };
   });
+
   return (
     <main class="docs">
       <aside>
@@ -103,6 +111,7 @@ export function Docs(props: { route: string }) {
             onInput={(event) => setQuery(event.currentTarget.value)}
             onKeyDown={(event) => {
               const [maybeMatch] = matches();
+
               if (event.key === "Enter" && maybeMatch) {
                 location.assign(link(maybeMatch.slug));
                 setQuery("");
@@ -115,6 +124,7 @@ export function Docs(props: { route: string }) {
             {(group) => {
               const entries = () =>
                 matches().filter((item) => item.group === group);
+
               return (
                 <Show when={entries().length}>
                   <div>

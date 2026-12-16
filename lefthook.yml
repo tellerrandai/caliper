@@ -6,9 +6,11 @@ pre-commit:
     - name: Format Rust
       glob: "**/*.rs"
       run: web/node_modules/.bin/git-format-staged -f 'rustfmt --edition 2024 --emit stdout' {staged_files}
-    - name: Format dashboard and configuration
+    - name: Format and lint staged sources
       glob:
         [
+          "*.ts",
+          "landing/**/*.{ts,tsx,json,css,html}",
           "web/**/*.{ts,tsx,json,css,html}",
           ".github/workflows/*.{yml,yaml}",
           "desktop/*.json",
@@ -16,11 +18,7 @@ pre-commit:
           "*.md",
         ]
       exclude: "web/dist/**"
-      run: web/node_modules/.bin/git-format-staged -f 'web/node_modules/.bin/prettier --stdin-filepath {}' {staged_files}
-    - name: Lint dashboard
-      glob: "web/**/*.{ts,tsx}"
-      exclude: "web/dist/**"
-      run: web/node_modules/.bin/oxlint --deny-warnings {staged_files}
+      run: web/node_modules/.bin/git-format-staged -f 'sh scripts/format-staged.sh {}' {staged_files}
     - name: Clippy
       glob: ["**/*.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
       run: cargo clippy --locked --all-targets -- -D warnings
@@ -32,6 +30,16 @@ pre-push:
       run: cargo fmt --all --check && cargo clippy --locked --all-targets -- -D warnings
     - name: Dashboard checks
       run: cd web && bun run check
+    - name: Landing checks
+      glob:
+        [
+          "landing/**",
+          "lint-rules.ts",
+          "oxfmt.config.ts",
+          "web/loop.tsx",
+          "web/icons/**",
+        ]
+      run: cd landing && bun run check
     - name: Desktop checks
       glob: "desktop/**"
       run: sh desktop/prepare.sh --copy-only && cargo fmt --manifest-path desktop/Cargo.toml --check && cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings

@@ -8,11 +8,14 @@ On macOS or Linux, install Git, rustup, Bun, Node.js 24 and Python 3.10 or newer
 
 ```sh
 (cd web && bun install --frozen-lockfile)
+(cd landing && bun install --frozen-lockfile)
 cargo test --locked
 cargo run --locked -- --help
 ```
 
 Bun installs Lefthook locally. To repair missing hooks, run `web/node_modules/.bin/lefthook install`. The commit hook formats staged content with Python's git-format-staged and runs relevant linters. The push hook checks formatting and linting across the project.
+
+Run `bun run format` in `web` or `landing` to sort imports and package manifests, apply lint fixes and format files. Run `bun run check` in the same directory to verify without editing. Side-effect imports keep their order.
 
 ## Test a change
 

@@ -2,13 +2,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test patch.test.ts && node test.ts",
     "build": "vite build && cp node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2 dist/geist.woff2 && cp node_modules/@fontsource-variable/geist/LICENSE dist/Geist-LICENSE",
-    "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run format:check && bun run lint && lefthook validate",
-    "format:check": "prettier --check . ../lefthook.yml ../.github/workflows ../*.md",
-    "format": "prettier --write . ../lefthook.yml ../.github/workflows ../*.md",
-    "lint": "oxlint --deny-warnings --ignore-pattern dist ."
+    "format": "(cd .. && oxfmt --write web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json) && oxlint --fix --deny-warnings . && (cd .. && oxfmt --write web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json)",
+    "format:check": "cd .. && oxfmt --check web lint-rules.ts oxfmt.config.ts lefthook.yml .github/workflows *.md desktop/*.json",
+    "lint": "oxlint --deny-warnings .",
+    "test": "node --test patch.test.ts && node test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
@@ -20,13 +20,14 @@
     "@babel/core": "7.29.19",
     "@solidjs/babel-plugin": "2.0.4",
     "@solidjs/vite-plugin": "3.0.1",
+    "@stylistic/eslint-plugin": "6.1.0",
     "@tauri-apps/cli": "2.13.1",
     "@types/node": "26.6.12",
     "git-format-staged": "4.0.2",
     "lefthook": "2.3.3",
+    "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "playwright": "1.66.0",
-    "prettier": "3.10.3",
     "typescript": "7.0.2",
     "vite": "8.4.3"
   }

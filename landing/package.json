@@ -2,11 +2,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
     "build": "tsc --noEmit && vite build && node generate.ts",
+    "check": "bun run typecheck && bun run format:check && bun run lint",
+    "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
+    "dev": "vite",
+    "format": "(cd .. && oxfmt --write landing lint-rules.ts oxfmt.config.ts) && oxlint --fix --deny-warnings . && (cd .. && oxfmt --write landing lint-rules.ts oxfmt.config.ts)",
+    "format:check": "cd .. && oxfmt --check landing lint-rules.ts oxfmt.config.ts",
+    "lint": "oxlint --deny-warnings .",
     "test": "bun run build && node verify.ts",
-    "check": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
@@ -19,12 +23,13 @@
     "@babel/core": "7.29.19",
     "@solidjs/babel-plugin": "2.0.4",
     "@solidjs/vite-plugin": "3.0.1",
+    "@stylistic/eslint-plugin": "6.1.0",
     "@types/markdown-it": "14.2.0",
     "@types/node": "26.6.12",
     "@webgpu/types": "0.1.74",
+    "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "playwright": "1.66.0",
-    "prettier": "3.10.3",
     "rollup": "4.71.0",
     "typescript": "7.0.2",
     "vite": "8.4.3",
