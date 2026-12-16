@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { origin, pages } from "./resources.ts";
+import { origin, pages, repository } from "./resources.ts";
 import { setupPrompt } from "./prompt.ts";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -10,6 +10,90 @@ const browser = await chromium.launch({
   args: testGpu ? ["--enable-gpu"] : [],
 });
 try {
+  const downloads = await browser.newPage({ reducedMotion: "reduce" });
+  const requests: string[] = [];
+  const homePage = await readFile("dist/index.html", "utf8");
+  const manifest = await readFile("dist/downloads.json", "utf8");
+  const redirects = await readFile("dist/_redirects", "utf8");
+  const blocked = [
+    "https://static.cloudflareinsights.com/beacon.min.js",
+    origin + "/cdn-cgi/zaraz/s.js",
+  ];
+  await downloads.route("**/*", (route) => {
+    const url = route.request().url();
+    requests.push(url);
+
+    if (url === origin + "/") {
+      return route.fulfill({
+        contentType: "text/html",
+        body: homePage.replace(
+          "</body>",
+          blocked
+            .map((src) => `<script async src="${src}"></script>`)
+            .join("") + "</body>",
+        ),
+      });
+    }
+
+    if (url === origin + "/downloads.json") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: manifest.replace(JSON.parse(manifest).version, "v0.99.0"),
+      });
+    }
+
+    return route.abort("blockedbyclient");
+  });
+  await downloads.goto(origin);
+  assert(blocked.every((url) => requests.includes(url)));
+  assert(!requests.includes(origin + "/downloads.json"));
+  for (const name of ["Download Looper", "Download app"]) {
+    await Promise.all([
+      downloads.waitForResponse(origin + "/downloads.json"),
+      downloads.getByRole("button", { name }).click(),
+    ]);
+    await downloads
+      .getByText("v0.99.0 release notes", { exact: false })
+      .waitFor({ timeout: 3000 });
+    const links = await downloads
+      .locator("dialog a.build")
+      .evaluateAll((anchors) =>
+        anchors.map((anchor) => anchor.getAttribute("href")),
+      );
+    assert.equal(new Set(links).size, 4);
+    for (const route of links) {
+      assert(route && route.startsWith("/download/"));
+      const file = route.split("/").at(-1);
+      assert(
+        redirects
+          .split("\n")
+          .includes(
+            `${route} ${repository}/releases/download/${JSON.parse(manifest).version}/${file} 302`,
+          ),
+      );
+    }
+    await downloads.keyboard.press("Escape");
+  }
+  assert.equal(
+    requests.filter((url) => url === origin + "/downloads.json").length,
+    2,
+  );
+  assert(!requests.some((url) => url.includes("/_events/")));
+  await downloads.addInitScript(() =>
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true }),
+  );
+  await downloads.reload();
+  await downloads.getByRole("button", { name: "Download Looper" }).click();
+  assert(
+    (
+      await downloads.locator("dialog a.build").first().getAttribute("href")
+    )?.startsWith(repository + "/releases/download/"),
+  );
+  assert.equal(
+    requests.filter((url) => url === origin + "/downloads.json").length,
+    2,
+  );
+  await downloads.close();
   const crawler = await browser.newPage({ javaScriptEnabled: false });
   const favicon = await readFile("dist/favicon.svg", "utf8");
   const desktopIcon = await readFile("../desktop/app-icon.svg", "utf8");

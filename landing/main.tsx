@@ -1,3 +1,4 @@
+import { builds, version } from "./downloads";
 import { LooperMark } from "../web/icons/looper";
 import tellerrandWordmark from "./tellerrand-logo-text.svg";
 import { home, link, getRoute } from "./routes";
@@ -30,7 +31,7 @@ import "./style.css";
 
 const repo = "https://github.com/tellerrandai/looper";
 const releases = repo + "/releases";
-const version = "v0.2.0";
+
 const providers = [
   ["Codex", codex],
   ["Claude Code", claude],
@@ -38,12 +39,6 @@ const providers = [
   ["Antigravity", agy],
   ["T3 Code", t3],
   ["OpenCode", openCode],
-];
-const builds = [
-  ["macOS", "Apple silicon", "Looper-aarch64-apple-darwin.zip"],
-  ["macOS", "Intel", "Looper-x86_64-apple-darwin.zip"],
-  ["Linux", "x86-64", "looper-desktop-x86_64-unknown-linux-gnu.deb"],
-  ["Linux", "ARM64", "looper-desktop-aarch64-unknown-linux-gnu.deb"],
 ];
 const copyFeedbackInMs = 2_000;
 
@@ -342,9 +337,44 @@ function Example() {
 const [mode, setMode] = createSignal("desktop");
 
 const dialog = () => document.querySelector<HTMLDialogElement>("#install");
+const [release, setRelease] = createSignal(version);
+const useDownloadRoutes =
+  location.hostname === "looper.tellerrand.ai" &&
+  navigator.doNotTrack !== "1" &&
+  !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl);
+
+async function refreshRelease() {
+  try {
+    const response = await fetch("/downloads.json", {
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+
+    if (response.ok) {
+      const manifest: unknown = await response.json();
+
+      if (
+        typeof manifest === "object" &&
+        manifest !== null &&
+        "version" in manifest &&
+        typeof manifest.version === "string" &&
+        /^v\d+\.\d+\.\d+$/.test(manifest.version)
+      ) {
+        setRelease(manifest.version);
+      }
+    }
+  } catch {
+    // The bundled release remains available offline.
+  }
+}
 function openInstaller(mode: "desktop" | "cli") {
   setMode(mode);
   dialog()?.showModal();
+
+  if (mode === "desktop" && useDownloadRoutes) {
+    void refreshRelease();
+  }
 }
 function Install() {
   const [status, setStatus] = createSignal("Copy");
@@ -405,7 +435,11 @@ function Install() {
             {([system, cpu, file]) => (
               <a
                 class="build"
-                href={releases + "/download/" + version + "/" + file}
+                href={
+                  useDownloadRoutes
+                    ? "/download/" + file
+                    : releases + "/download/" + version + "/" + file
+                }
               >
                 {system}
                 <span>{cpu}</span>
@@ -423,11 +457,11 @@ function Install() {
             {mode() === "desktop" ? "Desktop guide" : "Installation guide"}
           </a>
           <a
-            href={releases + "/tag/" + version}
+            href={releases + "/tag/" + release()}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Release notes and checksums <Icon src={arrow} />
+            {release()} release notes and checksums <Icon src={arrow} />
           </a>
         </div>
       </dialog>
