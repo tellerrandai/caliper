@@ -309,6 +309,11 @@ looper plan`,
         command: "looper init --help",
       },
       {
+        title: "Orchestrator decisions",
+        body: "The orchestrator can test a new idea from the best revision, revisit a previous iteration, request an independent recheck, pause for input or finish. It cannot promote a revision directly. Looper saves each recheck separately and keeps the original result.",
+        note: "Use --explore 0 to restrict new experiments to the best revision. If the orchestrator pauses, read the status message, add guidance to the loop instructions and run looper resume.",
+      },
+      {
         title: "Status and iteration history",
         body: "Use status for the current run, results for structured metrics and evaluations, journal for chronological logs and scratchpad for consolidated notes. Pass search text to journal to filter entries, or inspect an iteration and its patch by ID.",
         command:
