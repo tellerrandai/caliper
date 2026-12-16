@@ -1,3 +1,4 @@
+import { builds, version } from "./downloads.ts";
 import { chromium } from "playwright";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { origin, pages, repository, resources } from "./resources.ts";
@@ -7,10 +8,21 @@ await mkdir("dist/docs", { recursive: true });
 for (const [path, content] of resources) {
   await writeFile("dist" + path, content);
 }
-await writeFile("dist/_redirects", "/docs /docs/quickstart 301\n");
+await writeFile("dist/downloads.json", JSON.stringify({ version, builds }));
+await writeFile(
+  "dist/_redirects",
+  [
+    "/docs /docs/quickstart 301",
+    ...builds.map(
+      ([, , file]) =>
+        `/download/${file} ${repository}/releases/download/${version}/${file} 302`,
+    ),
+    "",
+  ].join("\n"),
+);
 await writeFile(
   "dist/_headers",
-  "/docs/*.md\n  X-Robots-Tag: noindex\n/changelog.md\n  X-Robots-Tag: noindex\n/index.md\n  X-Robots-Tag: noindex\n/llms-full.txt\n  X-Robots-Tag: noindex\n",
+  "/downloads.json\n  Cache-Control: no-store\n  X-Robots-Tag: noindex\n/docs/*.md\n  X-Robots-Tag: noindex\n/changelog.md\n  X-Robots-Tag: noindex\n/index.md\n  X-Robots-Tag: noindex\n/llms-full.txt\n  X-Robots-Tag: noindex\n",
 );
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
