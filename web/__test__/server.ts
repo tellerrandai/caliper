@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import type { Method } from "../types.ts";
+
 const SERVER_START_TIMEOUT_MS = 10_000;
 const SERVER_STOP_TIMEOUT_MS = 3_000;
 const SERVER_KILL_TIMEOUT_MS = 1_000;
@@ -21,7 +23,15 @@ export interface RunningServer {
   isAlive: () => boolean;
 }
 
-export const createFixture = (): Fixture => {
+export const createFixture = (
+  method: Partial<Method> = {
+    metric: "head -n 1 score",
+    unit: "ms",
+    target: 50,
+    samples: 1,
+    warmups: 0,
+  },
+): Fixture => {
   const root = mkdtempSync(join(tmpdir(), "looper-"));
   const cwd = join(root, "example");
   const cleanup = () => rmSync(root, { recursive: true, force: true });
@@ -135,7 +145,7 @@ case "$*" in
 *) exit 42;;
 esac
 case "$*" in
-*verification.*) echo '{"metric":"head -n 1 score","unit":"ms","target":50,"samples":1,"warmups":0}';;
+*verification.*) echo '${JSON.stringify(method)}';;
 *orchestrator.*) echo '{"hypothesis":"Simplify the implementation"}';;
 *) (echo 40; echo unchanged) > score; echo done;;
 esac

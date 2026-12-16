@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { chromium } from "playwright";
 
-import { testRunLifecycle } from "./__test__/lifecycle.ts";
+import { testChecksOnly, testRunLifecycle } from "./__test__/lifecycle.ts";
 import { testNativeDesktop } from "./__test__/native.ts";
 import { testSetupAndModelPicker } from "./__test__/picker.ts";
 import {
@@ -87,7 +87,17 @@ const main = async () => {
     const browser = browserResult.value;
     const readOnlyServer = readOnlyResult.value;
     const lifecycleServer = lifecycleResult.value;
+    const checksFixture = createFixture({ checks: ["grep -qx 40 score"] });
+    cleanups.push(checksFixture.cleanup);
     const scenarios = [
+      {
+        name: "checks-only review",
+        run: async () => {
+          const server = await startServer("checks", checksFixture);
+          cleanups.push(server.stop);
+          await testChecksOnly(browser, server);
+        },
+      },
       {
         name: "api origin protection",
         run: () => testOriginProtection(readOnlyServer),
