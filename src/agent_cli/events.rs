@@ -401,6 +401,8 @@ mod tests {
     fn large_event_and_torn_tail_resume_without_losing_the_next_event() {
         let temp = tempfile::tempdir().unwrap();
         let store = Store {
+            home: temp.path().into(),
+            project: temp.path().into(),
             root: temp.path().into(),
             dir: temp.path().into(),
         };
