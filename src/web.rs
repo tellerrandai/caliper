@@ -209,15 +209,12 @@ async fn local_only(State(hosts): State<[String; 2]>, request: Request, next: Ne
 
 pub async fn discover_models(provider: &str) -> Vec<Value> {
     match provider {
-        "codex" | "t3" => tokio::task::spawn_blocking(if provider == "t3" {
-            t3_models
-        } else {
-            codex_models
-        })
-        .await
-        .ok()
-        .and_then(Result::ok)
-        .unwrap_or_default(),
+        "codex" => tokio::task::spawn_blocking(codex_models)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default(),
+        "t3" => t3_models().await.unwrap_or_default(),
         "claude" => claude_models().await,
         "grok" => grok_models().await,
         "antigravity" => antigravity_models().await,
@@ -258,22 +255,33 @@ fn model_route(provider: &'static str) -> axum::routing::MethodRouter<Dashboard>
     get(load)
 }
 
-fn t3_models() -> Result<Vec<Value>> {
+async fn t3_models() -> Result<Vec<Value>> {
     let home = std::env::var_os("T3CODE_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::home_dir().map(|home| home.join(".t3")))
         .context("No T3 home")?;
     let directory = home.join("userdata");
-    let read = |file: &str| -> Option<Value> {
-        serde_json::from_slice(&std::fs::read(directory.join(file)).ok()?).ok()
-    };
-    let settings = read("settings.json").unwrap_or_default();
-    let client = read("client-settings.json").unwrap_or_default();
+    let database = directory.join("statev2.sqlite");
+    let (settings, client, cache, has_database) = tokio::task::spawn_blocking(move || {
+        let read = |file: &str| -> Option<Value> {
+            serde_json::from_slice(&std::fs::read(directory.join(file)).ok()?).ok()
+        };
+        (
+            read("settings.json").unwrap_or_default(),
+            read("client-settings.json").unwrap_or_default(),
+            read("model-manifest.json").unwrap_or_default(),
+            directory.join("statev2.sqlite").is_file(),
+        )
+    })
+    .await?;
     let favorites = settings["favorites"]
         .as_array()
         .or_else(|| client["favorites"].as_array());
-    let recent = recent_t3_models(&directory.join("statev2.sqlite")).unwrap_or_default();
-    let cache = read("model-manifest.json").unwrap_or_default();
+    let recent = if has_database {
+        recent_t3_models(&database).await.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     let mut ranked = std::collections::HashMap::new();
     for entry in favorites.into_iter().flatten().chain(&recent) {
         if let (Some(driver), Some(slug)) = (entry["provider"].as_str(), entry["model"].as_str())
@@ -341,12 +349,18 @@ fn mark_default(entries: &mut Vec<Value>, id: &str) {
     }
 }
 
-fn recent_t3_models(database: &std::path::Path) -> Option<Vec<Value>> {
-    if !database.is_file() {
-        return None;
-    }
-    let output = std::process::Command::new("sqlite3")
-        .args(["-readonly", "-batch", "-init", "/dev/null", "-json"])
+async fn recent_t3_models(database: &std::path::Path) -> Option<Vec<Value>> {
+    let mut command = tokio::process::Command::new("sqlite3");
+    command
+        .args([
+            "-readonly",
+            "-batch",
+            "-init",
+            "/dev/null",
+            "-cmd",
+            ".timeout 1000",
+            "-json",
+        ])
         .arg(database)
         .arg(
             "WITH recent AS (
@@ -357,7 +371,10 @@ fn recent_t3_models(database: &std::path::Path) -> Option<Vec<Value>> {
         FROM recent JOIN orchestration_v2_projection_provider_threads USING(provider_thread_id)
         WHERE slug IS NOT NULL GROUP BY driver, slug ORDER BY MAX(started_at) DESC, driver, slug",
         )
-        .output()
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(std::time::Duration::from_secs(5), command.output())
+        .await
+        .ok()?
         .ok()?;
     if !output.status.success() {
         return None;
