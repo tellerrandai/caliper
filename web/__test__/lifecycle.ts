@@ -114,3 +114,44 @@ export const testRunLifecycle = async (
     await page.getByLabel("Objective").waitFor();
   });
 };
+
+export const testChecksOnly = async (
+  browser: Browser,
+  server: RunningServer,
+) => {
+  await withPage(browser, { server }, async (page) => {
+    await loadWithModels(page, server.url, ["grok"]);
+    await page.getByLabel("Objective").fill("Fix the failing check");
+    await page.locator("#model-trigger").click();
+    await clickButton(page, "Grok Build");
+    await page.getByRole("option", { name: "Grok Test" }).click();
+    await clickButton(page, "Draft plan");
+    await page
+      .getByRole("dialog")
+      .getByText("grep -qx 40 score")
+      .first()
+      .waitFor();
+    await clickButton(page, "Approve plan");
+    await clickButton(page, "Start run");
+    await page.locator("button.row").waitFor();
+    await page.locator(".stats").getByText("1/1", { exact: true }).waitFor();
+    assert.equal(await page.locator(".plot").count(), 0);
+    await clickButton(page, "Review changes");
+    await page.getByText("Verification evidence").click();
+    await page
+      .getByRole("dialog")
+      .getByText("grep -qx 40 score")
+      .first()
+      .waitFor();
+    await clickButton(page, "Apply changes");
+    await clickButton(page, "Confirm apply");
+    await page.getByText("Applied to working tree").waitFor();
+    await clickButton(page, "Close");
+    await clickButton(page, "Review changes");
+    await page.getByText("Applied to working tree").waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "Apply changes" }).count(),
+      0,
+    );
+  });
+};
