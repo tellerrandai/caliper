@@ -196,7 +196,7 @@ pub fn record_run_started(store: &Store, run: &Run, resumed: bool) {
     );
 }
 
-pub fn record_baseline(store: &Store, run: &Run, initial: &Reading) {
+pub fn record_baseline(store: &Store, run: &Run, initial: &Evaluation) {
     let _ = append_event(
         store,
         "baseline.measured",
@@ -206,7 +206,9 @@ pub fn record_baseline(store: &Store, run: &Run, initial: &Reading) {
         json!({
             "revision": run.baseline,
             "method_version": run.method_version,
-            "reading": initial,
+            "reading": initial.reading,
+            "checks_passed": initial.checks.as_ref().map(|checks| checks.passed),
+            "satisfied": initial.qualitative.as_ref().map(|review| review.satisfied),
         }),
     );
 }
@@ -253,6 +255,8 @@ pub fn record_experiment_completed(store: &Store, run: &Run, record: &Record) {
             "promoted": record.outcome == Outcome::Improved,
             "revision": record.revision,
             "reading": record.reading,
+            "checks_passed": record.evaluation.as_ref().and_then(|eval| eval.checks.as_ref()).map(|checks|checks.passed),
+            "satisfied": record.evaluation.as_ref().and_then(|eval|eval.qualitative.as_ref()).map(|review|review.satisfied),
             "reason": record.reason,
         }),
     );
