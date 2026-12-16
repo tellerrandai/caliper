@@ -451,11 +451,12 @@ fn antigravity_uses_selected_model_for_all_roles() {
 *"--output-format stream-json"*"--model gemini-4-neon-high -p "*) ;;
 *) exit 42;;
 esac
-echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Inspecting project"}]}}'
+echo '{"event":"step_update","step_update":{"step_type":"tool","tool_name":"run_command"}}'
+echo '{"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"Inspecting project"}}'
 case "$*" in
-*verification.*) echo '{"type":"result","result":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}';;
-*orchestrator.*) echo '{"type":"result","result":"{\"hypothesis\":\"Simplify\"}"}';;
-*) echo 85 > score; echo '{"type":"result","result":"Simplified"}';;
+*verification.*) echo '{"event":"result","result":{"status":"SUCCESS","response":"{\"metric\":\"cat score\",\"samples\":1,\"warmups\":0,\"target\":90}"}}';;
+*orchestrator.*) echo '{"event":"result","result":{"status":"SUCCESS","response":"{\"hypothesis\":\"Simplify\"}"}}';;
+*) echo 85 > score; echo '{"event":"result","result":{"status":"SUCCESS","response":"Simplified"}}';;
 esac"#);
     let plan = f.run(&[
         "init",
@@ -473,6 +474,9 @@ esac"#);
     let run = f.run(&["run"]);
     assert_eq!(run["status"], "success");
     assert_eq!(run["score"]["mean"], 85.);
+    let dir = PathBuf::from(f.run(&["status"])["directory"].as_str().unwrap());
+    let activity = fs::read_to_string(dir.join("activity.json")).unwrap();
+    assert!(activity.contains("Inspecting project") && activity.contains("run_command"));
 }
 
 #[test]

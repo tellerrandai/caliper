@@ -83,7 +83,24 @@ impl Feed {
     }
 
     fn event(&mut self, event: &Value) {
+        if event["event"] == "step_update" {
+            let step = &event["step_update"];
+            match step["step_type"].as_str() {
+                Some("agent_response") => self.message(&step["text_delta"]),
+                Some("tool") => self.tool(&step["tool_name"]),
+                _ => {}
+            }
+            return;
+        }
         match event["type"].as_str() {
+            Some("tool_call") => {
+                if let Some(name) = event["tool_call"]
+                    .as_object()
+                    .and_then(|tools| tools.keys().next())
+                {
+                    self.push("tool", name.trim_end_matches("ToolCall"));
+                }
+            }
             Some("assistant") => {
                 for part in event
                     .pointer("/message/content")
