@@ -263,6 +263,7 @@ pub struct Record {
 pub struct Run {
     pub baseline: String,
     pub best: String,
+    pub applied_revision: Option<String>,
     pub initial: Option<Reading>,
     pub score: Option<Reading>,
     pub status: String,
