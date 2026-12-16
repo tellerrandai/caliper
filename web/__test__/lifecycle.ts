@@ -27,6 +27,42 @@ export const testRunLifecycle = async (
     await page.getByLabel("Default iterations").fill("7");
     await clickButton(page, "Back to Looper");
 
+    const pendingDraft = Promise.withResolvers<void>();
+    await page.route(
+      "**/api/command",
+      async (route) => {
+        await pendingDraft.promise;
+        await route.fulfill({
+          status: 500,
+          json: { error: "Verifier unavailable" },
+        });
+      },
+      { times: 1 },
+    );
+
+    try {
+      await clickButton(page, "Draft plan");
+      await page.getByRole("heading", { name: "Reduce workload" }).waitFor();
+      await page
+        .getByRole("progressbar", { name: "Drafting evaluation plan" })
+        .waitFor();
+      assert.equal(await page.getByLabel("Objective").isVisible(), false);
+      await page
+        .getByRole("timer")
+        .filter({ hasText: /0:0[1-9]/ })
+        .waitFor();
+    } finally {
+      pendingDraft.resolve();
+    }
+
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Verifier unavailable" })
+      .waitFor();
+    assert.equal(
+      await page.getByLabel("Objective").inputValue(),
+      "Reduce workload",
+    );
     await clickButton(page, "Draft plan");
     await page
       .getByRole("dialog")

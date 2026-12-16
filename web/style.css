@@ -1288,6 +1288,40 @@ dialog.review-window {
 .content {
   container-type: inline-size;
 }
+form.setup[hidden] {
+  display: none;
+}
+.drafting h1 {
+  overflow-wrap: anywhere;
+}
+.draft-progress {
+  height: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+.draft-progress::before {
+  content: "";
+  display: block;
+  width: 25%;
+  height: 100%;
+  background: var(--brand);
+  animation: draft-scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes draft-scan {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-progress::before {
+    animation: none;
+    width: 100%;
+    background: var(--line-strong);
+  }
+}
 .run-view {
   font-variant-numeric: tabular-nums;
   padding-top: clamp(24px, 5svh, 52px);
