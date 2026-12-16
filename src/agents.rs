@@ -359,7 +359,7 @@ impl Job<'_> {
             "verification",
             &self.plan.agents.verification,
             format!(
-                "Inspect the repository read-only. {guidance} Reason: {reason}. Return ONLY a JSON object following this schema with real values: {}. Include one extra top-level field named title with a specific two to five word run title in the language of the objective, without punctuation. List relative paths of existing benchmark/test fixtures to freeze under protect. Run setup once per fresh checkout. Explain choices and proposed limits in rationale. Do not execute changes.",
+                "Inspect the repository read-only. {guidance} Reason: {reason}. Return ONLY a JSON object following this schema with real values: {}. Include one extra top-level field named title with a specific two to five word run title in the language of the objective, without punctuation. List relative paths of existing benchmark/test fixtures to freeze under protect. Inspect project toolchain pins, package manager metadata, CI and available runtime versions. Verify the selected executables and versions read-only. Choose setup and check commands that use the project toolchain. Each setup, check and metric runs in a separate shell in the same checkout: repeat any required runtime selector in each command. Do not rely on shell activation persisting or modify global settings. Run setup once per fresh checkout. Explain choices and proposed limits in rationale. Do not execute changes.",
                 serde_json::to_string(&self.plan.method)?
             ),
             false,
