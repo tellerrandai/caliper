@@ -135,7 +135,7 @@ export const testRunLifecycle = async (
     await clickButton(page, "Close");
     await page.locator("button.row:focus").waitFor();
 
-    await clickButton(page, "Review changes");
+    await clickButton(page, "Diff");
     await page.locator(".evidence").getByText(/40 ms/).waitFor();
     assert.equal(await page.locator(".change-body aside").count(), 0);
     await page.locator(".patch-code").getByText("unchanged").waitFor();
@@ -155,7 +155,10 @@ export const testRunLifecycle = async (
       await page.locator(".patch-scroll pre").innerText(),
       /diff --git/,
     );
-    await page.locator(".patch-head button").click();
+    await clickButton(page, "Raw");
+    await clickButton(page, "Split");
+    await page.locator(".split-patch .addition").getByText("+40").waitFor();
+    await clickButton(page, "Split");
 
     await clickButton(page, "Apply changes");
     await clickButton(page, "Cancel");
@@ -172,13 +175,15 @@ export const testRunLifecycle = async (
     );
     await clickButton(page, "Close");
 
-    await page.locator(".agent-feed summary").click();
     await page
       .getByRole("list", { name: "Recent agent activity" })
       .getByText("Checking the fixture")
       .first()
       .waitFor();
-    await clickButton(page, "Journal");
+    await page.getByRole("tab", { name: "Loop" }).click();
+    await page.getByRole("article", { name: "Evaluation plan" }).waitFor();
+    await page.getByRole("log").waitFor();
+    await page.getByRole("tab", { name: "Journal" }).click();
     await page.getByRole("article", { name: "Journal" }).waitFor();
     await page.getByRole("searchbox").fill("no matching entry 567");
     await page.getByText("No matching entries.").waitFor();
@@ -186,9 +191,9 @@ export const testRunLifecycle = async (
     await page.locator(".timeline summary").first().click();
     await page.locator(".timeline details[open] .prose").waitFor();
     await page.keyboard.press("Escape");
-    await clickButton(page, "Scratchpad");
-    await page.getByRole("article", { name: "Scratchpad" }).waitFor();
-    await clickButton(page, "Close");
+    await page.getByRole("tab", { name: "Notes" }).click();
+    await page.getByRole("article", { name: "Notes" }).waitFor();
+    await page.getByRole("tab", { name: "Summary" }).click();
     await page.setViewportSize({ width: 375, height: 740 });
     assert(
       await page.evaluate(
@@ -222,14 +227,14 @@ export const testChecksOnly = async (
       .waitFor();
     await clickButton(page, "Start run");
     await page.locator("button.row").waitFor();
-    await page.locator(".stats").getByText("1/1", { exact: true }).waitFor();
-    await page.locator(".verdicts summary").first().click();
-    await page.locator(".verdicts details[open]").waitFor();
+    await page.getByText("Every requirement is met", { exact: true }).waitFor();
+    await page.locator(".progress-item summary").first().click();
+    await page.locator(".progress-item[open]").waitFor();
     assert.equal(await page.locator(".plot").count(), 0);
-    await clickButton(page, "Review changes");
+    await clickButton(page, "Diff");
     await page.getByText("Verification evidence").click();
     await page
-      .getByRole("dialog")
+      .getByRole("region", { name: "Changes" })
       .getByText("grep -qx 40 score")
       .first()
       .waitFor();
@@ -237,7 +242,7 @@ export const testChecksOnly = async (
     await clickButton(page, "Confirm apply");
     await page.getByText("Applied to working tree").waitFor();
     await clickButton(page, "Close");
-    await clickButton(page, "Review changes");
+    await clickButton(page, "Diff");
     await page.getByText("Applied to working tree").waitFor();
     assert.equal(
       await page.getByRole("button", { name: "Apply changes" }).count(),

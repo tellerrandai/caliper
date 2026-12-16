@@ -1,15 +1,9 @@
 import MarkdownIt from "markdown-it";
 import { createMemo, createSignal, For, Show } from "solid-js";
 
-import type { Evaluation } from "./types";
-
-const markdown = new MarkdownIt({ html: false, linkify: false }).disable([
-  "image",
-  "link",
-  "autolink",
-  "html_inline",
-  "html_block",
-]);
+export const markdown = new MarkdownIt({ html: false, linkify: false }).disable(
+  ["image", "link", "autolink", "html_inline", "html_block"],
+);
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
   minute: "2-digit",
@@ -42,11 +36,7 @@ function getEntries(source: string) {
     .reverse();
 }
 
-export function Notebook(props: {
-  title: string;
-  text: string;
-  back: () => void;
-}) {
+export function Notebook(props: { title: string; text: string }) {
   const [query, setQuery] = createSignal("");
   const entries = createMemo(() =>
     getEntries(props.text).filter((entry) =>
@@ -64,9 +54,6 @@ export function Notebook(props: {
   return (
     <article class="notebook" aria-label={props.title}>
       <header class="plan-actions">
-        <button aria-label="Close" onClick={props.back}>
-          ← Run
-        </button>
         <strong>{props.title}</strong>
         <Show when={props.title === "Journal"}>
           <input
@@ -116,54 +103,5 @@ export function Notebook(props: {
         </div>
       </Show>
     </article>
-  );
-}
-
-export function Evidence(props: { evaluation: Evaluation | null }) {
-  const stable = createMemo(() => props.evaluation, {
-    equals: (left, right) => JSON.stringify(left) === JSON.stringify(right),
-  });
-  const checks = () => stable()?.checks?.results ?? [];
-  const rubric = () => stable()?.qualitative;
-
-  return (
-    <div class="verdicts">
-      <For each={checks()}>
-        {(check) => (
-          <details>
-            <summary>
-              <b>{check.command}</b>
-              <span class={check.passed ? "" : "failed"}>
-                {check.passed ? "Passed" : "Failed"}
-              </span>
-            </summary>
-            <pre>{check.output || "Exit " + check.exit_code}</pre>
-          </details>
-        )}
-      </For>
-      <For each={rubric()?.criteria}>
-        {(criterion) => (
-          <details>
-            <summary>
-              <b>{criterion.criterion.split(": ").at(0)}</b>
-              <span>{criterion.met ? "Met" : "Unmet"}</span>
-            </summary>
-            <p>{criterion.criterion}</p>
-            <p>{criterion.evidence}</p>
-          </details>
-        )}
-      </For>
-      <Show when={rubric()}>
-        {(assessment) => (
-          <details>
-            <summary>
-              <b>Verifier notes</b>
-            </summary>
-            <p>{assessment().summary}</p>
-            <For each={assessment().evidence}>{(line) => <p>{line}</p>}</For>
-          </details>
-        )}
-      </Show>
-    </div>
   );
 }

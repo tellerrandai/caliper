@@ -64,3 +64,35 @@ export function parsePatch(patch: string) {
       };
     });
 }
+
+type PatchRow = ReturnType<typeof parsePatch>[number]["rows"][number];
+interface Pair {
+  before?: PatchRow;
+  after?: PatchRow;
+}
+
+export function pairedLines(rows: PatchRow[]) {
+  const pairs: Pair[] = [];
+  const cursor = { next: 0 };
+
+  for (const row of rows) {
+    if (row.kind === "deletion") {
+      pairs.push({ before: row });
+    } else if (row.kind === "addition") {
+      const maybePair = pairs.at(cursor.next);
+
+      if (maybePair) {
+        maybePair.after = row;
+      } else {
+        pairs.push({ after: row });
+      }
+
+      cursor.next += 1;
+    } else {
+      pairs.push({ before: row, after: row });
+      cursor.next = pairs.length;
+    }
+  }
+
+  return pairs;
+}
