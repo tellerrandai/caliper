@@ -1,6 +1,8 @@
-import { parsePatch } from "./patch.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import { parsePatch } from "./patch.ts";
+
 test("separates files and resets line numbers at each hunk", () => {
   const [edited, renamed] = parsePatch(`diff --git a/a b/a
 --- a/a

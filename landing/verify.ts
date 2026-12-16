@@ -1,14 +1,17 @@
-import { readFile } from "node:fs/promises";
-import { origin, pages, repository } from "./resources.ts";
-import { setupPrompt } from "./prompt.ts";
-import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+import { chromium } from "playwright";
+
+import { setupPrompt } from "./prompt.ts";
+import { origin, pages, repository } from "./resources.ts";
 
 const testGpu = process.env.TEST_WEBGPU === "1";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: testGpu ? ["--enable-gpu"] : [],
 });
+
 try {
   const downloads = await browser.newPage({ reducedMotion: "reduce" });
   const requests: string[] = [];
@@ -47,6 +50,7 @@ try {
   await downloads.goto(origin);
   assert(blocked.every((url) => requests.includes(url)));
   assert(!requests.includes(origin + "/downloads.json"));
+
   for (const name of ["Download Looper", "Download app"]) {
     await Promise.all([
       downloads.waitForResponse(origin + "/downloads.json"),
@@ -61,6 +65,7 @@ try {
         anchors.map((anchor) => anchor.getAttribute("href")),
       );
     assert.equal(new Set(links).size, 4);
+
     for (const route of links) {
       assert(route && route.startsWith("/download/"));
       const file = route.split("/").at(-1);
@@ -72,8 +77,10 @@ try {
           ),
       );
     }
+
     await downloads.keyboard.press("Escape");
   }
+
   assert.equal(
     requests.filter((url) => url === origin + "/downloads.json").length,
     2,
@@ -102,6 +109,7 @@ try {
   const full = await readFile("dist/llms-full.txt", "utf8");
   const robots = await readFile("dist/robots.txt", "utf8");
   assert(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+
   for (const entry of pages) {
     const isHome = entry.path === "/";
     const url = origin + entry.path;
@@ -146,9 +154,11 @@ try {
     );
     const markdown = await readFile("dist" + path, "utf8");
     assert(full.includes(markdown));
+
     if (!isHome) {
       assert(index.includes(url + ".md"));
       assert(markdown.startsWith("# " + heading + "\n"));
+
       if (entry.path === "/changelog") {
         assert.equal(
           await crawler.locator(".changelog article").count(),
@@ -157,17 +167,20 @@ try {
         assert((await crawler.locator(".notes li").count()) > 0);
         continue;
       }
+
       assert.equal(
         await crawler.locator("article section").count(),
         markdown.split("\n## ").length - 1,
       );
     }
   }
+
   await crawler.close();
   const page = await browser.newPage();
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
   page.setDefaultTimeout(4_000);
+
   for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto(new URL("./dist/index.html", import.meta.url).href);
@@ -184,21 +197,25 @@ try {
         if (!(element instanceof SVGSVGElement)) {
           return false;
         }
+
         const path = element.querySelector("path");
         element.pauseAnimations();
         element.setCurrentTime(0);
         const initialWidth = path?.getBBox().width;
         element.setCurrentTime(4);
+
         return initialWidth !== path?.getBBox().width;
       }),
     );
     const canvas = page.locator(".hero-loop canvas");
+
     if (testGpu) {
       await canvas.waitFor({ timeout: 15_000 });
       await canvas.hover();
       assert(await loop.isHidden());
       await page.mouse.move(0, 0);
     }
+
     await page.emulateMedia({ reducedMotion: "reduce" });
     await canvas.waitFor({ state: "hidden" });
     await loop.locator("animate").first().waitFor({ state: "detached" });
@@ -279,6 +296,7 @@ try {
         (element) => element.scrollWidth <= element.clientWidth,
       ),
     );
+
     if (width > 900) {
       assert(await dialog.evaluate((element) => element.clientWidth >= 760));
       assert(
@@ -291,18 +309,21 @@ try {
           ),
       );
     }
+
     await page.locator(".tellerrand img").evaluateAll((images) =>
       Promise.all(
         images.map((image) => {
           if (!(image instanceof HTMLImageElement)) {
             throw new Error("Missing Tellerrand asset");
           }
+
           return image.decode();
         }),
       ),
     );
 
     await dialog.getByRole("button", { name: "Close" }).click();
+
     for (const [name, score] of Object.entries({
       "Build time": "32 s",
       Memory: "312 MB",
@@ -320,6 +341,7 @@ try {
         ),
       );
     }
+
     assert(
       await page
         .locator("header")
@@ -383,15 +405,18 @@ try {
     const images = page.locator(".doc-shot img");
     await images.first().waitFor();
     assert.equal(await images.count(), 5);
+
     for (const image of await images.all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(async (element) => {
         if (!(element instanceof HTMLImageElement) || !element.alt) {
           throw new Error("Missing screenshot or alternative text");
         }
+
         await element.decode();
       });
     }
+
     const search = page.getByRole("searchbox");
     await search.fill("landlock");
     await search.press("Enter");
@@ -399,6 +424,7 @@ try {
     await page.reload();
     await page.getByRole("heading", { name: "Troubleshooting" }).waitFor();
     const navigation = page.getByRole("navigation", { name: "Documentation" });
+
     for (const title of await navigation.getByRole("link").allTextContents()) {
       await navigation.getByRole("link", { name: title, exact: true }).click();
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
@@ -410,9 +436,11 @@ try {
       );
       assert.equal(await page.title(), title + " · Looper Docs");
     }
+
     await page.locator("header .brand").click();
     await page.getByRole("heading", { name: "Run loops." }).waitFor();
   }
+
   await page.unroute("https://api.github.com/**");
   const release = {
     draft: false,

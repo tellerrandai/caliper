@@ -1,4 +1,5 @@
-import { createSignal, For, Show, onSettled } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
+
 const lineCount = 24;
 const depths = Array.from(
   { length: lineCount },
@@ -19,6 +20,7 @@ function contour(depth: number, phase: number) {
   const bend = height * 0.56;
   const center = 15 * offset + 5 * Math.sin(wave);
   const tilt = 27 * offset + 6 * Math.cos(wave);
+
   return [
     "M",
     0,
@@ -85,8 +87,10 @@ export function Loop(props: { paused?: boolean }) {
   onSettled(() => {
     const update = () => setAnimated(!motion.matches);
     motion.addEventListener("change", update);
+
     return () => motion.removeEventListener("change", update);
   });
+
   return (
     <svg
       class="art"

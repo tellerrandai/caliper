@@ -1,52 +1,53 @@
-import riseGlyph from "lucide-static/icons/trending-up.svg?raw";
-import fallGlyph from "lucide-static/icons/trending-down.svg?raw";
+import { render } from "@solidjs/web";
 import archiveGlyph from "lucide-static/icons/archive.svg?raw";
-import diffGlyph from "lucide-static/icons/git-compare.svg?raw";
-import noteGlyph from "lucide-static/icons/notebook-pen.svg?raw";
-import journalGlyph from "lucide-static/icons/book-open.svg?raw";
-import planGlyph from "lucide-static/icons/list-checks.svg?raw";
-import fileGlyph from "lucide-static/icons/file-code.svg?raw";
-import { parsePatch } from "./patch";
-import timerGlyph from "lucide-static/icons/timer.svg?raw";
-import blocksGlyph from "lucide-static/icons/blocks.svg?raw";
-import memoryGlyph from "lucide-static/icons/memory-stick.svg?raw";
-import sidebarGlyph from "lucide-static/icons/panel-left.svg?raw";
-import plusGlyph from "lucide-static/icons/plus.svg?raw";
-import settingsGlyph from "lucide-static/icons/settings.svg?raw";
 import backGlyph from "lucide-static/icons/arrow-left.svg?raw";
-import plugGlyph from "lucide-static/icons/plug.svg?raw";
-import monitorGlyph from "lucide-static/icons/monitor.svg?raw";
-import searchGlyph from "lucide-static/icons/search.svg?raw";
-import folderGlyph from "lucide-static/icons/folder.svg?raw";
+import forwardGlyph from "lucide-static/icons/arrow-right.svg?raw";
+import blocksGlyph from "lucide-static/icons/blocks.svg?raw";
+import journalGlyph from "lucide-static/icons/book-open.svg?raw";
 import checkGlyph from "lucide-static/icons/check.svg?raw";
 import downGlyph from "lucide-static/icons/chevron-down.svg?raw";
-import forwardGlyph from "lucide-static/icons/arrow-right.svg?raw";
+import fileGlyph from "lucide-static/icons/file-code.svg?raw";
+import folderGlyph from "lucide-static/icons/folder.svg?raw";
+import diffGlyph from "lucide-static/icons/git-compare.svg?raw";
+import planGlyph from "lucide-static/icons/list-checks.svg?raw";
+import memoryGlyph from "lucide-static/icons/memory-stick.svg?raw";
+import monitorGlyph from "lucide-static/icons/monitor.svg?raw";
+import noteGlyph from "lucide-static/icons/notebook-pen.svg?raw";
+import sidebarGlyph from "lucide-static/icons/panel-left.svg?raw";
+import plugGlyph from "lucide-static/icons/plug.svg?raw";
+import plusGlyph from "lucide-static/icons/plus.svg?raw";
+import searchGlyph from "lucide-static/icons/search.svg?raw";
+import settingsGlyph from "lucide-static/icons/settings.svg?raw";
 import tuneGlyph from "lucide-static/icons/sliders-horizontal.svg?raw";
-import { LooperMark } from "./icons/looper";
-import { Loop } from "./loop";
-import type {
-  Agent,
-  ModelEntry,
-  Choice,
-  Provider,
-  DropdownProps,
-  ListProps,
-  Preferences,
-  Plan,
-  Dashboard,
-  Panel,
-  CommandResult,
-} from "./types";
-import t3Icon from "./icons/t3.png";
-import opencodeIcon from "./icons/opencode.svg";
-import codexIcon from "./icons/openai.svg";
+import timerGlyph from "lucide-static/icons/timer.svg?raw";
+import fallGlyph from "lucide-static/icons/trending-down.svg?raw";
+import riseGlyph from "lucide-static/icons/trending-up.svg?raw";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+
+import antigravityIcon from "./icons/antigravity.svg";
 import claudeIcon from "./icons/claude.svg";
 import cursorIcon from "./icons/cursor.svg";
-import grokIcon from "./icons/grok.svg";
-import antigravityIcon from "./icons/antigravity.svg";
 import geminiIcon from "./icons/gemini.svg";
-import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
-import { render } from "@solidjs/web";
+import grokIcon from "./icons/grok.svg";
+import { LooperMark } from "./icons/looper";
+import codexIcon from "./icons/openai.svg";
+import opencodeIcon from "./icons/opencode.svg";
+import t3Icon from "./icons/t3.png";
+import { Loop } from "./loop";
+import { parsePatch } from "./patch";
+import type {
+  Agent,
+  Choice,
+  CommandResult,
+  Dashboard,
+  DropdownProps,
+  ListProps,
+  ModelEntry,
+  Panel,
+  Plan,
+  Preferences,
+  Provider,
+} from "./types";
 
 const ariaBoolean = (isEnabled: boolean): "true" | "false" =>
   isEnabled ? "true" : "false";
@@ -88,6 +89,7 @@ const sortedRepositories = createMemo(() =>
   repositories().toSorted((left, right) => left.path.localeCompare(right.path)),
 );
 const repositoryName = (path: string) => path.split("/").at(-1);
+
 function RepositoryList() {
   return (
     <aside
@@ -137,12 +139,15 @@ function RepositoryList() {
     </aside>
   );
 }
+
 async function chooseRepository(maybePath?: string) {
   if (!invoke || choosing() || busy() || panel()) {
     return;
   }
+
   setChoosing(true);
   setFailure("");
+
   try {
     if (
       maybePath
@@ -156,9 +161,11 @@ async function chooseRepository(maybePath?: string) {
       const maybeEditor =
         document.querySelector<HTMLTextAreaElement>(".composer textarea");
       const maybeProject = repositories().find((entry) => entry.selected);
+
       if (maybeEditor && maybeProject) {
         drafts.set(maybeProject.path, maybeEditor.value);
       }
+
       setSnapshot(null);
       await refresh();
     }
@@ -171,6 +178,7 @@ async function chooseRepository(maybePath?: string) {
 
 function request(): Promise<Dashboard | null>;
 function request(args: string[]): Promise<CommandResult>;
+
 async function request(
   args?: string[],
 ): Promise<Dashboard | null | CommandResult> {
@@ -181,6 +189,7 @@ async function request(
       throw new Error(String(error));
     }
   }
+
   const response = await fetch(
     args ? "/api/command" : "/api/state",
     args
@@ -192,36 +201,50 @@ async function request(
       : {},
   );
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || response.statusText);
+
+  if (!response.ok) {
+    throw new Error(result.error || response.statusText);
+  }
+
   return result;
 }
+
 async function refresh() {
   const token = ++refreshState.version;
+
   try {
     const result = await request();
+
     if (token !== refreshState.version) {
       return;
     }
+
     if (invoke && result) {
       const entries = await invoke<Repository[]>("repositories");
+
       if (token !== refreshState.version) {
         return;
       }
+
       setRepositories(entries);
     }
+
     setSnapshot(result);
     setOffline("");
   } catch (error) {
     if (token !== refreshState.version) {
       return;
     }
+
     setOffline(
       "Dashboard disconnected · " +
         (error instanceof Error ? error.message : String(error)),
     );
   }
 }
+
 const focusReturn: { trigger: Element | null } = { trigger: null };
+
 function closeInspector() {
   const { trigger } = focusReturn;
   document.querySelector("dialog")?.close();
@@ -233,19 +256,24 @@ function closeInspector() {
     }
   });
 }
+
 async function execute(title: string, ...args: string[]) {
   if (choosing() || busy()) {
     return;
   }
+
   if (!panel()) {
     focusReturn.trigger = document.activeElement;
   }
+
   setBusy(title);
   setFailure("");
+
   try {
     const response = await request(args);
     const result = typeof response === "string" ? {} : response;
     const [action] = args;
+
     if (action === "apply") {
       setPanel((previous) =>
         previous ? { ...previous, applied: true } : previous,
@@ -300,6 +328,7 @@ async function execute(title: string, ...args: string[]) {
     setBusy("");
   }
 }
+
 const GLYPH_BY_NAME = {
   timer: timerGlyph,
   blocks: blocksGlyph,
@@ -326,6 +355,7 @@ const GLYPH_BY_NAME = {
   forward: forwardGlyph,
   tune: tuneGlyph,
 };
+
 function Icon(props: { name: keyof typeof GLYPH_BY_NAME }) {
   return (
     <svg
@@ -377,6 +407,7 @@ const defaults: Preferences = {
   animate: true,
   wrap: true,
 };
+
 function readPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? "null");
@@ -387,9 +418,11 @@ function readPreferences(): Preferences {
       )
       .map(({ id }) => id);
     const available = providers.filter(({ id }) => !disabled.includes(id));
+
     if (!saved || !available.length) {
       return defaults;
     }
+
     return {
       provider:
         available.find(({ id }) => id === saved.provider)?.id ??
@@ -412,15 +445,18 @@ function readPreferences(): Preferences {
     return defaults;
   }
 }
+
 const [preferences, setPreferences] = createSignal(readPreferences());
 const [saveFailed, setSaveFailed] = createSignal(false);
 const [settingsPage, setSettingsPage] = createSignal("");
 const enabledProviders = createMemo(() =>
   providers.filter(({ id }) => !preferences().disabled.includes(id)),
 );
+
 function savePreferences(changes: Partial<Preferences>) {
   const next = { ...preferences(), ...changes };
   setPreferences(next);
+
   try {
     localStorage.setItem(preferencesKey, JSON.stringify(next));
     setSaveFailed(false);
@@ -428,36 +464,44 @@ function savePreferences(changes: Partial<Preferences>) {
     setSaveFailed(true);
   }
 }
+
 function toggleProvider(provider: Provider, enabled: boolean) {
   const disabled = enabled
     ? preferences().disabled.filter((id) => id !== provider.id)
     : [...preferences().disabled, provider.id];
   const fallback = providers.find(({ id }) => !disabled.includes(id));
+
   if (!fallback) {
     return;
   }
+
   savePreferences({
     disabled,
     provider: disabled.includes(preferences().provider)
       ? fallback.id
       : preferences().provider,
   });
+
   if (enabled) {
     void loadModels(provider);
   }
 }
+
 const sections: [string, keyof typeof GLYPH_BY_NAME][] = [
   ["General", "tune"],
   ["Providers", "plug"],
   ["Appearance", "monitor"],
 ];
+
 function DropdownList(props: ListProps) {
   onSettled(() => {
     const list = document.getElementById(props.id);
     const trigger = list?.previousElementSibling;
+
     if (!list || !trigger) {
       return;
     }
+
     const position = () => {
       const bounds = trigger.getBoundingClientRect();
       const top =
@@ -475,11 +519,13 @@ function DropdownList(props: ListProps) {
       list.style.maxHeight =
         Math.max(0, Math.min(280, upwards ? above : below)) + "px";
     };
+
     position();
     const events = new AbortController();
     const options = { signal: events.signal };
     window.addEventListener("resize", position, options);
     window.addEventListener("scroll", position, options);
+
     for (const type of ["pointerdown", "focusin"]) {
       document.addEventListener(
         type,
@@ -495,13 +541,16 @@ function DropdownList(props: ListProps) {
         options,
       );
     }
+
     const observer = new ResizeObserver(position);
     observer.observe(list);
+
     return () => {
       events.abort();
       observer.disconnect();
     };
   });
+
   return (
     <ul
       class="setting-options"
@@ -537,18 +586,22 @@ function DropdownList(props: ListProps) {
     </ul>
   );
 }
+
 function Dropdown(props: DropdownProps) {
   const [active, highlight] = createSignal(-1);
   const expanded = () => active() >= 0;
   const selected = () =>
     props.items.findIndex((item) => item.id === props.value);
   const close = () => highlight(-1);
+
   const pick = (item?: Choice) => {
     close();
+
     if (item) {
       props.onPick(item.id);
     }
   };
+
   const move = (index: number) => {
     highlight(Math.max(0, index));
     onSettled(() =>
@@ -557,17 +610,23 @@ function Dropdown(props: DropdownProps) {
         ?.scrollIntoView({ block: "nearest" }),
     );
   };
+
   const search = { prefix: "", time: 0 };
+
   const navigate = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
       return;
     }
+
     const { key } = event;
     const count = props.items.length;
+
     if (key === "Tab" || key === "Escape") {
       close();
+
       return;
     }
+
     if (key === "Enter" || key === " ") {
       if (expanded()) {
         pick(props.items.at(active()));
@@ -590,14 +649,17 @@ function Dropdown(props: DropdownProps) {
       const match = props.items.findIndex((item) =>
         item.name.toLowerCase().startsWith(search.prefix),
       );
+
       if (match >= 0) {
         move(match);
       }
     } else {
       return;
     }
+
     event.preventDefault();
   };
+
   return (
     <>
       <button
@@ -613,6 +675,7 @@ function Dropdown(props: DropdownProps) {
         }
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true });
+
           if (expanded()) {
             close();
           } else {
@@ -639,6 +702,7 @@ function Dropdown(props: DropdownProps) {
     </>
   );
 }
+
 function ProviderRow(props: { provider: Provider }) {
   const provider = props.provider;
   const enabled = () => !preferences().disabled.includes(provider.id);
@@ -646,9 +710,11 @@ function ProviderRow(props: { provider: Provider }) {
   const choices = createMemo(() => {
     const models = catalog()[provider.id] ?? [];
     const entries = [{ id: "", name: "Default" }];
+
     if (model() && !models.some((entry) => entry.id === model())) {
       entries.push({ id: model(), name: displayName(provider.id, model()) });
     }
+
     return entries.concat(
       models.map(({ id, name }) => ({
         id,
@@ -656,6 +722,7 @@ function ProviderRow(props: { provider: Provider }) {
       })),
     );
   });
+
   return (
     <div class="setting provider-setting">
       <img width="21" height="21" src={provider.image} alt="" />
@@ -686,6 +753,7 @@ function ProviderRow(props: { provider: Provider }) {
     </div>
   );
 }
+
 function Settings() {
   return (
     <section class="settings" aria-label="Settings">
@@ -732,6 +800,7 @@ function Settings() {
               value={preferences().iterations}
               onInput={(event) => {
                 const input = event.currentTarget;
+
                 if (
                   input.validity.valid &&
                   Number.isSafeInteger(input.valueAsNumber)
@@ -802,6 +871,7 @@ const families: Record<string, string> = {
 };
 const [catalog, setCatalog] = createSignal<Record<string, ModelEntry[]>>({});
 const loading = new Set<string>();
+
 function modelSlug(provider: string, id: string) {
   if (provider === "opencode") {
     return id.slice(id.lastIndexOf("/") + 1);
@@ -809,6 +879,7 @@ function modelSlug(provider: string, id: string) {
 
   return id.replace(/^(codex|claudeAgent|cursor|antigravity)\//, "");
 }
+
 function displayName(
   provider: string,
   id?: string | null,
@@ -827,10 +898,16 @@ function displayName(
 
   return label;
 }
+
 function modelName(id: string, name?: string | null) {
-  if (name) return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
-  if (/^(opus|sonnet|haiku|fable)$/.test(id))
+  if (name) {
+    return name.replace(/^(opus|sonnet|haiku|fable)\b/i, "Claude $1");
+  }
+
+  if (/^(opus|sonnet|haiku|fable)$/.test(id)) {
     return "Claude " + id.charAt(0).toUpperCase() + id.slice(1);
+  }
+
   return id
     .replace(/-\d{8}$/, "")
     .replace(/^(claude-[a-z]+-\d+)-(\d+)/i, "$1.$2")
@@ -842,15 +919,19 @@ function modelName(id: string, name?: string | null) {
     .replace(/^Glm /, "GLM-")
     .replace(/^Deepseek /, "DeepSeek ");
 }
+
 function defaultModel(provider: string) {
   return catalog()[provider]?.find((entry) => entry.isDefault);
 }
+
 function modelLabel(agent: Agent) {
   const entry = agent.model
     ? catalog()[agent.provider]?.find((entry) => entry.id === agent.model)
     : defaultModel(agent.provider);
+
   return displayName(agent.provider, agent.model || entry?.id, entry?.name);
 }
+
 const preloadDelayMs = 150;
 const catalogLifetimeMs = 15 * 60 * 1_000;
 const emptyCatalogLifetimeMs = 2 * 60 * 1_000;
@@ -863,6 +944,7 @@ function cachedModels(provider: string): ModelEntry[] | null {
       localStorage.getItem(catalogKey(provider)) ?? "null",
     );
     const ageMs = Date.now() - saved?.timestamp;
+
     if (
       Array.isArray(saved?.entries) &&
       saved.entries.every(
@@ -880,17 +962,21 @@ function cachedModels(provider: string): ModelEntry[] | null {
   } catch {
     return null;
   }
+
   return null;
 }
 
 async function preloadModels(signal: AbortSignal) {
   const pending: Provider[] = [];
+
   for (const provider of enabledProviders()) {
     if (!invoke || localProviders.has(provider.id)) {
       void loadModels(provider);
       continue;
     }
+
     const cached = cachedModels(provider.id);
+
     if (cached !== null) {
       setCatalog((previous) => ({ ...previous, [provider.id]: cached }));
     } else if (provider.id === preferences().provider) {
@@ -899,20 +985,29 @@ async function preloadModels(signal: AbortSignal) {
       pending.push(provider);
     }
   }
+
   for (const provider of pending) {
     await new Promise<void>((resolve) => setTimeout(resolve, preloadDelayMs));
+
     if (signal.aborted) {
       return;
     }
+
     if (!preferences().disabled.includes(provider.id)) {
       await loadModels(provider);
     }
   }
 }
+
 async function loadModels(provider: Provider) {
   const id = provider.id;
-  if (catalog()[id]?.length || loading.has(id)) return;
+
+  if (catalog()[id]?.length || loading.has(id)) {
+    return;
+  }
+
   loading.add(id);
+
   try {
     const entries: (string | ModelEntry)[] = invoke
       ? await invoke("models", { provider: id })
@@ -923,6 +1018,7 @@ async function loadModels(provider: Provider) {
       typeof entry === "string" ? { id: entry } : entry,
     );
     setCatalog((previous) => ({ ...previous, [id]: models }));
+
     if (invoke && !localProviders.has(id)) {
       try {
         localStorage.setItem(
@@ -939,24 +1035,30 @@ async function loadModels(provider: Provider) {
     loading.delete(id);
   }
 }
+
 const normalize = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 function AgentSettings() {
   const [selection, choose] = createSignal<{
     provider: string;
     model: string;
   } | null>(null);
+
   const choice = () => {
     const provider = preferences().provider;
     const maybeSelection = selection();
+
     if (
       maybeSelection &&
       !preferences().disabled.includes(maybeSelection.provider)
     ) {
       return maybeSelection;
     }
+
     return { provider, model: preferences().models[provider] ?? "" };
   };
+
   const [scope, setScope] = createSignal("codex");
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal(false);
@@ -967,6 +1069,7 @@ function AgentSettings() {
     if (!open()) {
       return [];
     }
+
     const term = normalize(query());
     const entries = providers
       .filter((provider) => provider.id === scope())
@@ -979,6 +1082,7 @@ function AgentSettings() {
             families[modelSlug(provider.id, id).split("-").at(0) ?? ""] ??
             provider.image,
         }));
+
         return rows.filter(
           (row) =>
             normalize(row.name).includes(term) ||
@@ -986,6 +1090,7 @@ function AgentSettings() {
         );
       });
     const custom = query().trim();
+
     if (
       custom &&
       (scope() !== "t3" ||
@@ -996,12 +1101,14 @@ function AgentSettings() {
       !entries.some(
         (entry) => entry.id === custom || normalize(entry.name) === term,
       )
-    )
+    ) {
       entries.push({
         id: custom,
         name: "Use “" + custom + "”",
         image: providers.find((provider) => provider.id === scope())!.image,
       });
+    }
+
     return entries;
   });
   const current = () => Math.min(cursor(), options().length - 1);
@@ -1010,9 +1117,14 @@ function AgentSettings() {
   const menu = () => document.getElementById("model-menu");
   const search = () =>
     document.querySelector<HTMLInputElement>("#model-search")!;
+
   const positionMenu = () => {
     const panel = menu();
-    if (!panel || panel.hidden) return;
+
+    if (!panel || panel.hidden) {
+      return;
+    }
+
     const bounds = trigger().getBoundingClientRect();
     const viewport = window.visualViewport;
     const top = viewport?.offsetTop ?? 0;
@@ -1037,21 +1149,34 @@ function AgentSettings() {
     panel.style.height =
       Math.max(0, Math.min(340, upwards ? above : below)) + "px";
   };
+
   const close = (restore?: boolean) => {
     setOpen(false);
-    if (restore) trigger().focus({ preventScroll: true });
+
+    if (restore) {
+      trigger().focus({ preventScroll: true });
+    }
   };
+
   const reveal = () => {
     const item = document.getElementById("model-row-" + current());
-    if (!item) return;
+
+    if (!item) {
+      return;
+    }
+
     const list = item.parentElement!;
-    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
-    else if (
+
+    if (item.offsetTop < list.scrollTop) {
+      list.scrollTop = item.offsetTop;
+    } else if (
       item.offsetTop + item.offsetHeight >
       list.scrollTop + list.clientHeight
-    )
+    ) {
       list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+    }
   };
+
   const browse = (provider: Provider) => {
     setScope(provider.id);
     setQuery("");
@@ -1061,6 +1186,7 @@ function AgentSettings() {
       positionMenu();
       search().focus({ preventScroll: true });
       document.getElementById("model-list")!.scrollTop = 0;
+
       if (
         provider.id === choice().provider ||
         preferences().models[provider.id]
@@ -1081,24 +1207,31 @@ function AgentSettings() {
       }
     });
   };
+
   const submit = (entry: Choice) => {
     choose({ provider: scope(), model: entry.id });
     close(true);
   };
+
   const navigate = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close(true);
+
       return;
     }
+
     if (event.key === "Enter") {
       event.preventDefault();
       const maybeEntry = options().at(current());
+
       if (!event.isComposing && maybeEntry) {
         submit(maybeEntry);
       }
+
       return;
     }
+
     const last = options().length - 1;
     const next = {
       ArrowDown: current() === last ? 0 : current() + 1,
@@ -1106,25 +1239,33 @@ function AgentSettings() {
       Home: 0,
       End: last,
     }[event.key];
+
     if (
       next == null ||
       last < 0 ||
       (query() && ["Home", "End"].includes(event.key))
-    )
+    ) {
       return;
+    }
+
     event.preventDefault();
     setCursor(next);
     onSettled(reveal);
   };
+
   onSettled(() => {
     const events = new AbortController();
-    for (const target of [window, window.visualViewport])
-      for (const type of ["scroll", "resize"])
+
+    for (const target of [window, window.visualViewport]) {
+      for (const type of ["scroll", "resize"]) {
         target?.addEventListener(type, positionMenu, {
           passive: true,
           signal: events.signal,
         });
-    for (const type of ["pointerdown", "focusin"])
+      }
+    }
+
+    for (const type of ["pointerdown", "focusin"]) {
       document.addEventListener(
         type,
         (event) => {
@@ -1133,13 +1274,17 @@ function AgentSettings() {
             event.target instanceof Node &&
             !menu()?.contains(event.target) &&
             !trigger().contains(event.target)
-          )
+          ) {
             close(false);
+          }
         },
         { signal: events.signal },
       );
+    }
+
     return () => events.abort();
   });
+
   return (
     <div class="provider">
       <input type="hidden" name="provider" value={choice().provider} />
@@ -1164,8 +1309,10 @@ function AgentSettings() {
         onClick={() => {
           if (open()) {
             close(true);
+
             return;
           }
+
           setOpen(true);
           browse(source());
         }}
@@ -1183,6 +1330,7 @@ function AgentSettings() {
           if (event.key === "Escape") {
             close(true);
           }
+
           if (
             event.key === "Tab" &&
             !event.shiftKey &&
@@ -1305,6 +1453,7 @@ const prompts = [
   },
 ] satisfies { label: string; icon: keyof typeof GLYPH_BY_NAME; text: string }[];
 const drafts = new Map<string, string>();
+
 function Setup() {
   const projectKey = () =>
     repositories().find((entry) => entry.selected)?.path ??
@@ -1320,9 +1469,11 @@ function Setup() {
       class="setup"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (!objective().trim() || busy() || choosing()) {
           return;
         }
+
         drafts.delete(projectKey());
         const form = new FormData(event.currentTarget);
         const options = [
@@ -1332,7 +1483,11 @@ function Setup() {
           String(preferences().iterations),
         ];
         const model = String(form.get("model") ?? "").trim();
-        if (model) options.push("--model", model);
+
+        if (model) {
+          options.push("--model", model);
+        }
+
         execute("Drafting plan", "init", ...options, "--", objective().trim());
       }}
     >
@@ -1404,10 +1559,12 @@ function Setup() {
     </form>
   );
 }
+
 const axisNumber = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumSignificantDigits: 4,
 });
+
 function Chart(props: { focused?: number }) {
   const [hover, setHover] = createSignal<number>();
   const series = createMemo(() => {
@@ -1439,6 +1596,7 @@ function Chart(props: { focused?: number }) {
             },
           ],
     );
+
     return {
       low,
       high,
@@ -1459,6 +1617,7 @@ function Chart(props: { focused?: number }) {
   });
   const marker = () =>
     series().points.find((point) => point.index === (hover() ?? props.focused));
+
   return (
     <div class="plot">
       <Show
@@ -1568,12 +1727,14 @@ function Chart(props: { focused?: number }) {
     </div>
   );
 }
+
 const runTools = [
   { name: "Plan", icon: "plan" },
   { name: "Journal", icon: "journal" },
   { name: "Scratchpad", icon: "note" },
   { name: "Diff", icon: "diff" },
 ] as const;
+
 function Overview() {
   const [focused, setFocused] = createSignal<number>();
   const action = () => snapshot()!.action;
@@ -1584,6 +1745,7 @@ function Overview() {
       : plan().agents.experiment;
   const provider = () =>
     providers.find((entry) => entry.id === activeAgent().provider);
+
   return (
     <article class="run-view" data-running={ariaBoolean(isRunning())}>
       <section class="heading">
@@ -1735,10 +1897,13 @@ function Overview() {
     </article>
   );
 }
+
 const countLabel = (count: number, unit: string) =>
   format(count) + " " + unit + (count === 1 ? "" : "s");
+
 function Review(props: { plan: Plan }) {
   const method = () => props.plan.method;
+
   return (
     <section class="review">
       <h3>{props.plan.objective}</h3>
@@ -1807,6 +1972,7 @@ function Review(props: { plan: Plan }) {
     </section>
   );
 }
+
 function Changes() {
   const files = createMemo(() => parsePatch(panel()?.text ?? ""));
   const [selected, setSelected] = createSignal(0);
@@ -1823,6 +1989,7 @@ function Changes() {
       { added: 0, removed: 0 },
     ),
   );
+
   return (
     <div class="changes">
       <header>
@@ -1907,6 +2074,7 @@ function Changes() {
             disabled={!!busy()}
             onClick={() => {
               const maybeRevision = panel()?.apply;
+
               if (maybeRevision) {
                 void execute("Apply", "apply", "--expected", maybeRevision);
               }
@@ -1966,11 +2134,13 @@ function Changes() {
                   checked={viewed().has(selected())}
                   onChange={(event) => {
                     const next = new Set(viewed());
+
                     if (event.currentTarget.checked) {
                       next.add(selected());
                     } else {
                       next.delete(selected());
                     }
+
                     setViewed(next);
                   }}
                 />
@@ -2001,6 +2171,7 @@ function Changes() {
     </div>
   );
 }
+
 function Inspector() {
   return (
     <dialog
@@ -2028,7 +2199,10 @@ function Inspector() {
             <button
               onClick={() => {
                 const reason = prompt("What should the verifier change?");
-                if (reason) execute("Revising", "revise", reason);
+
+                if (reason) {
+                  execute("Revising", "revise", reason);
+                }
               }}
               disabled={!!busy()}
             >
@@ -2039,6 +2213,7 @@ function Inspector() {
               disabled={!!busy()}
               onClick={() => {
                 const maybeDigest = panel()?.digest;
+
                 if (maybeDigest) {
                   return execute("Approve", "approve", maybeDigest);
                 }
@@ -2052,6 +2227,7 @@ function Inspector() {
     </dialog>
   );
 }
+
 const navigationKeys = new Set([
   "Tab",
   "ArrowDown",
@@ -2064,6 +2240,7 @@ const navigationKeys = new Set([
   "PageDown",
   "Escape",
 ]);
+
 function observeTitleBar() {
   const header = document.querySelector(".mast")!;
   const headerState = { inset: -1 };
@@ -2072,9 +2249,11 @@ function observeTitleBar() {
     const inset = picker
       ? Math.ceil(innerWidth - picker.getBoundingClientRect().left)
       : 0;
+
     if (inset === headerState.inset) {
       return;
     }
+
     headerState.inset = inset;
     void invoke?.("set_header_inset", { inset });
   });
@@ -2088,6 +2267,7 @@ function App() {
     const inputEvents = new AbortController();
     const options = { capture: true, signal: inputEvents.signal };
     const root = document.documentElement;
+
     if (invoke) {
       root.classList.add("native");
       root.classList.toggle("mac", navigator.platform.startsWith("Mac"));
@@ -2106,6 +2286,7 @@ function App() {
         options,
       );
     }
+
     document.addEventListener(
       "pointerdown",
       () => root.classList.add("pointer-focus"),
@@ -2132,12 +2313,14 @@ function App() {
         ) {
           setSettingsPage("");
         }
+
         if (
           navigationKeys.has(event.key) ||
           (event.target instanceof Element &&
             event.target.matches('[role="combobox"]'))
-        )
+        ) {
           root.classList.remove("pointer-focus");
+        }
       },
       options,
     );
@@ -2149,9 +2332,11 @@ function App() {
       }
     });
     const timer = setInterval(() => {
-      if (!document.hidden && !busy() && !choosing() && snapshot() !== null)
+      if (!document.hidden && !busy() && !choosing() && snapshot() !== null) {
         refresh();
+      }
     }, 2000);
+
     return () => {
       clearInterval(timer);
       titleBar?.disconnect();
@@ -2159,6 +2344,7 @@ function App() {
       root.classList.remove("pointer-focus");
     };
   });
+
   return (
     <>
       <header
@@ -2302,4 +2488,5 @@ function App() {
     </>
   );
 }
+
 render(App, document.querySelector("main")!);

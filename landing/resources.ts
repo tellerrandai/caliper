@@ -1,6 +1,6 @@
 import { guides, installCommand } from "./guides.ts";
-
 import releases from "./releases.json" with { type: "json" };
+
 export const origin = "https://looper.tellerrand.ai";
 export const repository = "https://github.com/tellerrandai/looper";
 export const description =
@@ -104,6 +104,7 @@ ${pages.map((page) => `  <url><loc>${origin}${page.path}</loc></url>`).join("\n"
   ["/changelog.md", changelog],
   ["/index.md", overview],
 ]);
+
 for (const guide of markdown) {
   resources.set(guide.path, guide.text);
 }

@@ -27,10 +27,12 @@ export function parsePatch(patch: string) {
       ).map((line) => {
         const [, before, after] =
           line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/) ?? [];
+
         if (before && after) {
           cursor.before = Number(before);
           cursor.after = Number(after);
         }
+
         if (
           firstHunk < 0 ||
           descriptions.includes(line) ||
@@ -39,10 +41,12 @@ export function parsePatch(patch: string) {
         ) {
           return { kind: "meta", line, before: "", after: "" };
         }
+
         const isAdded = line.startsWith("+"),
           isRemoved = line.startsWith("-");
         cursor.added += Number(isAdded);
         cursor.removed += Number(isRemoved);
+
         return {
           kind: isAdded ? "addition" : isRemoved ? "deletion" : "unchanged",
           before: isAdded ? "" : String(cursor.before++),
@@ -50,6 +54,7 @@ export function parsePatch(patch: string) {
           line,
         };
       });
+
       return {
         path,
         rows,
