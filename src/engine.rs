@@ -1,4 +1,5 @@
 use crate::{
+    evaluation,
     model::*,
     process::{Job, stopped},
     store::*,
@@ -16,103 +17,96 @@ fn normalized(text: &str) -> String {
         .to_lowercase()
 }
 impl Job<'_> {
-    pub fn measure(&mut self, revision: &str, best: Option<&Reading>) -> Result<Reading> {
-        self.phase("verification")?;
-        self.store.checkout(revision)?;
-        let method = &self.plan.method;
-        self.store.validate_inputs(method, &self.run.baseline)?;
-        if !method.setup.is_empty() {
-            self.shell(&method.setup)?;
-        }
-        for check in &method.checks {
-            self.shell(check)
-                .with_context(|| format!("Failed check: {check}"))?;
-        }
-        self.store.validate_inputs(method, &self.run.baseline)?;
-        let mut samples = Vec::new();
-        for index in 0..method.warmups + method.samples * 2 {
-            self.check()?;
-            let output = self.shell(&method.metric)?;
-            let value = output
-                .parse::<f64>()
-                .context("Benchmark stdout must contain a single number")?;
-            ensure!(value.is_finite(), "Non-finite measurement");
-            if index < method.warmups {
-                continue;
-            }
-            samples.push(value);
-            if samples.len() == method.samples {
-                let reading = Reading::new(samples.clone())?;
-                if method.samples == 1
-                    || best.is_none_or(|b| method.classify(b, &reading) != Outcome::Inconclusive)
-                {
-                    self.store.validate_inputs(method, &self.run.baseline)?;
-                    return Ok(reading);
-                }
-            }
-        }
-        self.store.validate_inputs(method, &self.run.baseline)?;
-        Reading::new(samples)
-    }
     fn baseline(&mut self) -> Result<()> {
-        if self.run.initial.is_some() {
+        if self.run.has_baseline() {
             return Ok(());
         }
+        let baseline = self.run.baseline.clone();
         let initial = self
-            .measure(&self.run.baseline.clone(), None)
+            .evaluate(&baseline, None, None, true)
             .context("Baseline evaluation")?;
-        self.run.best = self.run.baseline.clone();
-        self.run.score = Some(initial.clone());
+        self.run.best = baseline;
+        self.run.score = initial.reading.clone();
+        self.run.best_evaluation = Some(initial.clone());
 
+        if let Some(reading) = &initial.reading {
+            write(
+                &self
+                    .store
+                    .file(&format!("baseline-{}.json", self.run.method_version)),
+                reading,
+            )?;
+        }
         write(
-            &self
-                .store
-                .file(&format!("baseline-{}.json", self.run.method_version)),
+            &self.store.file(&format!(
+                "baseline-evaluation-{}.json",
+                self.run.method_version
+            )),
             &initial,
         )?;
         if self.run.method_version > 1 {
             for record in self.store.records(self.run)? {
                 if let Some(revision) = record.revision {
-                    let best = self.run.score.clone().unwrap();
-                    let result = self.measure(&revision, Some(&best));
+                    let best = self.run.best_evaluation().context("Missing best")?;
+                    let best_revision = self.run.best.clone();
+                    let result = self.evaluate(&revision, Some(&best), Some(&best_revision), false);
                     self.check()?;
-                    let path = self
-                        .store
-                        .experiment(record.id)
-                        .join(format!("reevaluated-{}.json", self.run.method_version));
+                    let dir = self.store.experiment(record.id);
+                    let eval_path = dir.join(format!(
+                        "reevaluated-evaluation-{}.json",
+                        self.run.method_version
+                    ));
+                    let reading_path =
+                        dir.join(format!("reevaluated-{}.json", self.run.method_version));
                     match result {
-                        Ok(reading) => {
-                            write(&path, &reading)?;
-                            if self.plan.method.classify(&best, &reading) == Outcome::Improved {
-                                self.run.score = Some(reading);
+                        Ok(eval) => {
+                            if let Some(reading) = &eval.reading {
+                                write(&reading_path, reading)?;
+                            }
+                            write(&eval_path, &eval)?;
+                            if evaluation::classify(&self.plan.method, &best, &eval).0
+                                == Outcome::Improved
+                            {
+                                self.run.score = eval.reading.clone();
+                                self.run.best_evaluation = Some(eval);
                                 self.run.best = revision;
                             }
                         }
-                        Err(error) => write(&path, &format!("{error:#}"))?,
+                        Err(error) => {
+                            let message = format!("{error:#}");
+                            if self.plan.method.has_metric() {
+                                write(&reading_path, &message)?;
+                            }
+                            write(&eval_path, &message)?;
+                        }
                     }
                 }
             }
         }
-        self.run.initial = Some(initial.clone());
+        self.run.initial = initial.reading.clone();
+        self.run.baseline_evaluation = Some(initial.clone());
         self.store.journal(&format!(
             "Method {} baseline {}",
-            self.run.version, initial.mean
+            self.run.version,
+            initial.summary(&self.plan.method)
         ))?;
         self.store.persist(self.run)?;
         crate::agent_cli::record_baseline(self.store, self.run, &initial);
         Ok(())
     }
-    fn finish(&mut self, pending: &Pending, result: Result<Reading>) -> Result<()> {
+    fn finish(&mut self, pending: &Pending, result: Result<Evaluation>) -> Result<()> {
         self.check()?;
-        let (reading, outcome, reason) = match result {
-            Ok(reading) => {
-                let outcome = self.plan.method.classify(
-                    self.run.score.as_ref().context("Missing best score")?,
-                    &reading,
-                );
-                (Some(reading), outcome, String::new())
+        let (reading, eval, outcome, reason) = match result {
+            Ok(eval) => {
+                let best = self
+                    .run
+                    .best_evaluation()
+                    .context("Missing best evaluation")?;
+                let (outcome, reason) = evaluation::classify(&self.plan.method, &best, &eval);
+                (eval.reading.clone(), Some(eval), outcome, reason)
             }
             Err(err) => (
+                None,
                 None,
                 Outcome::Invalid,
                 format!("{err:#}").chars().take(4000).collect(),
@@ -124,11 +118,15 @@ impl Job<'_> {
             parent: pending.parent.clone(),
             revision: pending.revision.clone(),
             reading,
+            evaluation: eval,
             outcome,
             reason,
             version: self.run.method_version,
         };
         let dir = self.store.experiment(record.id);
+        if let Some(eval) = &record.evaluation {
+            write(&dir.join("evaluation.json"), eval)?;
+        }
         write(&dir.join("result.json"), &record)?;
         self.store.journal(&format!(
             "#{} {:?} {} {} {}",
@@ -136,9 +134,9 @@ impl Job<'_> {
             outcome,
             record.hypothesis,
             record
-                .reading
+                .evaluation
                 .as_ref()
-                .map(|r| r.mean.to_string())
+                .map(|eval| eval.summary(&self.plan.method))
                 .unwrap_or_default(),
             record.reason
         ))?;
@@ -149,6 +147,7 @@ impl Job<'_> {
         if outcome == Outcome::Improved {
             self.run.best = record.revision.context("Missing revision")?;
             self.run.score = record.reading;
+            self.run.best_evaluation = record.evaluation;
             self.run.stale = 0;
             self.run.reflections = 0;
         } else {
@@ -183,9 +182,13 @@ impl Job<'_> {
             self.store.persist(self.run)?;
             crate::agent_cli::record_experiment_committed(self.store, self.run, &pending);
         }
-        let result = self.measure(
+        let best = self.run.best_evaluation();
+        let best_revision = self.run.best.clone();
+        let result = self.evaluate(
             pending.revision.as_deref().unwrap(),
-            self.run.score.clone().as_ref(),
+            best.as_ref(),
+            Some(&best_revision),
+            false,
         );
         self.finish(&pending, result)
     }
@@ -205,11 +208,11 @@ impl Job<'_> {
         }
         loop {
             self.check()?;
-            if self
-                .plan
-                .method
-                .reached(self.run.score.as_ref().context("Missing score")?)
-            {
+            let best_eval = self
+                .run
+                .best_evaluation()
+                .context("Missing best evaluation")?;
+            if evaluation::reached(&self.plan.method, &best_eval) {
                 return Ok("success");
             }
             if self.run.count >= budget.experiments {
@@ -319,6 +322,8 @@ pub fn approve(store: &Store, run: &mut Run, plan: &Plan) -> Result<()> {
             run.method_version = run.version + 1;
             run.initial = None;
             run.score = None;
+            run.baseline_evaluation = None;
+            run.best_evaluation = None;
             run.candidate = None;
             run.best = run.baseline.clone();
             run.stale = 0;

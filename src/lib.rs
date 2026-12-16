@@ -2,6 +2,7 @@ mod agent_cli;
 mod agents;
 mod codex;
 mod engine;
+mod evaluation;
 mod history;
 mod model;
 mod process;
@@ -37,7 +38,7 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
-    /// Draft an evaluation with the verifier, or supply an explicit metric
+    /// Draft an evaluation with the verifier, or supply an explicit metric, checks or rubric
     Init(Box<Init>),
     /// Show the exact pending evaluation and its approval digest
     Plan,
@@ -165,6 +166,15 @@ struct Init {
     /// Shell command printing exactly one numeric result
     #[arg(long)]
     metric: Option<String>,
+    /// Evaluate using checks only without a numeric metric or qualitative rubric
+    #[arg(long)]
+    checks_only: bool,
+    /// Qualitative criterion assessed independently by the verification agent (repeatable)
+    #[arg(long)]
+    rubric: Vec<String>,
+    /// Additional guidance for the qualitative rubric
+    #[arg(long)]
+    rubric_instructions: Option<String>,
     #[arg(long)]
     unit: Option<String>,
     #[arg(long, value_enum)]
@@ -202,9 +212,15 @@ struct Init {
     #[arg(long)]
     agents: Option<std::path::PathBuf>,
 }
-fn proposal(store: &Store, run: &mut Run, plan: &Plan, reason: &str) -> Result<Method> {
+fn proposal(
+    store: &Store,
+    run: &mut Run,
+    plan: &Plan,
+    reason: &str,
+    checks_only: bool,
+) -> Result<Method> {
     let _ = fs::remove_file(store.file("stop"));
-    let result = Job { store, run, plan }.propose(reason);
+    let result = Job { store, run, plan }.propose(reason, checks_only);
     store.clean()?;
     run.phase.clear();
     store.persist(run)?;
@@ -231,14 +247,61 @@ fn initialize(store: &Store, options: Init) -> Result<Value> {
     agent_cli::record_plan_initialized(store, &plan.objective, &digest);
     Ok(json!({"plan":plan,"digest":digest,"path":store.file("plan.json")}))
 }
+fn apply_init_overrides(method: &mut Method, options: &Init) {
+    if let Some(value) = options.direction.clone() {
+        method.direction = value;
+    }
+    if options.target.is_some() {
+        method.target = options.target;
+    }
+    if let Some(value) = &options.unit {
+        method.unit = value.clone();
+    }
+    if let Some(value) = &options.setup {
+        method.setup = value.clone();
+    }
+    if let Some(value) = options.samples {
+        method.samples = value;
+    }
+    if let Some(value) = options.warmups {
+        method.warmups = value;
+    }
+    if let Some(value) = options.min_gain {
+        method.min_gain = value;
+    }
+    if !options.rubric.is_empty() {
+        method.rubric = Some(Rubric {
+            criteria: options.rubric.clone(),
+            instructions: options.rubric_instructions.clone().unwrap_or_default(),
+        });
+    }
+    method.checks.extend(options.check.iter().cloned());
+    method.protect.extend(options.protect.iter().cloned());
+}
 fn draft_plan(store: &Store, options: Init) -> Result<()> {
+    if options.checks_only {
+        ensure!(
+            options.metric.is_none(),
+            "Cannot combine --checks-only with --metric"
+        );
+        ensure!(
+            options.rubric.is_empty() && options.rubric_instructions.is_none(),
+            "Cannot combine --checks-only with --rubric"
+        );
+    }
+    if options.rubric_instructions.is_some() {
+        ensure!(
+            !options.rubric.is_empty(),
+            "--rubric-instructions requires at least one --rubric criterion"
+        );
+    }
     let agent = Agent {
-        provider: options.provider,
-        model: options.model,
+        provider: options.provider.clone(),
+        model: options.model.clone(),
         effort: None,
     };
-    let agents = if let Some(path) = options.agents {
-        read(&path)?
+    let agents = if let Some(path) = &options.agents {
+        read(path)?
     } else {
         Roles {
             orchestrator: agent.clone(),
@@ -247,7 +310,7 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
         }
     };
     let mut plan = Plan {
-        objective: options.objective,
+        objective: options.objective.clone(),
         agents,
         budget: Budget {
             seconds: options.seconds,
@@ -260,55 +323,39 @@ fn draft_plan(store: &Store, options: Init) -> Result<()> {
         method: Method::default(),
     };
     plan.validate_request()?;
-    if options.metric.is_some() {
+    let user_supplied = options.metric.is_some()
+        || !options.rubric.is_empty()
+        || (options.checks_only && !options.check.is_empty());
+    if user_supplied {
         plan.method.metric = options.metric.clone().unwrap_or_default();
-        plan.method.samples = options.samples.unwrap_or(plan.method.samples);
-        plan.method.warmups = options.warmups.unwrap_or(plan.method.warmups);
-        plan.method.protect = options.protect.clone();
-        plan.method.target = options.target;
-        plan.method.min_gain = options.min_gain.unwrap_or_default();
+        plan.method.rationale = "User supplied".into();
+        apply_init_overrides(&mut plan.method, &options);
         plan.validate()?;
     }
     let mut run = store.init()?;
     store.persist(&run)?;
     save(&store.file("objective.md"), &plan.objective)?;
     write(&store.file("plan.json"), &plan)?;
-    let method = if let Some(metric) = options.metric {
-        Method {
-            metric,
-            rationale: "User supplied".into(),
-            ..Method::default()
+    if !user_supplied {
+        let mut method = proposal(
+            store,
+            &mut run,
+            &plan,
+            "Initial proposal",
+            options.checks_only,
+        )?;
+        apply_init_overrides(&mut method, &options);
+        if options.checks_only {
+            ensure!(
+                method.is_checks_only(),
+                "Checks-only plan must define checks without a metric or rubric"
+            );
         }
-    } else {
-        proposal(store, &mut run, &plan, "Initial proposal")?
-    };
-    plan.method = method;
-    let m = &mut plan.method;
-    if let Some(value) = options.direction {
-        m.direction = value
+        plan.method = method;
+        plan.validate()?;
+        write(&store.file("plan.json"), &plan)?;
     }
-    if options.target.is_some() {
-        m.target = options.target
-    }
-    if let Some(value) = options.unit {
-        m.unit = value
-    }
-    if let Some(value) = options.setup {
-        m.setup = value
-    }
-    if let Some(value) = options.samples {
-        m.samples = value
-    }
-    if let Some(value) = options.warmups {
-        m.warmups = value
-    }
-    if let Some(value) = options.min_gain {
-        m.min_gain = value
-    }
-    m.checks.extend(options.check);
-    m.protect.extend(options.protect);
-    plan.validate()?;
-    write(&store.file("plan.json"), &plan)
+    Ok(())
 }
 pub(crate) fn launch(store: &Store, args: &[&str]) -> Result<Value> {
     let log = fs::File::create(store.file("worker.log"))?;
@@ -446,7 +493,7 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
             "Resume the pending experiment before revising the benchmark"
         );
         let mut plan: Plan = read(&store.file("plan.json"))?;
-        plan.method = proposal(store, &mut run, &plan, &reason)?;
+        plan.method = proposal(store, &mut run, &plan, &reason, false)?;
         plan.validate()?;
         store.journal(&format!("Verification proposal: {reason}"))?;
         write(&store.file("plan.json"), &plan)?;
@@ -499,11 +546,15 @@ fn dispatch(store: &Store, action: Action) -> Result<Value> {
                 run: &mut run,
                 plan: &probe,
             }
-            .measure(&rev, None);
+            .evaluate(&rev, None, None, true);
             store.clean()?;
             run.phase.clear();
             store.persist(&run)?;
-            return Ok(json!(measured?));
+            let measured = measured?;
+            if probe.method.has_metric() && !probe.method.has_rubric() {
+                return Ok(json!(measured.reading.context("Missing metric reading")?));
+            }
+            return Ok(json!(measured));
         }
         _ => bail!("Unsupported action"),
     }

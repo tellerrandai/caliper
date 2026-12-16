@@ -80,7 +80,7 @@ impl Monitor {
         }
         if run.baseline != self.run.baseline
             || run.method_version != self.run.method_version
-            || run.initial.is_some() != self.run.initial.is_some()
+            || run.has_baseline() != self.run.has_baseline()
             || run.count < self.records.len()
         {
             self.records.clear()
@@ -88,24 +88,37 @@ impl Monitor {
         for id in self.records.len() + 1..=run.count {
             if let Ok(mut record) = self.store.record(id) {
                 if record.version != run.method_version {
-                    let path = self
-                        .store
-                        .experiment(id)
-                        .join(format!("reevaluated-{}.json", run.method_version));
-                    record.reading = read(&path).ok();
+                    let dir = self.store.experiment(id);
+                    record.evaluation = read(&dir.join(format!(
+                        "reevaluated-evaluation-{}.json",
+                        run.method_version
+                    )))
+                    .ok();
+                    record.reading =
+                        read(&dir.join(format!("reevaluated-{}.json", run.method_version))).ok();
                     record.outcome = Outcome::Invalid;
-                    if let Some(reading) = &record.reading
-                        && let Some(initial) = &run.initial
-                        && let Ok(plan) = self.store.plan()
-                    {
-                        let best = self
-                            .records
-                            .iter()
-                            .rev()
-                            .find(|r| r.outcome == Outcome::Improved)
-                            .and_then(|r| r.reading.as_ref())
-                            .unwrap_or(initial);
-                        record.outcome = plan.method.classify(best, reading);
+                    record.reason.clear();
+                    let previous = self
+                        .records
+                        .iter()
+                        .rev()
+                        .find(|r| r.outcome == Outcome::Improved);
+                    if let Ok(plan) = self.store.plan() {
+                        if let Some(eval) = &record.evaluation
+                            && let Some(best) = previous
+                                .and_then(|r| r.evaluation.as_ref())
+                                .or(run.baseline_evaluation.as_ref())
+                        {
+                            (record.outcome, record.reason) =
+                                crate::evaluation::classify(&plan.method, best, eval);
+                        } else if run.baseline_evaluation.is_none()
+                            && let Some(reading) = &record.reading
+                            && let Some(best) = previous
+                                .and_then(|r| r.reading.as_ref())
+                                .or(run.initial.as_ref())
+                        {
+                            record.outcome = plan.method.classify(best, reading);
+                        }
                     }
                 }
                 self.records.push(record)
@@ -232,22 +245,37 @@ impl Monitor {
         {
             let method = plan.method;
             let budget = plan.budget;
-            let mut lines = vec![
-                plan.objective,
-                method.rationale,
-                format!(
-                    "{:?}   {}   ·   {}",
-                    method.direction,
-                    method.unit,
-                    method
-                        .target
-                        .map(|v| format!("target {v}"))
-                        .unwrap_or_else(|| "best within budget".into())
-                ),
-                format!(
-                    "{} samples   ·   {} warmups   ·   minimum gain {}",
-                    method.samples, method.warmups, method.min_gain
-                ),
+            let mut lines = vec![plan.objective, method.rationale];
+            if !method.metric.is_empty() {
+                lines.extend([
+                    format!(
+                        "{:?}   {}   ·   {}",
+                        method.direction,
+                        method.unit,
+                        method
+                            .target
+                            .map(|v| format!("target {v}"))
+                            .unwrap_or_else(|| "best within budget".into())
+                    ),
+                    format!(
+                        "{} samples   ·   {} warmups   ·   minimum gain {}",
+                        method.samples, method.warmups, method.min_gain
+                    ),
+                ]);
+                lines.push(format!("Measure\n{}", method.metric));
+            }
+            if let Some(rubric) = method.rubric {
+                lines.extend(
+                    rubric
+                        .criteria
+                        .into_iter()
+                        .map(|text| format!("Criterion   {text}")),
+                );
+                if !rubric.instructions.is_empty() {
+                    lines.push(rubric.instructions);
+                }
+            }
+            lines.extend([
                 format!(
                     "{} experiments   ·   {}s total   ·   {}s per command   ·   {} MB",
                     budget.experiments, budget.seconds, budget.step_seconds, budget.disk_mb
@@ -256,7 +284,7 @@ impl Monitor {
                     "{} follow-ups   ·   reflect after {}   ·   {} redirections",
                     budget.explore, budget.reflect_after, budget.reflections
                 ),
-            ];
+            ]);
             if let Some(cost) = budget.cost_usd {
                 lines.push(format!("Cost limit   ${cost:.2} (reported spend)"))
             }
@@ -278,7 +306,6 @@ impl Monitor {
             for check in method.checks {
                 lines.push(format!("Check\n{check}"))
             }
-            lines.push(format!("Measure\n{}", method.metric));
             for path in method.protect {
                 lines.push(format!("Protected    {}", path.display()))
             }

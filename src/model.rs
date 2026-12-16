@@ -1,3 +1,4 @@
+pub use crate::evaluation::{Evaluation, Rubric};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -57,6 +58,8 @@ pub struct Method {
     pub warmups: usize,
     pub min_gain: f64,
     pub rationale: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rubric: Option<Rubric>,
 }
 impl Default for Method {
     fn default() -> Self {
@@ -72,22 +75,51 @@ impl Default for Method {
             warmups: 1,
             min_gain: 0.,
             rationale: String::new(),
+            rubric: None,
         }
     }
 }
 impl Method {
+    pub fn has_metric(&self) -> bool {
+        !self.metric.trim().is_empty()
+    }
+    pub fn has_checks(&self) -> bool {
+        !self.checks.is_empty()
+    }
+    pub fn has_rubric(&self) -> bool {
+        self.rubric.is_some()
+    }
+    pub fn is_checks_only(&self) -> bool {
+        self.has_checks() && !self.has_metric() && !self.has_rubric()
+    }
     pub fn validate(&self) -> Result<()> {
-        ensure!(!self.metric.trim().is_empty(), "Missing metric command");
         ensure!(
-            self.samples > 0 && self.samples <= 1000 && self.warmups <= 1000,
-            "Invalid sample or warmup count"
+            self.has_metric() || self.has_checks() || self.has_rubric(),
+            "Evaluation requires a metric, at least one check, or a rubric"
         );
-        ensure!(
-            self.min_gain.is_finite()
-                && self.min_gain >= 0.
-                && self.target.is_none_or(f64::is_finite),
-            "Invalid threshold"
-        );
+        for check in &self.checks {
+            ensure!(!check.trim().is_empty(), "Empty check command");
+        }
+        if self.has_metric() {
+            ensure!(
+                self.samples > 0 && self.samples <= 1000 && self.warmups <= 1000,
+                "Invalid sample or warmup count"
+            );
+            ensure!(
+                self.min_gain.is_finite()
+                    && self.min_gain >= 0.
+                    && self.target.is_none_or(f64::is_finite),
+                "Invalid threshold"
+            );
+        } else {
+            ensure!(
+                self.target.is_none() && self.min_gain == 0.,
+                "Numeric target or min_gain requires a metric"
+            );
+        }
+        if let Some(rubric) = &self.rubric {
+            rubric.validate()?;
+        }
         for path in &self.protect {
             ensure!(
                 path.to_str().is_some_and(|s| !s.is_empty())
@@ -254,6 +286,8 @@ pub struct Record {
     pub parent: String,
     pub revision: Option<String>,
     pub reading: Option<Reading>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evaluation: Option<Evaluation>,
     pub outcome: Outcome,
     pub reason: String,
     pub version: usize,
@@ -266,6 +300,10 @@ pub struct Run {
     pub applied_revision: Option<String>,
     pub initial: Option<Reading>,
     pub score: Option<Reading>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline_evaluation: Option<Evaluation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best_evaluation: Option<Evaluation>,
     pub status: String,
     pub message: String,
     pub approved: String,
@@ -286,6 +324,22 @@ pub struct Run {
     pub worker: i32,
 }
 impl Run {
+    pub fn has_baseline(&self) -> bool {
+        self.initial.is_some() || self.baseline_evaluation.is_some()
+    }
+    pub fn best_evaluation(&self) -> Option<Evaluation> {
+        self.best_evaluation.clone().or_else(|| {
+            self.score.clone().map(|reading| Evaluation {
+                reading: Some(reading),
+                ..Evaluation::default()
+            })
+        })
+    }
+    pub fn has_verified_improvement(&self) -> bool {
+        self.best != self.baseline
+            && self.has_baseline()
+            && (self.score.is_some() || self.best_evaluation.is_some())
+    }
     pub fn recover(&mut self) {
         self.elapsed_ms = self
             .elapsed_ms

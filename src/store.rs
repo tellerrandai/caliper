@@ -334,10 +334,7 @@ impl Store {
         )
     }
     pub fn apply(&self, run: &Run) -> Result<()> {
-        ensure!(
-            run.best != run.baseline && run.score.is_some() && run.initial.is_some(),
-            "No verified improvement"
-        );
+        ensure!(run.has_verified_improvement(), "No verified improvement");
         ensure!(
             line(&self.root, &["rev-parse", "HEAD"])? == run.baseline,
             "HEAD moved since initialization"

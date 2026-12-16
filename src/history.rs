@@ -79,6 +79,7 @@ mod tests {
             parent: "baseline".into(),
             revision: None,
             reading: None,
+            evaluation: None,
             outcome: Outcome::Invalid,
             reason: "測".repeat(500),
             version: 3,

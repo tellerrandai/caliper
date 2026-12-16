@@ -59,7 +59,7 @@ pub fn status(store: &Store) -> Result<Value> {
     let approved = plan_digest
         .as_ref()
         .is_some_and(|digest| !run.approved.is_empty() && digest == &run.approved);
-    let improved = run.best != run.baseline && run.score.is_some() && run.initial.is_some();
+    let improved = run.has_verified_improvement();
     let can_start = approved && !running && run.status == "ready";
     let can_resume = approved
         && !running
@@ -302,7 +302,7 @@ pub fn results(
         }
     }
 
-    let improved = run.best != run.baseline && run.score.is_some() && run.initial.is_some();
+    let improved = run.has_verified_improvement();
     let applied = run.applied_revision.as_ref() == Some(&run.best);
     let can_apply = approved && !running && improved && !applied;
     let best_experiment_id = if improved {
@@ -319,14 +319,15 @@ pub fn results(
         let (gain, gain_percent) =
             gain_stats(&plan.method, run.initial.as_ref(), run.score.as_ref());
         let target_reached = run
-            .score
-            .as_ref()
-            .is_some_and(|reading| plan.method.reached(reading));
+            .best_evaluation()
+            .is_some_and(|evaluation| crate::evaluation::reached(&plan.method, &evaluation));
         (
             gain,
             gain_percent,
             json!({
-                "direction": plan.method.direction,
+                "direction": plan.method.has_metric().then_some(&plan.method.direction),
+                "checks": plan.method.checks,
+                "rubric": plan.method.rubric,
                 "unit": plan.method.unit,
                 "target": plan.method.target,
                 "target_reached": target_reached,
@@ -370,10 +371,12 @@ pub fn results(
         "baseline": {
             "revision": run.baseline,
             "reading": run.initial,
+            "evaluation": run.baseline_evaluation,
         },
         "best": {
             "revision": run.best,
             "reading": run.score,
+            "evaluation": run.best_evaluation,
             "experiment_id": best_experiment_id,
             "improved": improved,
             "gain": gain,
