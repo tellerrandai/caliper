@@ -1,11 +1,30 @@
 use crate::{
+    agents::{Base, Decision},
     evaluation,
     model::*,
     process::{Job, stopped},
     store::*,
 };
-use anyhow::{Context, Result, bail, ensure};
-use std::{collections::HashSet, fs};
+use anyhow::{Context, Result, ensure};
+use serde_json::json;
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    path::{Path, PathBuf},
+};
+
+const MAX_CONSECUTIVE_NON_EXPERIMENTS: usize = 3;
+
+fn next_recheck_path(dir: &Path, prefix: &str) -> PathBuf {
+    let mut n = 1usize;
+    loop {
+        let path = dir.join(format!("{prefix}{n}.json"));
+        if !path.exists() {
+            return path;
+        }
+        n += 1;
+    }
+}
 
 pub fn signature(plan: &Plan) -> Result<String> {
     Ok(digest(serde_json::to_vec(plan)?))
@@ -152,9 +171,8 @@ impl Job<'_> {
             self.run.reflections = 0;
         } else {
             self.run.stale += 1;
-            if outcome != Outcome::Invalid && pending.remaining > 0 {
+            if outcome != Outcome::Invalid {
                 self.run.candidate = pending.revision.clone();
-                self.run.remaining = pending.remaining;
             }
         }
         self.run.count = record.id;
@@ -192,6 +210,117 @@ impl Job<'_> {
         );
         self.finish(&pending, result)
     }
+    fn revision(&self, id: usize) -> Result<String> {
+        ensure!(id >= 1 && id <= self.run.count, "Unknown experiment #{id}");
+        self.store
+            .record(id)?
+            .revision
+            .with_context(|| format!("Experiment #{id} has no committed revision"))
+    }
+    fn recheck(&mut self, target: Option<usize>, reason: &str) -> Result<String> {
+        let best_revision = self.run.best.clone();
+        let (revision, label, path) = match target {
+            Some(id) => (
+                self.revision(id)?,
+                format!("#{id}"),
+                next_recheck_path(&self.store.experiment(id), "recheck-"),
+            ),
+            None => (
+                best_revision.clone(),
+                "best".into(),
+                next_recheck_path(&self.store.dir, "recheck-best-"),
+            ),
+        };
+        if revision == best_revision {
+            let result = self.evaluate(&revision, None, None, true);
+            self.check()?;
+            let note = match result {
+                Ok(eval) => {
+                    let summary = eval.summary(&self.plan.method);
+                    write(
+                        &path,
+                        &json!({
+                            "experiment": target,
+                            "revision": revision,
+                            "version": self.run.method_version,
+                            "reason": reason,
+                            "evaluation": eval,
+                        }),
+                    )?;
+                    format!("Recheck {label} (best): {summary}")
+                }
+                Err(err) => {
+                    let detail: String = format!("{err:#}").chars().take(4000).collect();
+                    write(
+                        &path,
+                        &json!({
+                            "experiment": target,
+                            "revision": revision,
+                            "version": self.run.method_version,
+                            "reason": reason,
+                            "error": detail,
+                        }),
+                    )?;
+                    format!("Recheck {label} (best) failed: {detail}")
+                }
+            };
+            self.store.journal(&note)?;
+            self.store.clean()?;
+            return Ok(note);
+        }
+
+        let best = self
+            .run
+            .best_evaluation()
+            .context("Missing best evaluation")?;
+        let result = self.evaluate(&revision, Some(&best), Some(&best_revision), false);
+        self.check()?;
+        let (eval, outcome, detail) = match result {
+            Ok(eval) => {
+                let (outcome, detail) = evaluation::classify(&self.plan.method, &best, &eval);
+                (Some(eval), outcome, detail)
+            }
+            Err(err) => (
+                None,
+                Outcome::Invalid,
+                format!("{err:#}").chars().take(4000).collect(),
+            ),
+        };
+        write(
+            &path,
+            &json!({
+                "experiment": target,
+                "revision": revision,
+                "best_revision": best_revision,
+                "version": self.run.method_version,
+                "reason": reason,
+                "outcome": outcome,
+                "detail": detail,
+                "evaluation": eval,
+            }),
+        )?;
+        let summary = eval
+            .as_ref()
+            .map(|e| e.summary(&self.plan.method))
+            .unwrap_or_default();
+        let note = format!("Recheck {label} {outcome:?} {summary} {detail}")
+            .trim()
+            .to_owned();
+        self.store.journal(&note)?;
+        if outcome == Outcome::Improved {
+            let eval = eval.context("Missing recheck evaluation")?;
+            self.run.best = revision;
+            self.run.score = eval.reading.clone();
+            self.run.best_evaluation = Some(eval);
+            self.run.candidate = None;
+            self.run.remaining = 0;
+            self.run.stale = 0;
+            self.run.reflections = 0;
+            self.store.persist(self.run)?;
+        }
+        self.store.clean()?;
+        Ok(note)
+    }
     fn search(&mut self) -> Result<&'static str> {
         self.store.clean()?;
         self.store.check_space(&self.plan.budget)?;
@@ -199,6 +328,13 @@ impl Job<'_> {
         let budget = &self.plan.budget;
         let records = self.store.records(self.run)?;
         crate::history::rebuild(self.store, &records)?;
+        let mut followups = HashMap::<String, usize>::new();
+        for record in &records {
+            *followups.entry(record.parent.clone()).or_default() += 1;
+        }
+        if let Some(pending) = &self.run.pending {
+            *followups.entry(pending.parent.clone()).or_default() += 1;
+        }
         let mut explored: HashSet<_> = records
             .into_iter()
             .map(|r| normalized(&r.hypothesis))
@@ -206,6 +342,14 @@ impl Job<'_> {
         if let Some(pending) = &self.run.pending {
             explored.insert(normalized(&pending.idea.hypothesis));
         }
+        let max_decisions = budget
+            .experiments
+            .saturating_sub(self.run.count)
+            .saturating_mul(2)
+            .max(1);
+        let mut decisions = 0usize;
+        let mut consecutive_non_experiments = 0usize;
+        let mut last_note: Option<String> = None;
         loop {
             self.check()?;
             let best_eval = self
@@ -222,74 +366,91 @@ impl Job<'_> {
                 self.experiment(pending)?;
                 continue;
             }
-            self.store.clean()?;
-            self.store.check_space(budget)?;
-            let reflect = self.run.stale >= budget.reflect_after;
-            if reflect {
-                if self.run.reflections >= budget.reflections {
-                    return Ok("stagnated");
-                }
-                self.run.reflections += 1;
-                self.run.stale = 0;
-                self.run.candidate = None;
-                self.store.journal("Reflection: change direction")?;
-            }
-            let idea = self.select(reflect)?;
-            if !idea.blocked.is_empty() {
-                bail!("{}", idea.blocked)
-            }
-            if idea.stop {
+            if decisions >= max_decisions
+                || consecutive_non_experiments >= MAX_CONSECUTIVE_NON_EXPERIMENTS
+            {
+                self.run.message = "Decision limit reached".into();
                 return Ok("stagnated");
             }
-            let key = normalized(&idea.hypothesis);
-            ensure!(!key.is_empty(), "Missing hypothesis");
-            if !explored.insert(key) {
-                self.run.stale = budget.reflect_after;
-                self.store
-                    .journal(&format!("Skipped duplicate: {}", idea.hypothesis))?;
-                continue;
+            self.store.clean()?;
+            self.store.check_space(budget)?;
+            decisions += 1;
+            match self.select(last_note.as_deref())? {
+                Decision::Pause { reason } => {
+                    self.run.message = if reason.is_empty() {
+                        "Paused for human input".into()
+                    } else {
+                        reason
+                    };
+                    return Ok("paused");
+                }
+                Decision::Finish { reason } => {
+                    if !reason.is_empty() {
+                        self.run.message = reason;
+                    }
+                    return Ok("stagnated");
+                }
+                Decision::Recheck { experiment, reason } => {
+                    consecutive_non_experiments += 1;
+                    last_note = Some(self.recheck(experiment, &reason)?);
+                }
+                Decision::Experiment { idea, base } => {
+                    let key = normalized(&idea.hypothesis);
+                    ensure!(!key.is_empty(), "Missing hypothesis");
+                    let parent = match base {
+                        Base::Best => self.run.best.clone(),
+                        Base::Experiment(id) => self.revision(id)?,
+                        Base::Candidate => self
+                            .run
+                            .candidate
+                            .clone()
+                            .context("No valid candidate to continue")?,
+                    };
+                    if parent != self.run.best
+                        && followups.get(&parent).copied().unwrap_or_default() >= budget.explore
+                    {
+                        consecutive_non_experiments += 1;
+                        let note =
+                            "Follow-up limit reached for that revision. Choose another base."
+                                .to_owned();
+                        self.store.journal(&note)?;
+                        last_note = Some(note);
+                        continue;
+                    }
+                    if !explored.insert(key) {
+                        consecutive_non_experiments += 1;
+                        let note = format!("Skipped duplicate: {}", idea.hypothesis);
+                        self.store.journal(&note)?;
+                        last_note = Some(note);
+                        continue;
+                    }
+                    consecutive_non_experiments = 0;
+                    *followups.entry(parent.clone()).or_default() += 1;
+                    last_note = None;
+                    let pending = Pending {
+                        id: self.run.count + 1,
+                        parent,
+                        idea,
+                        revision: None,
+                        remaining: 0,
+                    };
+                    write(
+                        &self.store.experiment(pending.id).join("idea.json"),
+                        &pending,
+                    )?;
+                    self.store.journal(&format!(
+                        "Starting #{}: {}",
+                        pending.id, pending.idea.hypothesis
+                    ))?;
+                    self.run.pending = Some(pending);
+                    self.store.persist(self.run)?;
+                    crate::agent_cli::record_experiment_started(
+                        self.store,
+                        self.run,
+                        self.run.pending.as_ref().unwrap(),
+                    );
+                }
             }
-            let (parent, remaining) = if idea.continue_candidate {
-                ensure!(
-                    !idea.rationale.trim().is_empty()
-                        && !idea.abandon_if.trim().is_empty()
-                        && !idea.expected.trim().is_empty()
-                        && idea.additional_experiments > 0
-                        && self.run.remaining > 0,
-                    "Continuation needs rationale, prediction, limit and abandonment criteria"
-                );
-                (
-                    self.run
-                        .candidate
-                        .clone()
-                        .context("No valid candidate to continue")?,
-                    self.run.remaining.min(idea.additional_experiments) - 1,
-                )
-            } else {
-                (self.run.best.clone(), budget.explore)
-            };
-            let pending = Pending {
-                id: self.run.count + 1,
-                parent,
-                idea,
-                revision: None,
-                remaining,
-            };
-            write(
-                &self.store.experiment(pending.id).join("idea.json"),
-                &pending,
-            )?;
-            self.store.journal(&format!(
-                "Starting #{}: {}",
-                pending.id, pending.idea.hypothesis
-            ))?;
-            self.run.pending = Some(pending);
-            self.store.persist(self.run)?;
-            crate::agent_cli::record_experiment_started(
-                self.store,
-                self.run,
-                self.run.pending.as_ref().unwrap(),
-            );
         }
     }
 }

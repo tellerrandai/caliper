@@ -103,10 +103,6 @@ pub struct BudgetOverrides {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub explore: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub reflect_after: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reflections: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub disk_mb: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cost_usd: Option<f64>,
@@ -118,8 +114,6 @@ impl BudgetOverrides {
             && self.seconds.is_none()
             && self.step_seconds.is_none()
             && self.explore.is_none()
-            && self.reflect_after.is_none()
-            && self.reflections.is_none()
             && self.disk_mb.is_none()
             && self.cost_usd.is_none()
     }
@@ -129,7 +123,6 @@ impl BudgetOverrides {
             self.experiments.is_none_or(|value| value > 0)
                 && self.seconds.is_none_or(|value| value > 0)
                 && self.step_seconds.is_none_or(|value| value > 0)
-                && self.reflect_after.is_none_or(|value| value > 0)
                 && self.disk_mb.is_none_or(|value| value > 0)
                 && self
                     .cost_usd
@@ -151,12 +144,6 @@ impl BudgetOverrides {
         }
         if let Some(value) = self.explore {
             budget.explore = value;
-        }
-        if let Some(value) = self.reflect_after {
-            budget.reflect_after = value;
-        }
-        if let Some(value) = self.reflections {
-            budget.reflections = value;
         }
         if let Some(value) = self.disk_mb {
             budget.disk_mb = value;

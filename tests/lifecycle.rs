@@ -636,3 +636,290 @@ echo '{"type":"error","error":{"message":"No available model"}}'
     let error = f.invoke(&["init", "Faster", "--provider", "opencode"], false);
     assert!(error.to_string().contains("No available model"));
 }
+
+#[test]
+fn revisit_prior_revision_by_id_without_mandatory_reflections() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*)
+    if [ -e "$LOOPER_RUN/experiments/000002/result.json" ]; then
+        echo '{"action":"experiment","hypothesis":"Build on exp 1","from":1}'
+    elif [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"action":"experiment","hypothesis":"Try alternate branch"}'
+    else
+        echo '{"action":"experiment","hypothesis":"Seed branch 1"}'
+    fi;;
+*"experiment."*)
+    if [ -e "$LOOPER_RUN/experiments/000002/result.json" ]; then
+        test "$(cat score)" = 120
+        echo 50 > score
+    elif [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        test "$(cat score)" = 100
+        echo 110 > score
+    else
+        test "$(cat score)" = 100
+        echo 120 > score
+    fi
+    echo 'done';;
+esac"#,
+    );
+    let plan = f.run(&[
+        "init",
+        "Faster",
+        "--metric",
+        "cat score",
+        "--samples",
+        "1",
+        "--warmups",
+        "0",
+        "--target",
+        "60",
+    ]);
+    let mut updated = plan["plan"].clone();
+    updated["budget"]["reflect_after"] = 1.into();
+    updated["budget"]["reflections"] = 0.into();
+    fs::write(plan["path"].as_str().unwrap(), updated.to_string()).unwrap();
+    let digest = f.run(&["plan"])["digest"].as_str().unwrap().to_owned();
+    f.run(&["approve", &digest]);
+
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "success");
+    assert_eq!(result["count"], 3);
+    assert_eq!(result["score"]["mean"], 50.);
+    assert_eq!(f.run(&["plan"])["digest"], digest);
+
+    let records = f.run(&["experiments"]);
+    assert_eq!(records.as_array().unwrap().len(), 3);
+    assert_eq!(records[0]["outcome"], "regressed");
+    assert_eq!(records[1]["outcome"], "regressed");
+    assert_eq!(records[2]["outcome"], "improved");
+    assert_eq!(records[2]["parent"], records[0]["revision"]);
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
+}
+
+#[test]
+fn independent_recheck_promotes_only_when_verified_and_preserves_history() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*)
+    if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"action":"recheck","experiment":1,"reason":"verify noisy reading"}'
+    else
+        echo '{"action":"experiment","hypothesis":"Noisy improvement"}'
+    fi;;
+*"experiment."*)
+    echo candidate > score
+    echo 'changed';;
+esac"#,
+    );
+    f.run(&[
+        "init",
+        "Faster",
+        "--metric",
+        r#"if [ "$(cat score)" = 100 ]; then echo 100; elif [ -e "$LOOPER_RUN/experiments/000001/recheck-1.json" ]; then echo 70; else echo 100; fi"#,
+        "--samples",
+        "1",
+        "--warmups",
+        "0",
+        "--target",
+        "80",
+    ]);
+    f.run(&["approve"]);
+
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "success");
+    assert_eq!(result["count"], 1);
+    assert_eq!(result["score"]["mean"], 70.);
+
+    let run_dir = PathBuf::from(f.run(&["status"])["directory"].as_str().unwrap());
+    let exp1: Value =
+        serde_json::from_slice(&fs::read(run_dir.join("experiments/000001/result.json")).unwrap())
+            .unwrap();
+    assert_eq!(exp1["outcome"], "inconclusive");
+    assert_eq!(exp1["reading"]["mean"], 100.);
+    assert_eq!(result["best"], exp1["revision"]);
+
+    let recheck1: Value = serde_json::from_slice(
+        &fs::read(run_dir.join("experiments/000001/recheck-1.json")).unwrap(),
+    )
+    .unwrap();
+    let recheck2: Value = serde_json::from_slice(
+        &fs::read(run_dir.join("experiments/000001/recheck-2.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(recheck1["outcome"], "inconclusive");
+    assert_eq!(recheck2["outcome"], "improved");
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
+}
+
+#[test]
+fn pause_for_human_input_resume_and_finish_with_nonnumeric_evaluation() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*)
+    if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"action":"finish","reason":"Beta out of scope"}'
+    elif grep -q 'use alpha' "$LOOPER_RUN/scratchpad.md"; then
+        echo '{"action":"experiment","hypothesis":"Satisfy alpha check"}'
+    else
+        echo '{"action":"pause","reason":"Confirm token before editing","scratchpad":"waiting for token"}'
+    fi;;
+*"experiment."*)
+    echo alpha > score
+    echo 'updated';;
+esac"#,
+    );
+    f.run(&[
+        "init",
+        "Satisfy checks",
+        "--checks-only",
+        "--check",
+        "grep -q alpha score",
+        "--check",
+        "grep -q beta score",
+    ]);
+    f.run(&["approve"]);
+
+    let paused = f.run(&["run"]);
+    assert_eq!(paused["status"], "paused");
+    assert_eq!(paused["message"], "Confirm token before editing");
+    assert_eq!(paused["count"], 0);
+    assert_eq!(paused["best"], paused["baseline"]);
+    let status = f.run(&["status"]);
+    assert_eq!(status["can_resume"], true);
+    assert_eq!(status["next_action"], "resume");
+    f.invoke(&["apply"], false);
+
+    let run_dir = PathBuf::from(status["directory"].as_str().unwrap());
+    let scratch_path = run_dir.join("scratchpad.md");
+    assert_eq!(
+        fs::read_to_string(&scratch_path).unwrap(),
+        "waiting for token"
+    );
+    fs::write(&scratch_path, "waiting for token\nuse alpha\n").unwrap();
+
+    let finished = f.run(&["resume"]);
+    assert_eq!(finished["status"], "stagnated");
+    assert_eq!(finished["message"], "Beta out of scope");
+    assert_eq!(finished["count"], 1);
+    assert!(finished["initial"].is_null());
+    assert!(finished["score"].is_null());
+    assert_eq!(finished["best_evaluation"]["checks"]["passed"], 1);
+    assert_eq!(finished["best_evaluation"]["checks"]["total"], 2);
+    assert_ne!(finished["best"], finished["baseline"]);
+    assert_eq!(fs::read_to_string(f.root.join("score")).unwrap(), "100\n");
+}
+
+#[test]
+fn bounded_non_experiment_decisions_and_rejected_actions() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"action":"recheck","reason":"check baseline again"}';;
+*) exit 9;;
+esac"#,
+    );
+    f.init(&["--experiments", "5"]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "stagnated");
+    assert_eq!(result["count"], 0);
+    assert_eq!(result["best"], result["baseline"]);
+    let run_dir = PathBuf::from(f.run(&["status"])["directory"].as_str().unwrap());
+    assert!(run_dir.join("recheck-best-1.json").is_file());
+    assert!(run_dir.join("recheck-best-3.json").is_file());
+    assert!(!run_dir.join("recheck-best-4.json").is_file());
+
+    let f2 = Fixture::new();
+    f2.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*) echo '{"action":"promote","experiment":1}';;
+*) exit 9;;
+esac"#,
+    );
+    f2.init(&[]);
+    f2.invoke(&["run"], false);
+    assert_eq!(f2.run(&["status"])["run"]["status"], "blocked");
+    f2.invoke(&["apply"], false);
+}
+
+#[test]
+fn legacy_continue_candidate_works_without_ceremony_and_preserves_plan_digest() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*)
+    if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"hypothesis":"Finish from candidate","continue_candidate":true}'
+    else
+        echo '{"hypothesis":"Prep step"}'
+    fi;;
+*"experiment."*)
+    if [ "$(cat score)" = 100 ]; then echo 120 > score; else echo 55 > score; fi
+    echo 'ok';;
+esac"#,
+    );
+    let plan = f.run(&[
+        "init",
+        "Faster",
+        "--metric",
+        "cat score",
+        "--samples",
+        "1",
+        "--warmups",
+        "0",
+        "--target",
+        "60",
+    ]);
+    let digest = plan["digest"].as_str().unwrap().to_owned();
+    f.run(&["approve", &digest]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["status"], "success");
+    assert_eq!(result["count"], 2);
+    assert_eq!(result["score"]["mean"], 55.);
+    assert_eq!(f.run(&["plan"])["digest"], digest);
+    let records = f.run(&["experiments"]);
+    assert_eq!(records[1]["parent"], records[0]["revision"]);
+}
+
+#[test]
+fn disabling_exploration_still_allows_the_orchestrator_to_finish() {
+    let f = Fixture::new();
+    f.provider(
+        "codex",
+        r#"case "$*" in
+*"orchestrator."*"Follow-up limit reached"*) echo '{"action":"finish","reason":"No more ideas"}';;
+*"orchestrator."*)
+    if [ -e "$LOOPER_RUN/experiments/000001/result.json" ]; then
+        echo '{"action":"experiment","hypothesis":"Revisit","from":1}'
+    else
+        echo '{"action":"experiment","hypothesis":"Initial trial"}'
+    fi;;
+*) echo 120 > score; echo done;;
+esac"#,
+    );
+    f.run(&[
+        "init",
+        "Test followup budget",
+        "--metric",
+        "cat score",
+        "--samples",
+        "1",
+        "--warmups",
+        "0",
+        "--explore",
+        "0",
+    ]);
+    f.run(&["approve"]);
+    let result = f.run(&["run"]);
+    assert_eq!(result["count"], 1);
+    assert_eq!(result["message"], "No more ideas");
+}
