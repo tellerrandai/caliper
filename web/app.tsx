@@ -853,32 +853,34 @@ function modelLabel(agent: Agent) {
 }
 const preloadDelayMs = 150;
 const catalogLifetimeMs = 15 * 60 * 1_000;
+const emptyCatalogLifetimeMs = 2 * 60 * 1_000;
 const catalogKey = (provider: string) => "looper.catalog.v1." + provider;
 const localProviders = new Set(["codex", "t3"]);
 
-function cachedModels(provider: string): ModelEntry[] {
+function cachedModels(provider: string): ModelEntry[] | null {
   try {
     const saved = JSON.parse(
       localStorage.getItem(catalogKey(provider)) ?? "null",
     );
     const ageMs = Date.now() - saved?.timestamp;
     if (
-      ageMs >= 0 &&
-      ageMs < catalogLifetimeMs &&
       Array.isArray(saved?.entries) &&
       saved.entries.every(
         (entry: ModelEntry) =>
           typeof entry?.id === "string" &&
           (entry.name == null || typeof entry.name === "string") &&
           (entry.isDefault == null || typeof entry.isDefault === "boolean"),
-      )
+      ) &&
+      ageMs >= 0 &&
+      ageMs <
+        (saved.entries.length ? catalogLifetimeMs : emptyCatalogLifetimeMs)
     ) {
       return saved.entries;
     }
   } catch {
-    return [];
+    return null;
   }
-  return [];
+  return null;
 }
 
 async function preloadModels(signal: AbortSignal) {
@@ -889,7 +891,7 @@ async function preloadModels(signal: AbortSignal) {
       continue;
     }
     const cached = cachedModels(provider.id);
-    if (cached.length) {
+    if (cached !== null) {
       setCatalog((previous) => ({ ...previous, [provider.id]: cached }));
     } else if (provider.id === preferences().provider) {
       pending.unshift(provider);
@@ -921,7 +923,7 @@ async function loadModels(provider: Provider) {
       typeof entry === "string" ? { id: entry } : entry,
     );
     setCatalog((previous) => ({ ...previous, [id]: models }));
-    if (invoke && !localProviders.has(id) && models.length) {
+    if (invoke && !localProviders.has(id)) {
       try {
         localStorage.setItem(
           catalogKey(id),
@@ -2064,11 +2066,16 @@ const navigationKeys = new Set([
 ]);
 function observeTitleBar() {
   const header = document.querySelector(".mast")!;
+  const headerState = { inset: -1 };
   const observer = new ResizeObserver(() => {
     const picker = header.querySelector(".mast-actions");
     const inset = picker
       ? Math.ceil(innerWidth - picker.getBoundingClientRect().left)
       : 0;
+    if (inset === headerState.inset) {
+      return;
+    }
+    headerState.inset = inset;
     void invoke?.("set_header_inset", { inset });
   });
   observer.observe(header.querySelector("b")!);
@@ -2136,8 +2143,11 @@ function App() {
     );
     const titleBar =
       invoke && root.classList.contains("mac") ? observeTitleBar() : null;
-    void refresh();
-    void preloadModels(inputEvents.signal);
+    void refresh().finally(() => {
+      if (!inputEvents.signal.aborted) {
+        void preloadModels(inputEvents.signal);
+      }
+    });
     const timer = setInterval(() => {
       if (!document.hidden && !busy() && !choosing() && snapshot() !== null)
         refresh();

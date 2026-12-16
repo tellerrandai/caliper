@@ -632,11 +632,17 @@ try {
             args: { inset?: number; path?: string; provider?: string },
           ) => {
             if (name === "set_header_inset") {
+              if (document.body.dataset.inset === String(args.inset)) {
+                document.documentElement.dataset.duplicateInset = "true";
+              }
               document.body.dataset.inset = String(args.inset);
               return;
             }
             if (name === "models") {
               const { dataset } = document.documentElement;
+              if (!dataset.dashboardLoaded) {
+                dataset.earlyModels = "true";
+              }
               if (args.provider === "codex" || args.provider === "t3") {
                 return ["local-model"];
               }
@@ -647,7 +653,7 @@ try {
               await new Promise((resolve) => requestAnimationFrame(resolve));
               delete dataset.discovering;
               dataset.loads = String(Number(dataset.loads ?? 0) + 1);
-              return ["cached-model"];
+              return args.provider === "grok" ? [] : ["cached-model"];
             }
             if (name === "repositories") {
               return ["native-test", "other"].map((name) => ({
@@ -668,6 +674,7 @@ try {
               return true;
             }
             if (name === "dashboard") {
+              document.documentElement.dataset.dashboardLoaded = "true";
               return project.selected
                 ? { project: project.name, records: [] }
                 : null;
@@ -685,6 +692,14 @@ try {
     () => document.documentElement.dataset.loads === "4",
   );
   assert.equal(await page.locator("html").getAttribute("data-overlap"), null);
+  assert.equal(
+    await page.locator("html").getAttribute("data-early-models"),
+    null,
+  );
+  assert.equal(
+    await page.locator("html").getAttribute("data-duplicate-inset"),
+    null,
+  );
   await page.reload();
   await page.getByText("Choose a repository").waitFor();
   assert.equal(
@@ -756,7 +771,21 @@ try {
   );
   await page.getByLabel("Objective").waitFor();
   assert.equal(await page.locator("html").getAttribute("data-loads"), null);
+  assert.equal(
+    await page.locator("html").getAttribute("data-early-models"),
+    null,
+  );
+  assert.equal(
+    await page.locator("html").getAttribute("data-duplicate-inset"),
+    null,
+  );
   assert.equal(await page.locator("#model-list li[role=option]").count(), 0);
+  await page.locator("#model-trigger").click();
+  await page.getByRole("button", { name: "Grok Build", exact: true }).click();
+  await page.waitForFunction(
+    () => document.documentElement.dataset.loads === "1",
+  );
+  await page.keyboard.press("Escape");
   assert.deepEqual(errors, []);
   console.log("Dashboard passed");
 } catch (error) {
