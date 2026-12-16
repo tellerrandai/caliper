@@ -15,16 +15,22 @@ fn desktop_discovers_managers_without_reordering_an_activated_shell() {
         let home = tempfile::tempdir().unwrap();
         let shims = home.path().join(suffix);
         let system = OsStr::new("/usr/local/bin:/usr/bin:/bin");
-        assert_eq!(
-            env::split_paths(&desktop_path(home.path(), system, |_| None).unwrap())
-                .next()
-                .unwrap(),
+        let fallback = desktop_path(home.path(), system, |_| None).unwrap();
+        let native = Path::new("/opt/homebrew/bin");
+        let expected = if cfg!(all(target_os = "macos", target_arch = "aarch64")) && native.is_dir()
+        {
+            native
+        } else {
             Path::new("/usr/local/bin")
-        );
+        };
+        assert_eq!(env::split_paths(&fallback).next().unwrap(), expected);
         fs::create_dir_all(&shims).unwrap();
         for path in [system, OsStr::new("/usr/bin:/bin"), OsStr::new("")] {
             let resolved = desktop_path(home.path(), path, |_| None).unwrap();
             assert_eq!(env::split_paths(&resolved).next().unwrap(), shims);
+            if path == system {
+                assert_eq!(env::split_paths(&resolved).nth(1).unwrap(), expected);
+            }
         }
         let shell = env::join_paths([
             Path::new("/project/.venv/bin"),
