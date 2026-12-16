@@ -24,6 +24,27 @@ import fallGlyph from "lucide-static/icons/trending-down.svg?raw";
 import riseGlyph from "lucide-static/icons/trending-up.svg?raw";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 
+import {
+  activeWorkStatus,
+  additionalEvidence,
+  bestEvaluation,
+  canApplyRevision,
+  describeGoal,
+  evaluationMode,
+  excerptOutput,
+  formatChangeEvidence,
+  formatChecksProgress,
+  formatNumber,
+  formatQualitativeCompact,
+  formatRecordResult,
+  hasBaseline,
+  hasChecks,
+  hasMetric,
+  hasRubric,
+  nonNumericTelemetry,
+  recordEvaluation,
+  shouldShowChart,
+} from "./evaluation";
 import antigravityIcon from "./icons/antigravity.svg";
 import claudeIcon from "./icons/claude.svg";
 import cursorIcon from "./icons/cursor.svg";
@@ -41,7 +62,10 @@ import type {
   CommandResult,
   Dashboard,
   DropdownProps,
+  Evaluation,
+  ExperimentDetail,
   ListProps,
+  Method,
   ModelEntry,
   Panel,
   Plan,
@@ -59,10 +83,7 @@ const labels = {
   diff: "Review changes",
   plan: "Review plan",
 };
-const format = (value?: number | null) =>
-  value == null
-    ? "—"
-    : value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+const format = formatNumber;
 const [snapshot, setSnapshot] = createSignal<Dashboard | null>();
 const [busy, setBusy] = createSignal("");
 const [failure, setFailure] = createSignal("");
@@ -130,7 +151,9 @@ function RepositoryList() {
               <small>
                 <i class={entry().status} />
                 {entry().status || "Draft"} · {entry().elapsed}
-                <em>{entry().gain}</em>
+                <Show when={entry().gain && entry().gain !== "—"}>
+                  <em>{entry().gain}</em>
+                </Show>
               </small>
             </Show>
           </button>
@@ -282,22 +305,12 @@ async function execute(title: string, ...args: string[]) {
       const { result: record, idea, report } = result;
       setPanel({
         title,
-        text: [
-          record.hypothesis,
-          [
-            record.outcome,
-            record.reading
-              ? format(record.reading.mean) + " " + plan().method.unit
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          record.reason,
-          idea?.idea?.rationale,
+        experiment: {
+          record,
+          rationale: idea?.idea?.rationale,
+          expected: idea?.idea?.expected,
           report,
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
+        },
       });
     } else if (["plan", "init", "revise"].includes(action)) {
       setPanel({
@@ -1735,19 +1748,132 @@ const runTools = [
   { name: "Diff", icon: "diff" },
 ] as const;
 
+function EvaluationDetails(props: {
+  evaluation: Evaluation | null;
+  compact?: boolean;
+}) {
+  const checks = () => props.evaluation?.checks ?? null;
+  const qualitative = () => props.evaluation?.qualitative ?? null;
+  const extraEvidence = createMemo(() => additionalEvidence(qualitative()));
+
+  return (
+    <div class={props.compact ? "eval-details compact" : "eval-details"}>
+      <Show when={checks()?.results.length}>
+        <div class="eval-block">
+          <Show when={!props.compact}>
+            <div class="eval-subhead">
+              Checks · {formatChecksProgress(checks())}
+            </div>
+          </Show>
+          <ul class="check-list">
+            <For each={checks()!.results}>
+              {(check) => (
+                <li
+                  class={
+                    check.passed ? "check-item passed" : "check-item failed"
+                  }
+                >
+                  <div class="check-row">
+                    <i
+                      class={check.passed ? "pass" : "fail"}
+                      aria-hidden="true"
+                    />
+                    <code>{check.command}</code>
+                    <span class="check-status">
+                      {check.passed
+                        ? "pass"
+                        : check.exit_code != null
+                          ? "exit " + check.exit_code
+                          : "fail"}
+                    </span>
+                  </div>
+                  <Show
+                    when={props.compact}
+                    fallback={
+                      <Show when={check.output?.trim()}>
+                        <pre class="check-output">{check.output}</pre>
+                      </Show>
+                    }
+                  >
+                    <Show when={!check.passed && excerptOutput(check.output)}>
+                      <small class="check-excerpt">
+                        {excerptOutput(check.output)}
+                      </small>
+                    </Show>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </div>
+      </Show>
+      <Show when={qualitative()}>
+        {(assessment) => (
+          <div class="eval-block">
+            <Show when={!props.compact}>
+              <div class="eval-subhead">
+                Rubric · {assessment().satisfied ? "Satisfied" : "Unsatisfied"}
+                {assessment().verdict ? " · " + assessment().verdict : ""}
+              </div>
+            </Show>
+            <p class="qualitative-summary">{assessment().summary}</p>
+            <Show when={assessment().criteria?.length}>
+              <ul class="criteria-list">
+                <For each={assessment().criteria}>
+                  {(item) => (
+                    <li class={item.met ? "criterion met" : "criterion unmet"}>
+                      <div class="criterion-head">
+                        <i
+                          class={item.met ? "pass" : "fail"}
+                          aria-hidden="true"
+                        />
+                        <b>{item.criterion}</b>
+                        <span>{item.met ? "met" : "unmet"}</span>
+                      </div>
+                      <small class="criterion-evidence">{item.evidence}</small>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+            <Show when={extraEvidence().length}>
+              <ul class="evidence-list">
+                <For each={extraEvidence()}>{(entry) => <li>{entry}</li>}</For>
+              </ul>
+            </Show>
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}
+
 function Overview() {
   const [focused, setFocused] = createSignal<number>();
   const action = () => snapshot()!.action;
   const isRunning = () => run().status === "running";
+  const mode = () => evaluationMode(plan().method);
+  const numeric = () => shouldShowChart(plan().method);
+  const bestEval = createMemo(() => bestEvaluation(run()));
+  const nonNumeric = createMemo(() =>
+    nonNumericTelemetry(run(), plan().method),
+  );
+  const activeWork = createMemo(() => activeWorkStatus(run(), plan().method));
   const activeAgent = () =>
     run().phase === "orchestrator"
       ? (plan().agents.orchestrator ?? plan().agents.experiment)
-      : plan().agents.experiment;
+      : run().phase === "verification" && plan().agents.verification
+        ? plan().agents.verification!
+        : plan().agents.experiment;
   const provider = () =>
     providers.find((entry) => entry.id === activeAgent().provider);
 
   return (
-    <article class="run-view" data-running={ariaBoolean(isRunning())}>
+    <article
+      class="run-view"
+      data-running={ariaBoolean(isRunning())}
+      data-mode={mode()}
+    >
       <section class="heading">
         <div>
           <div class="run-state">
@@ -1776,39 +1902,113 @@ function Overview() {
         <p>{run().message}</p>
       </Show>
       <section class="telemetry">
-        <div class="stats">
-          <div>
-            <small class="metric-label">Best result</small>
-            <div class="score">
-              <strong>{format(run().score?.mean)}</strong>
-              <span>{plan().method.unit}</span>
+        <Show
+          when={numeric()}
+          fallback={
+            <>
+              <div class="stats">
+                <div>
+                  <small class="metric-label">{nonNumeric().label}</small>
+                  <div
+                    class={
+                      nonNumeric().isTextState ? "score score-state" : "score"
+                    }
+                  >
+                    <strong>{nonNumeric().primary}</strong>
+                    <Show when={nonNumeric().primaryUnit}>
+                      <span>{nonNumeric().primaryUnit}</span>
+                    </Show>
+                  </div>
+                </div>
+                <Show when={nonNumeric().delta}>
+                  <div class="gain">{nonNumeric().delta}</div>
+                </Show>
+                <div class="benchmark">
+                  <small>Baseline</small>
+                  <b>{nonNumeric().baseline}</b>
+                </div>
+                <Show
+                  when={
+                    nonNumeric().secondaryLabel && nonNumeric().secondaryValue
+                  }
+                >
+                  <div class="benchmark">
+                    <small>{nonNumeric().secondaryLabel}</small>
+                    <b>{nonNumeric().secondaryValue}</b>
+                  </div>
+                </Show>
+                <div class="benchmark">
+                  <small>Target</small>
+                  <b>{nonNumeric().target}</b>
+                </div>
+              </div>
+              <div class="evaluation-panel">
+                <Show
+                  when={hasBaseline(run())}
+                  fallback={<small>{nonNumeric().waitingMessage}</small>}
+                >
+                  <EvaluationDetails evaluation={bestEval()} compact={true} />
+                </Show>
+              </div>
+            </>
+          }
+        >
+          <div class="stats">
+            <div>
+              <small class="metric-label">Best result</small>
+              <div class="score">
+                <strong>{format(run().score?.mean)}</strong>
+                <span>{plan().method.unit}</span>
+              </div>
             </div>
-          </div>
-          <Show when={snapshot()!.gain !== "—"}>
-            <div class="gain" title="Improvement over baseline">
-              <Icon
-                name={plan().method.direction === "minimize" ? "fall" : "rise"}
-              />
-              {snapshot()!.gain}
-            </div>
-          </Show>
-          <div class="benchmark">
-            <small>Baseline</small>
-            <b>
-              {format(run().initial?.mean)} {plan().method.unit}
-            </b>
-          </div>
-          <Show when={plan().method.target != null}>
+            <Show when={snapshot()!.gain !== "—"}>
+              <div class="gain" title="Improvement over baseline">
+                <Icon
+                  name={
+                    plan().method.direction === "minimize" ? "fall" : "rise"
+                  }
+                />
+                {snapshot()!.gain}
+              </div>
+            </Show>
             <div class="benchmark">
-              <small>Target</small>
+              <small>Baseline</small>
               <b>
-                {format(plan().method.target)} {plan().method.unit}
+                {format(run().initial?.mean)} {plan().method.unit}
               </b>
             </div>
-          </Show>
-        </div>
-        <Chart focused={focused()} />
+            <Show when={plan().method.target != null}>
+              <div class="benchmark">
+                <small>Target</small>
+                <b>
+                  {format(plan().method.target)} {plan().method.unit}
+                </b>
+              </div>
+            </Show>
+            <Show when={hasRubric(plan().method)}>
+              <Show when={hasChecks(plan().method)}>
+                <div class="benchmark">
+                  <small>Checks</small>
+                  <b>{formatChecksProgress(bestEval()?.checks)}</b>
+                </div>
+              </Show>
+              <div class="benchmark">
+                <small>Rubric</small>
+                <b>{formatQualitativeCompact(bestEval()?.qualitative)}</b>
+              </div>
+            </Show>
+          </div>
+          <Chart focused={focused()} />
+        </Show>
       </section>
+      <Show when={mode() === "hybrid" && bestEval()?.qualitative}>
+        <section class="evaluation-strip" aria-label="Rubric assessment">
+          <EvaluationDetails
+            evaluation={{ qualitative: bestEval()?.qualitative }}
+            compact={true}
+          />
+        </section>
+      </Show>
       <nav>
         <For each={runTools}>
           {(tool) => (
@@ -1843,23 +2043,8 @@ function Overview() {
       <Show when={isRunning() || run().pending}>
         <div class="row active-work">
           <span>{run().pending ? "#" + (run().count + 1) : "—"}</span>
-          <b>
-            {run().pending?.idea.hypothesis ||
-              (run().phase === "orchestrator"
-                ? "Choosing the next change"
-                : run().initial
-                  ? "Preparing the next measurement"
-                  : "Establishing the baseline")}
-          </b>
-          <span>
-            {isRunning()
-              ? run().phase === "verification"
-                ? "Measuring"
-                : run().phase === "orchestrator"
-                  ? "Planning"
-                  : "Running"
-              : "Pending"}
-          </span>
+          <b>{activeWork().title}</b>
+          <span>{activeWork().state}</span>
           <em aria-hidden="true">—</em>
         </div>
       </Show>
@@ -1872,7 +2057,11 @@ function Overview() {
           <button
             class="row"
             id={"iteration-" + record().id}
-            onFocus={() => setFocused(record().id)}
+            onFocus={() => {
+              if (numeric()) {
+                setFocused(record().id);
+              }
+            }}
             onBlur={() => setFocused(undefined)}
             disabled={!!busy()}
             onClick={() =>
@@ -1887,10 +2076,7 @@ function Overview() {
             <span>#{record().id}</span>
             <b>{record().hypothesis}</b>
             <span class={record().outcome}>{record().outcome}</span>
-            <em>
-              {format(record().reading?.mean)}{" "}
-              {record().reading && plan().method.unit}
-            </em>
+            <em>{formatRecordResult(record(), plan().method)}</em>
           </button>
         )}
       </For>
@@ -1903,6 +2089,21 @@ const countLabel = (count: number, unit: string) =>
 
 function Review(props: { plan: Plan }) {
   const method = () => props.plan.method;
+
+  const verifier = () => {
+    const verification = props.plan.agents.verification;
+    const experiment = props.plan.agents.experiment;
+
+    if (
+      !verification ||
+      (verification.provider === experiment.provider &&
+        (verification.model ?? "") === (experiment.model ?? ""))
+    ) {
+      return null;
+    }
+
+    return verification;
+  };
 
   return (
     <section class="review">
@@ -1918,40 +2119,66 @@ function Review(props: { plan: Plan }) {
           }{" "}
           · {modelLabel(props.plan.agents.experiment)}
         </dd>
+        <Show when={verifier()}>
+          {(agent) => (
+            <>
+              <dt>Verifier</dt>
+              <dd>
+                {
+                  providers.find((provider) => provider.id === agent().provider)
+                    ?.name
+                }{" "}
+                · {modelLabel(agent())}
+              </dd>
+            </>
+          )}
+        </Show>
         <dt>Goal</dt>
-        <dd>
-          {method().direction === "maximize" ? "Maximize" : "Minimize"}{" "}
-          {method().unit}
-          {method().target != null
-            ? " · target " + format(method().target)
-            : ""}
-        </dd>
+        <dd>{describeGoal(method())}</dd>
         <dt>Budget</dt>
         <dd>
           {countLabel(props.plan.budget.experiments, "iteration")} ·{" "}
           {countLabel(props.plan.budget.seconds, "second")}
         </dd>
-        <dt>Sampling</dt>
-        <dd>
-          {countLabel(method().samples, "sample")} ·{" "}
-          {countLabel(method().warmups, "warmup")}
-        </dd>
+        <Show when={hasMetric(method())}>
+          <dt>Sampling</dt>
+          <dd>
+            {countLabel(method().samples, "sample")} ·{" "}
+            {countLabel(method().warmups, "warmup")}
+          </dd>
+        </Show>
         <Show when={method().setup}>
           <dt>Setup</dt>
           <dd>
             <code>{method().setup}</code>
           </dd>
         </Show>
-        <dt>Metric</dt>
-        <dd>
-          <code>{method().metric}</code>
-        </dd>
+        <Show when={hasMetric(method())}>
+          <dt>Metric</dt>
+          <dd>
+            <code>{method().metric}</code>
+          </dd>
+        </Show>
         <dt>Checks</dt>
         <dd>
           <For each={method().checks} fallback="None">
             {(value) => <code>{value}</code>}
           </For>
         </dd>
+        <Show when={hasRubric(method())}>
+          <dt>Rubric</dt>
+          <dd>
+            <ol class="rubric-list">
+              <For each={method().rubric!.criteria}>
+                {(criterion) => <li>{criterion}</li>}
+              </For>
+            </ol>
+          </dd>
+          <Show when={method().rubric?.instructions?.trim()}>
+            <dt>Instructions</dt>
+            <dd class="rubric-instructions">{method().rubric!.instructions}</dd>
+          </Show>
+        </Show>
         <dt>Protected</dt>
         <dd>
           <For each={method().protect} fallback="None">
@@ -1973,6 +2200,72 @@ function Review(props: { plan: Plan }) {
   );
 }
 
+function ExperimentInspector(props: {
+  detail: ExperimentDetail;
+  method: Method;
+}) {
+  const record = () => props.detail.record;
+  const evaluation = () => recordEvaluation(record());
+  const summary = () => formatRecordResult(record(), props.method);
+
+  const reason = () => {
+    const text = record().reason?.trim() ?? "";
+    const qualSummary = evaluation()?.qualitative?.summary?.trim() ?? "";
+
+    return text && text !== qualSummary ? text : "";
+  };
+
+  return (
+    <section class="review experiment-detail">
+      <h3>{record().hypothesis}</h3>
+      <div class="experiment-meta">
+        <span class={record().outcome}>{record().outcome}</span>
+        <Show when={summary() !== "—"}>
+          <b>{summary()}</b>
+        </Show>
+        <Show
+          when={
+            record().reading?.samples && record().reading!.samples!.length > 1
+          }
+        >
+          <small>
+            samples{" "}
+            {record()
+              .reading!.samples!.map((value) => format(value))
+              .join(", ")}
+          </small>
+        </Show>
+      </div>
+      <Show when={reason()}>
+        <p class="experiment-reason">{reason()}</p>
+      </Show>
+      <Show
+        when={evaluation()?.checks?.results.length || evaluation()?.qualitative}
+      >
+        <div class="experiment-evaluation">
+          <EvaluationDetails evaluation={evaluation()} compact={false} />
+        </div>
+      </Show>
+      <Show when={props.detail.rationale || props.detail.expected}>
+        <dl>
+          <Show when={props.detail.rationale}>
+            <dt>Rationale</dt>
+            <dd>{props.detail.rationale}</dd>
+          </Show>
+          <Show when={props.detail.expected}>
+            <dt>Expected</dt>
+            <dd>{props.detail.expected}</dd>
+          </Show>
+        </dl>
+      </Show>
+      <Show when={props.detail.report?.trim()}>
+        <div class="eval-subhead">Report</div>
+        <pre>{props.detail.report}</pre>
+      </Show>
+    </section>
+  );
+}
+
 function Changes() {
   const files = createMemo(() => parsePatch(panel()?.text ?? ""));
   const [selected, setSelected] = createSignal(0);
@@ -1990,6 +2283,13 @@ function Changes() {
     ),
   );
 
+  const isCurrent = () => run().best === panel()?.apply;
+  const applicable = () => canApplyRevision(run(), panel()?.apply);
+  const bestEval = createMemo(() => bestEvaluation(run()));
+  const hasNonNumericEvidence = () =>
+    (!hasMetric(plan().method) || hasRubric(plan().method)) &&
+    Boolean(bestEval()?.checks?.results.length || bestEval()?.qualitative);
+
   return (
     <div class="changes">
       <header>
@@ -1999,25 +2299,20 @@ function Changes() {
         <div>
           <h2 title={panel()?.apply?.toString()}>{plan().objective}</h2>
           <Show
-            when={run().best === panel()?.apply}
+            when={isCurrent()}
             fallback={<small>A newer result is available.</small>}
           >
             <small class="evidence">
-              {format(run().initial?.mean)} → {format(run().score?.mean)}{" "}
-              {plan().method.unit}
-              <Show when={snapshot()?.gain !== "—"}>
-                {" "}
-                · {snapshot()?.gain} improvement
-              </Show>
+              {formatChangeEvidence(run(), plan().method, snapshot()?.gain)}
             </small>
           </Show>
         </div>
         <Show
-          when={!panel()?.applied}
+          when={!panel()?.applied && run().applied_revision !== panel()?.apply}
           fallback={<b class="added">Applied to working tree</b>}
         >
           <Show
-            when={run().best === panel()?.apply}
+            when={isCurrent()}
             fallback={
               <button
                 disabled={!!busy()}
@@ -2033,33 +2328,31 @@ function Changes() {
               </button>
             }
           >
-            <Show
-              when={!confirming()}
-              fallback={
-                <button
-                  disabled={!!busy()}
-                  onClick={() => setConfirming(false)}
-                >
-                  Cancel
-                </button>
-              }
-            >
-              <button
-                class="primary"
-                disabled={!!busy()}
-                onClick={() => setConfirming(true)}
+            <Show when={applicable()}>
+              <Show
+                when={!confirming()}
+                fallback={
+                  <button
+                    disabled={!!busy()}
+                    onClick={() => setConfirming(false)}
+                  >
+                    Cancel
+                  </button>
+                }
               >
-                Apply changes
-              </button>
+                <button
+                  class="primary"
+                  disabled={!!busy()}
+                  onClick={() => setConfirming(true)}
+                >
+                  Apply changes
+                </button>
+              </Show>
             </Show>
           </Show>
         </Show>
       </header>
-      <Show
-        when={
-          confirming() && !panel()?.applied && run().best === panel()?.apply
-        }
-      >
+      <Show when={confirming() && !panel()?.applied && applicable()}>
         <div class="confirm-patch" role="group" aria-label="Confirm patch">
           <p>
             Apply {countLabel(files().length, "file")} to{" "}
@@ -2086,6 +2379,17 @@ function Changes() {
       </Show>
       <Show when={failure()}>
         <p role="alert">{failure()}</p>
+      </Show>
+      <Show when={isCurrent() && hasNonNumericEvidence()}>
+        <details class="change-evidence">
+          <summary>
+            Verification evidence
+            <Icon name="down" />
+          </summary>
+          <div class="change-evidence-body">
+            <EvaluationDetails evaluation={bestEval()} compact={false} />
+          </div>
+        </details>
       </Show>
       <div class="change-body">
         <Show when={files().length > 1}>
@@ -2188,7 +2492,19 @@ function Inspector() {
           <h2>{panel()?.title}</h2>
           <button onClick={closeInspector}>Close</button>
         </header>
-        <Show when={panel()?.plan} fallback={<pre>{panel()?.text}</pre>}>
+        <Show
+          when={panel()?.plan}
+          fallback={
+            <Show
+              when={panel()?.experiment}
+              fallback={<pre>{panel()?.text}</pre>}
+            >
+              {(detail) => (
+                <ExperimentInspector detail={detail()} method={plan().method} />
+              )}
+            </Show>
+          }
+        >
           {(review) => <Review plan={review()} />}
         </Show>
         <Show when={failure()}>
@@ -2403,7 +2719,14 @@ function App() {
                         id: entry.path,
                         name: repositoryName(entry.path) ?? entry.path,
                         description: entry.objective
-                          ? [entry.status, entry.gain].join(" · ")
+                          ? [
+                              entry.status,
+                              entry.gain && entry.gain !== "—"
+                                ? entry.gain
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
                           : undefined,
                       })),
                       { id: "", name: "Open repository…" },

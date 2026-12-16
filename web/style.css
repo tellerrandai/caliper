@@ -1812,6 +1812,240 @@ main:has(dialog[open]) .mast-actions {
     opacity: 0;
   }
 }
+.rubric-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+.rubric-list li + li {
+  margin-top: 6px;
+}
+.rubric-instructions {
+  white-space: pre-wrap;
+  color: #d4d4d4;
+}
+.score-state strong {
+  font-size: clamp(22px, 3.6cqw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.evaluation-panel {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  min-height: 112px;
+}
+.evaluation-panel > small {
+  color: var(--faint);
+  font-size: 11px;
+}
+.evaluation-strip {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.eval-details {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.eval-block {
+  min-width: 0;
+}
+.eval-subhead {
+  color: var(--faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.check-list,
+.criteria-list,
+.evidence-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.check-item,
+.criterion {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.check-item:first-child,
+.criterion:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.check-item:last-child,
+.criterion:last-child {
+  padding-bottom: 0;
+}
+.check-row,
+.criterion-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.check-row i,
+.criterion-head i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  align-self: center;
+}
+i.pass {
+  background: #80d9ab;
+}
+i.fail {
+  background: #ff8171;
+}
+.check-row code {
+  flex: 1;
+  min-width: 0;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.check-status,
+.criterion-head span {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+.check-item.passed .check-status,
+.criterion.met .criterion-head span {
+  color: var(--muted);
+}
+.check-excerpt,
+.criterion-evidence {
+  display: block;
+  margin: 3px 0 0 14px;
+  color: var(--faint);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.check-output {
+  margin: 6px 0 0 14px;
+  padding: 8px 10px;
+  border-left: 1px solid var(--line-strong);
+  font-size: 12px;
+  max-height: 28vh;
+}
+.qualitative-summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.qualitative-summary:last-child {
+  margin-bottom: 0;
+}
+.criterion-head b {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.evidence-list {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.evidence-list li {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  padding-left: 12px;
+  position: relative;
+}
+.evidence-list li::before {
+  content: "·";
+  position: absolute;
+  left: 2px;
+  color: var(--faint);
+}
+.experiment-detail h3 {
+  margin-bottom: 6px;
+}
+.experiment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.experiment-meta span {
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.experiment-meta span.improved {
+  color: var(--text);
+}
+.experiment-meta b {
+  font-weight: 500;
+  color: var(--text);
+}
+.experiment-meta small {
+  color: var(--faint);
+}
+.experiment-reason {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.experiment-evaluation {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  margin-bottom: 14px;
+}
+.change-evidence {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.change-evidence summary {
+  padding: 8px 22px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.change-evidence-body {
+  padding: 0 22px 14px;
+  max-height: 32vh;
+  overflow: auto;
+}
+.run-view:not([data-mode="numeric"]) .row {
+  grid-template-columns: 32px minmax(0, 1fr) 92px minmax(96px, auto);
+}
+@container (max-width:565px) {
+  .run-view:not([data-mode="numeric"]) .row {
+    grid-template-columns: 20px 1fr auto;
+  }
+  .evaluation-panel {
+    min-height: 0;
+  }
+}
+@media (max-width: 680px) {
+  .change-evidence summary {
+    padding-inline: 12px;
+  }
+  .change-evidence-body {
+    padding-inline: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
